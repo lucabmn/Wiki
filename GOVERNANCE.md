@@ -1,6 +1,6 @@
 # Governance
 
-Wiki is a small project with a small maintainer group. This document says how
+Octavo is a small project with a small maintainer group. This document says how
 decisions get made and how releases work, so contributors know what to expect
 before they invest time — not to impose more process than the project's size
 warrants.
@@ -26,8 +26,7 @@ does not alter a documented contract, one approval is enough to merge.
 Changes that need broader agreement — at least two maintainers, and a design
 discussion in an issue _before_ the pull request:
 
-- a breaking change to the API surface, the export format, or the database
-  schema,
+- a breaking change to the REST API, the MCP tools, or the database schema,
 - a new runtime dependency or a new container in the compose stack,
 - anything that changes a security or privacy default,
 - adding or removing a maintainer,
@@ -41,13 +40,13 @@ is much more expensive than not shipping it.
 
 ## Scope
 
-Wiki is a **self-hosted, single-host, organization-scoped wiki**. That framing
+Octavo is a **self-hostable, single-host business wiki that AI assistants can read**. That framing
 decides most feature questions:
 
 - In scope: anything an operator or a team of writers needs on one host.
-- Out of scope by default: multi-region deployment, horizontal scaling of the
-  collaboration service beyond the documented Redis path, and anything that
-  requires a hosted service the operator cannot run themselves.
+- Out of scope by default: multi-region deployment, horizontal scaling beyond
+  one app process, and anything that requires a hosted service the operator
+  cannot run themselves.
 
 A proposal outside that scope is not rejected out of hand, but it has to argue
 why the project should grow to include it.
@@ -63,35 +62,36 @@ What "breaking" means here — the contracts the project treats as public:
 
 | Public contract                                  | Breaking change means                                                |
 | ------------------------------------------------ | -------------------------------------------------------------------- |
-| REST surface (`/v1/**`) and its OpenAPI document | removing or renaming a route, field, or accepted value               |
-| Space and page **export format**                 | anything an existing archive would no longer round-trip              |
+| REST surface (`/api/v1/**`) and its OpenAPI doc  | removing or renaming a route, field, or accepted value               |
+| MCP tools (`/mcp`): names and arguments          | removing or renaming a tool or argument, or narrowing what it accepts |
 | Environment variables                            | removing one, or changing its default in a way that alters behaviour |
 | Database schema                                  | a migration that is not reversible by restoring a backup             |
 | Docker compose service names and volume names    | a rename that orphans an existing deployment's data                  |
 
-The RPC surface (`/rpc`) is **not** a public contract: it is generated from the
+The RPC surface (`/api/rpc`) is **not** a public contract: it is generated from the
 same router for this repository's own clients, and it changes with them.
 
-Every release is published from a tag by
-[.github/workflows/release.yml](.github/workflows/release.yml), which refuses to
-publish a tag that is not an ancestor of `main`. Each release carries installer
-binaries with SHA-256 checksums, an SBOM, and build provenance attestations;
-container images are published to GHCR with attestations of their own. See
-[Verifying a release](DEPLOY.md#verifying-a-release).
+Every release is published from a `v*` tag by
+[.github/workflows/docker.yml](.github/workflows/docker.yml), which refuses to
+publish a tag that is not an ancestor of `main`. The release is a multi-arch
+container image on GHCR (`ghcr.io/lucabmn/octavo`) with an SBOM and build
+provenance attached, verifiable with
+`gh attestation verify oci://ghcr.io/lucabmn/octavo:<version> --repo lucabmn/Wiki`.
 
 ## Breaking-change policy
 
 A breaking change lands only with all four of:
 
 1. an issue discussing it, agreed by at least two maintainers,
-2. an entry in [CHANGELOG.md](CHANGELOG.md) under **Breaking**, naming what
-   breaks and what to do about it,
-3. upgrade instructions in `DEPLOY.md` where an operator has to act,
+2. an entry in the release notes under **Breaking**, naming what breaks and
+   what to do about it,
+3. upgrade instructions in the [upgrade docs](apps/site/src/content/docs/self-hosting/upgrades.mdx)
+   where an operator has to act,
 4. a deprecation period of at least one minor release **where one is possible** —
    the old name keeps working and warns. Where it is not possible (a security
    default that is wrong), the changelog says so explicitly.
 
-Security fixes are exempt from the deprecation period, never from the changelog.
+Security fixes are exempt from the deprecation period, never from the release notes.
 
 ## Supported versions
 

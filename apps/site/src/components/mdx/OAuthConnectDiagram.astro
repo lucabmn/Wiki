@@ -1,0 +1,24 @@
+---
+/** How an assistant gets an OAuth token for Octavo's MCP server: discovery, registration, sign-in, consent, token, tool calls. */
+import SequenceDiagram from "./SequenceDiagram.astro";
+
+interface Props {
+  caption?: string;
+  client?: string;
+}
+
+const { caption, client = "Claude" } = Astro.props;
+const steps = [
+  { from: 0, to: 2, label: "Calls /mcp without a token" },
+  { from: 2, to: 0, label: "401, with where to sign in" },
+  { from: 0, to: 2, label: "Registers itself as an OAuth client" },
+  { from: 0, to: 1, label: "Opens the Octavo sign-in page" },
+  { from: 1, to: 2, label: "You sign in to Octavo" },
+  { from: 2, to: 1, label: "Consent screen: client and scopes", mark: true },
+  { from: 1, to: 0, label: "You approve; a one-time code goes back" },
+  { from: 0, to: 2, label: "Code and PKCE verifier exchanged for a token" },
+  { from: 0, to: 2, label: "Tool calls with the access token" },
+];
+---
+
+<SequenceDiagram lanes={[client, "Your browser", "Octavo"]} steps={steps} caption={caption} label={`How ${client} connects to Octavo with OAuth`} />

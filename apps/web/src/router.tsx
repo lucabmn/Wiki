@@ -1,32 +1,38 @@
-import { createRouter as createTanStackRouter } from "@tanstack/react-router";
+import { QueryClient } from "@tanstack/react-query";
+import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+import { createIsomorphicFn } from "@tanstack/react-start";
+import { ErrorScreen, NotFoundScreen } from "#/components/status-screens.tsx";
+import { currentNonce } from "#/server/nonce.ts";
+import { routeTree } from "./routeTree.gen.ts";
 
-import ErrorScreen from "./components/default-screens/error-screen";
-import LoadingScreen from "./components/default-screens/loading-screen";
-import NotFoundScreen from "./components/default-screens/not-found-screen";
-import { routeTree } from "./routeTree.gen";
-import { createQueryClient, orpc } from "./utils/orpc";
+/** TanStack adds this nonce to its inline bootstrap scripts; the CSP header carries the same value. */
+const getNonce = createIsomorphicFn()
+  .server(() => currentNonce())
+  .client(() => undefined);
 
-export const getRouter = () => {
-  const queryClient = createQueryClient();
-
-  const router = createTanStackRouter({
+export function getRouter() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
+  });
+  const router = createRouter({
     routeTree,
-    scrollRestoration: true,
+    context: { queryClient },
+    defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
-    context: { orpc, queryClient },
-    defaultPendingComponent: () => <LoadingScreen />,
-    defaultErrorComponent: ({ error, reset }) => <ErrorScreen error={error} reset={reset} />,
-    defaultNotFoundComponent: () => <NotFoundScreen />,
+    scrollRestoration: true,
+    // Cross-fade the content panel between routes (see app.css); skipped for same-path updates and reduced motion.
+    defaultViewTransition: {
+      types: ({ pathChanged }) =>
+        pathChanged && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? ["route"] : false,
+    },
+    defaultNotFoundComponent: NotFoundScreen,
+    defaultErrorComponent: ErrorScreen,
+    ssr: { nonce: getNonce() },
   });
-
-  setupRouterSsrQueryIntegration({
-    router,
-    queryClient,
-  });
-
+  setupRouterSsrQueryIntegration({ router, queryClient });
   return router;
-};
+}
 
 declare module "@tanstack/react-router" {
   interface Register {

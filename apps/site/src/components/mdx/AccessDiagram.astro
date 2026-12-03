@@ -1,0 +1,214 @@
+---
+/**
+ * Who sees what: four members and one assistant against a workspace-visible and a private space.
+ * The assistant's row is the point: it inherits exactly the row of the person who connected it.
+ */
+import "../../styles/diagrams.css";
+import SpaceTile from "../app/SpaceTile.astro";
+import Icon from "../Icon.astro";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+
+type Level = 0 | 1 | 2 | 3;
+const levelLabel = ["Not visible", "Read", "Edit", "Manage"] as const;
+
+const rows: { who: string; role: string; eng: Level; sec: Level; note?: string; ai?: boolean }[] = [
+  { who: "Mara", role: "Owner", eng: 3, sec: 3, note: "Owners see every private space" },
+  { who: "Jonas", role: "Admin", eng: 3, sec: 1, note: "Added to IT & Security as viewer" },
+  { who: "Ines", role: "Editor", eng: 2, sec: 0 },
+  { who: "Theo", role: "Viewer", eng: 1, sec: 0 },
+  { who: "Claude", role: "Connected by Ines", eng: 2, sec: 0, note: "Edit only with Allow AI to write on and the wiki:write scope", ai: true },
+];
+---
+
+<figure class="dg access" data-pagefind-ignore>
+  <table>
+    <caption class="sr">Access per person and space</caption>
+    <thead>
+      <tr>
+        <th scope="col"><span class="sr">Who</span></th>
+        <th scope="col">
+          <span class="sp"><SpaceTile color="sky" icon="cpu" size="1.4em" />Engineering</span>
+          <span class="vis">Every member</span>
+        </th>
+        <th scope="col">
+          <span class="sp"><SpaceTile color="iris" icon="shield-check" size="1.4em" />IT & Security</span>
+          <span class="vis"><Icon name="lock-simple" size={12} />Members only</span>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        rows.map((r) => (
+          <tr class:list={{ "is-ai": r.ai }}>
+            <th scope="row">
+              <span class="who">
+                {r.ai && <Icon name="chat-teardrop-text" size={14} />}
+                {r.who}
+              </span>
+              <span class="role">{r.role}</span>
+              {r.note && <span class="note">{r.note}</span>}
+            </th>
+            {[r.eng, r.sec].map((lvl) => (
+              <td data-level={lvl}>
+                <span class="pips" aria-hidden="true">
+                  <i class:list={{ on: lvl >= 1 }} />
+                  <i class:list={{ on: lvl >= 2 }} />
+                  <i class:list={{ on: lvl >= 3 }} />
+                </span>
+                <span class="lvl">{levelLabel[lvl]}</span>
+              </td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-lg);
+    background: var(--bg-raised);
+    overflow: clip;
+  }
+
+  th,
+  td {
+    padding: 10px 14px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  thead th {
+    background: var(--bg-base);
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .sp {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .vis {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    font-weight: 400;
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+
+  tbody th {
+    font-weight: 400;
+    width: 40%;
+  }
+
+  .who {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .role {
+    display: block;
+    color: var(--fg-muted);
+    font-size: 0.8125rem;
+  }
+
+  .note {
+    display: block;
+    margin-top: 2px;
+    color: var(--fg-subtle);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .pips {
+    display: inline-flex;
+    gap: 3px;
+    margin-right: 8px;
+    vertical-align: 1px;
+  }
+
+  .pips i {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    border: 1px solid var(--fg-subtle);
+  }
+
+  .pips i.on {
+    background: var(--fg);
+    border-color: var(--fg);
+  }
+
+  .lvl {
+    color: var(--fg);
+  }
+
+  td[data-level="0"] .lvl {
+    color: var(--fg-subtle);
+  }
+
+  /* The assistant's row, marked: same access as Ines, nothing more. */
+  .is-ai > * {
+    background: var(--mark-soft);
+  }
+
+  .is-ai th {
+    box-shadow: inset 3px 0 0 var(--mark);
+  }
+
+  @container (width < 480px) {
+    th,
+    td {
+      padding: 8px;
+    }
+
+    .sp :global(.space-tile) {
+      display: none;
+    }
+
+    tbody th {
+      width: 34%;
+    }
+
+    .pips {
+      display: flex;
+      margin: 0 0 4px;
+    }
+
+    .note {
+      display: none;
+    }
+  }
+</style>

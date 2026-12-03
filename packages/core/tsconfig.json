@@ -1,0 +1,4 @@
+{
+  "extends": "@octavo/tsconfig/base.json",
+  "include": ["src"]
+}

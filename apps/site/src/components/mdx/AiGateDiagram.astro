@@ -1,0 +1,159 @@
+---
+/**
+ * The checks an assistant's call passes, read versus write versus private notes, in aligned columns.
+ * A read skips the switch column; Allow AI to write is the marked one because it is off by default.
+ */
+import "../../styles/diagrams.css";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+const read = ["AI access on", "Scope wiki:read", null, "Person can read the space"];
+const write = ["AI access on", "Scope wiki:write", "Allow AI to write on", "Person can edit the space"];
+const notes = ["AI access on", "Scope notes", "AI memory on, workspace and person", "Only the person's own notes"];
+---
+
+<figure class="dg gate" data-pagefind-ignore>
+  <div class="lane">
+    <p class="lane-label">Read: <code>search</code>, <code>fetch</code>, <code>list_spaces</code>, <code>list_pages</code>, <code>recent_changes</code></p>
+    <ol class="checks">
+      {read.map((c) => (c ? <li>{c}</li> : <li class="skip" aria-hidden="true" />))}
+    </ol>
+  </div>
+  <div class="lane">
+    <p class="lane-label">Write to the shared wiki: <code>create_page</code>, <code>update_page</code></p>
+    <ol class="checks">
+      {write.map((c) => <li class:list={{ "is-mark": c === "Allow AI to write on" }}>{c}</li>)}
+    </ol>
+  </div>
+  <div class="lane">
+    <p class="lane-label">Write to private notes: <code>remember</code>, <code>forget</code>, pages in <code>"private"</code></p>
+    <ol class="checks">
+      {notes.map((c) => <li>{c}</li>)}
+    </ol>
+  </div>
+  <p class="fail">Any check that fails stops the call with an error that names what is missing.</p>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .gate {
+    --gap: 22px;
+  }
+
+  .lane + .lane {
+    margin-top: 16px;
+  }
+
+  .lane-label {
+    margin: 0 0 8px;
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .lane-label code {
+    font-size: 0.85em;
+  }
+
+  .checks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--gap);
+  }
+
+  .checks li {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+    color: var(--fg);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  /* Connector to the next check. */
+  .checks li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: var(--gap);
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--fg-subtle) 0 4px, transparent 4px 9px);
+  }
+
+  /* A read passes straight through the Allow AI to write column. */
+  .checks li.skip {
+    border: 0;
+    background: repeating-linear-gradient(90deg, var(--fg-subtle) 0 4px, transparent 4px 9px) center / 100% 2px no-repeat;
+  }
+
+  .checks li.is-mark {
+    border-color: var(--mark);
+    background: var(--mark);
+    color: var(--on-mark);
+  }
+
+  .fail {
+    margin: 14px 0 0;
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .checks li:not(:last-child)::after {
+      animation: gate-flow 1.2s linear 3;
+    }
+  }
+
+  @keyframes gate-flow {
+    to {
+      background-position: 9px 0;
+    }
+  }
+
+  @container (width < 480px) {
+    .checks {
+      grid-template-columns: 1fr;
+      gap: 14px;
+      justify-items: start;
+    }
+
+    .checks li {
+      min-height: 0;
+    }
+
+    .checks li.skip {
+      display: none;
+    }
+
+    .checks li:not(:last-child)::after {
+      top: 100%;
+      left: 18px;
+      width: 2px;
+      height: 14px;
+      background: repeating-linear-gradient(180deg, var(--fg-subtle) 0 4px, transparent 4px 9px);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .checks li:not(:last-child)::after {
+        animation-name: gate-flow-down;
+      }
+    }
+  }
+
+  @keyframes gate-flow-down {
+    to {
+      background-position: 0 9px;
+    }
+  }
+</style>

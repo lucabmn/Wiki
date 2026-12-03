@@ -1,0 +1,502 @@
+import type { AppOutputs } from "@octavo/api";
+import { ContextMenu } from "@octavo/ui/context-menu";
+import { cx } from "@octavo/ui/cx";
+import { IconButton } from "@octavo/ui/icon-button";
+import { Menu, MenuItem, MenuSeparator } from "@octavo/ui/menu";
+import { toast } from "@octavo/ui/toast";
+import {
+  ArrowSquareOut,
+  DotsThree,
+  FileText,
+  LinkSimple,
+  PencilSimple,
+  Plus,
+  Star,
+  Trash,
+  UploadSimple,
+} from "@phosphor-icons/react";
+import {
+  closestCenter,
+  type CollisionDetection,
+  DndContext,
+  type DragEndEvent,
+  type DragMoveEvent,
+  DragOverlay,
+  type KeyboardCoordinateGetter,
+  KeyboardSensor,
+  PointerSensor,
+  pointerWithin,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { type ReactNode, useId, useMemo, useRef, useState } from "react";
+import { PublishNoteDialog } from "#/features/notes/publish-note-dialog.tsx";
+import { client, orpc } from "#/lib/orpc.ts";
+import { errorMessage } from "./network-status.tsx";
+import { copyPageLink, pageUrl, treeInput, useFavoriteIds, usePageActions } from "./page-actions.ts";
+import {
+  ancestorIds,
+  applyMove,
+  buildTree,
+  type Drop,
+  type DropPlacement,
+  isInvalidDrop,
+  moveInput,
+  type TreeNode,
+  type TreePage,
+  visibleRows,
+} from "./page-tree.ts";
+import { Caret, rowActionClass } from "./tree-parts.tsx";
+import { useDisclosure } from "./tree-state.tsx";
+
+type Space = AppOutputs["space"]["list"][number];
+type Actions = ReturnType<typeof usePageActions>;
+
+const INDENT = 14;
+const KEY_STEP = 10;
+
+// Keyboard dragging moves in steps a third of a row tall, so every drop zone (before/inside/after) is reachable.
+const keyboardCoordinates: KeyboardCoordinateGetter = (event, { currentCoordinates }) => {
+  if (event.code === "ArrowDown") {
+    event.preventDefault();
+    return { ...currentCoordinates, y: currentCoordinates.y + KEY_STEP };
+  }
+  if (event.code === "ArrowUp") {
+    event.preventDefault();
+    return { ...currentCoordinates, y: currentCoordinates.y - KEY_STEP };
+  }
+  return undefined;
+};
+
+const collision: CollisionDetection = (args) =>
+  args.pointerCoordinates ? pointerWithin(args) : closestCenter(args);
+
+function dragY(event: DragMoveEvent): number | null {
+  const start = event.activatorEvent;
+  if (start instanceof PointerEvent || start instanceof MouseEvent) return start.clientY + event.delta.y;
+  const rect = event.active.rect.current.translated;
+  return rect ? rect.top + rect.height / 2 : null;
+}
+
+// Rows use content-visibility (paint containment), so indicators must stay inside the row box.
+function DropIndicator({ placement, depth }: { placement: DropPlacement; depth: number }) {
+  if (placement === "inside") {
+    return (
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-md bg-mark-soft inset-ring inset-ring-mark"
+      />
+    );
+  }
+  const indent = 4 + (placement === "first-child" ? depth + 1 : depth) * INDENT + 20;
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        "pointer-events-none absolute right-1 h-0.5 rounded-pill bg-mark",
+        placement === "before" ? "top-0" : "bottom-0",
+      )}
+      style={{ left: indent }}
+    />
+  );
+}
+
+function RowMenuItems({
+  node,
+  canEdit,
+  isFavorite,
+  actions,
+  onRename,
+  onPublish,
+}: {
+  node: TreeNode;
+  canEdit: boolean;
+  isFavorite: boolean;
+  actions: Actions;
+  onRename: () => void;
+  /** Private notes only: move the note into a shared space. */
+  onPublish?: () => void;
+}) {
+  return (
+    <>
+      <MenuItem
+        icon={<ArrowSquareOut size={16} />}
+        onClick={() => window.open(pageUrl(node.id), "_blank", "noopener")}
+      >
+        Open in new tab
+      </MenuItem>
+      <MenuItem icon={<LinkSimple size={16} />} onClick={() => void copyPageLink(node.id)}>
+        Copy link
+      </MenuItem>
+      <MenuItem
+        icon={<Star size={16} weight={isFavorite ? "fill" : "regular"} />}
+        onClick={() => actions.favorite.mutate({ id: node.id, on: !isFavorite })}
+      >
+        {isFavorite ? "Remove from favorites" : "Add to favorites"}
+      </MenuItem>
+      {canEdit ? (
+        <>
+          <MenuSeparator />
+          <MenuItem icon={<Plus size={16} />} onClick={() => actions.createChild.mutate(node.id)}>
+            New page inside
+          </MenuItem>
+          <MenuItem icon={<PencilSimple size={16} />} onClick={onRename}>
+            Rename
+          </MenuItem>
+          {onPublish ? (
+            <MenuItem icon={<UploadSimple size={16} />} onClick={onPublish}>
+              Publish
+            </MenuItem>
+          ) : null}
+          <MenuSeparator />
+          <MenuItem
+            danger
+            icon={<Trash size={16} />}
+            onClick={() => actions.trash.mutate({ id: node.id, title: node.title })}
+          >
+            Move to trash
+          </MenuItem>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function RenameInput({ title, onDone }: { title: string; onDone: (title: string | null) => void }) {
+  const done = useRef(false);
+  const finish = (value: string | null) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(value);
+  };
+  return (
+    <input
+      autoFocus
+      aria-label="Page title"
+      defaultValue={title}
+      maxLength={200}
+      onFocus={(e) => e.currentTarget.select()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") finish(e.currentTarget.value);
+        if (e.key === "Escape") finish(null);
+      }}
+      onBlur={(e) => finish(e.currentTarget.value)}
+      className="h-6 min-w-0 flex-1 rounded-xs border border-line-strong bg-raised px-1.5 text-[13px] text-fg outline-none"
+    />
+  );
+}
+
+function PageRow({
+  node,
+  depth,
+  open,
+  onToggle,
+  active,
+  canEdit,
+  isFavorite,
+  actions,
+  drop,
+  dragging,
+  personal,
+}: {
+  node: TreeNode;
+  depth: number;
+  personal: boolean;
+  open: boolean;
+  onToggle: () => void;
+  active: boolean;
+  canEdit: boolean;
+  isFavorite: boolean;
+  actions: Actions;
+  drop: DropPlacement | null;
+  dragging: boolean;
+}) {
+  const [renaming, setRenaming] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const { setNodeRef: setDropRef } = useDroppable({ id: node.id, disabled: !canEdit });
+  const {
+    setNodeRef: setDragRef,
+    listeners,
+    attributes,
+  } = useDraggable({ id: node.id, disabled: !canEdit || renaming });
+  const title = node.title || "Untitled";
+
+  const menuItems = (
+    <RowMenuItems
+      node={node}
+      canEdit={canEdit}
+      isFavorite={isFavorite}
+      actions={actions}
+      onRename={() => setRenaming(true)}
+      onPublish={personal && canEdit ? () => setPublishing(true) : undefined}
+    />
+  );
+
+  const row = (
+    <div
+      ref={setDropRef}
+      className={cx(
+        "group/row relative flex h-[30px] items-center rounded-md pr-1 text-[13px]",
+        active ? "bg-active text-fg" : "text-muted hover:bg-hover hover:text-fg",
+        dragging && "opacity-40",
+      )}
+      style={{ paddingLeft: 4 + depth * INDENT }}
+    >
+      {Array.from({ length: depth }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 w-px bg-line"
+          style={{ left: 4 + i * INDENT + 9.5 }}
+        />
+      ))}
+      {active ? (
+        <span aria-hidden className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-sm bg-mark" />
+      ) : null}
+      {node.children.length ? (
+        <Caret open={open} onToggle={onToggle} label={title} />
+      ) : (
+        <span className="inline-flex size-5 shrink-0 items-center justify-center text-subtle">
+          {node.icon ? <span className="text-xs">{node.icon}</span> : <FileText size={13} />}
+        </span>
+      )}
+      {renaming ? (
+        <RenameInput
+          title={node.title}
+          onDone={(value) => {
+            setRenaming(false);
+            const next = value?.trim();
+            if (next !== undefined && next !== node.title)
+              actions.rename.mutate({ id: node.id, title: next });
+          }}
+        />
+      ) : (
+        <Link
+          ref={setDragRef}
+          to="/pages/$pageId"
+          params={{ pageId: node.id }}
+          draggable={false}
+          aria-current={active ? "page" : undefined}
+          {...attributes}
+          {...listeners}
+          // dnd-kit makes the activator a button for screen readers; this is a link that can also be moved.
+          role="link"
+          aria-roledescription={canEdit ? "movable page" : undefined}
+          className={cx(
+            "flex h-full min-w-0 flex-1 items-center rounded-sm pl-1 outline-offset-0",
+            active && "font-medium",
+            "group-focus-within/row:pr-12 group-hover/row:pr-12 [@media(hover:none)]:pr-12",
+          )}
+        >
+          <span className="truncate">{title}</span>
+          {node.status === "draft" ? (
+            <span className="ml-1.5 shrink-0 text-[11px] text-subtle">Draft</span>
+          ) : null}
+        </Link>
+      )}
+      {renaming ? null : (
+        <span className="absolute right-1 flex items-center">
+          {canEdit ? (
+            <IconButton
+              label={`New page inside ${title}`}
+              size="sm"
+              className={cx("size-6", rowActionClass)}
+              onClick={() => actions.createChild.mutate(node.id)}
+            >
+              <Plus size={14} />
+            </IconButton>
+          ) : null}
+          <Menu
+            align="start"
+            trigger={
+              <IconButton label={`${title} options`} size="sm" className={cx("size-6", rowActionClass)}>
+                <DotsThree size={16} weight="bold" />
+              </IconButton>
+            }
+          >
+            {menuItems}
+          </Menu>
+        </span>
+      )}
+      {drop ? <DropIndicator placement={drop} depth={depth} /> : null}
+    </div>
+  );
+
+  return (
+    <li className="[contain-intrinsic-size:auto_30px] [content-visibility:auto]">
+      <ContextMenu trigger={row}>{menuItems}</ContextMenu>
+      {publishing ? <PublishNoteDialog note={node} open onOpenChange={setPublishing} /> : null}
+    </li>
+  );
+}
+
+function TreeMessage({ indent, children }: { indent: boolean; children: ReactNode }) {
+  return <p className={cx("py-1 text-xs text-subtle", indent ? "pl-9" : "pl-2.5")}>{children}</p>;
+}
+
+/** One space's pages in the sidebar: lazy, expandable, drag to reorder and nest. */
+export function PageTree({
+  space,
+  activePageId,
+  indent = true,
+}: {
+  space: Pick<Space, "id" | "kind" | "role">;
+  activePageId: string | undefined;
+  /** Indent under a space row; the private area's tree starts flush. */
+  indent?: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const personal = space.kind === "personal";
+  const input = treeInput(space.id, personal);
+  const { data: pages, isPending, isError, refetch } = useQuery(orpc.page.tree.queryOptions({ input }));
+  const actions = usePageActions(space.id, { personal });
+  const favorites = useFavoriteIds();
+  const canEdit = space.role !== "viewer";
+
+  const activePath = useMemo(
+    () => new Set(pages && activePageId ? ancestorIds(pages, activePageId) : []),
+    [pages, activePageId],
+  );
+  const { isOpen, toggle, open } = useDisclosure(activePath);
+  const rows = useMemo(() => visibleRows(buildTree(pages ?? []), isOpen), [pages, isOpen]);
+  const titleOf = (id: string | number) => pages?.find((p) => p.id === id)?.title || "Untitled";
+
+  // A stable id keeps dnd-kit's aria-describedby identical on the server and the client.
+  const dndId = useId();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [drop, setDrop] = useState<Drop | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: keyboardCoordinates,
+      keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
+    }),
+  );
+
+  const move = useMutation({
+    mutationFn: ({ id, target }: { id: string; target: Drop }) => {
+      const input = moveInput(pages ?? [], target);
+      if (!input) throw new Error("That place no longer exists.");
+      return client.page.move({ id, ...input });
+    },
+    onMutate: ({ id, target }) => ({
+      previous: actions.setTree((list: TreePage[]) => applyMove(list, id, target)),
+    }),
+    onError: (error, _vars, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(orpc.page.tree.queryKey({ input }), context.previous);
+      }
+      toast.add({ title: "Page not moved", description: errorMessage(error), type: "error" });
+    },
+    onSettled: () => actions.refresh(),
+  });
+
+  function computeDrop(event: DragMoveEvent): Drop | null {
+    const { over, active } = event;
+    if (!over || !pages || over.id === active.id) return null;
+    const y = dragY(event);
+    if (y === null) return null;
+    const rel = (y - over.rect.top) / over.rect.height;
+    const targetId = String(over.id);
+    const target = rows.find((r) => r.node.id === targetId)?.node;
+    let placement: DropPlacement = rel < 0.3 ? "before" : rel > 0.7 ? "after" : "inside";
+    if (placement === "after" && target?.children.length && isOpen(targetId)) placement = "first-child";
+    const next = { targetId, placement };
+    return isInvalidDrop(pages, String(active.id), next) ? null : next;
+  }
+
+  function onDragEnd(event: DragEndEvent) {
+    const target = computeDrop(event);
+    setActiveId(null);
+    setDrop(null);
+    if (!target) return;
+    if (target.placement === "inside" || target.placement === "first-child") open(target.targetId);
+    move.mutate({ id: String(event.active.id), target });
+  }
+
+  if (isPending) return <TreeMessage indent={indent}>Loading pages…</TreeMessage>;
+  if (isError) {
+    return (
+      <TreeMessage indent={indent}>
+        Pages did not load.{" "}
+        <button type="button" className="underline hover:text-fg" onClick={() => void refetch()}>
+          Retry
+        </button>
+      </TreeMessage>
+    );
+  }
+  if (!rows.length)
+    return <TreeMessage indent={indent}>{personal ? "No notes yet" : "No pages yet"}</TreeMessage>;
+
+  const placementText: Record<DropPlacement, string> = {
+    before: "before",
+    after: "after",
+    inside: "inside",
+    "first-child": "at the top of",
+  };
+
+  return (
+    <DndContext
+      id={dndId}
+      sensors={sensors}
+      collisionDetection={collision}
+      onDragStart={(event) => setActiveId(String(event.active.id))}
+      onDragMove={(event) => setDrop(computeDrop(event))}
+      onDragEnd={onDragEnd}
+      onDragCancel={() => {
+        setActiveId(null);
+        setDrop(null);
+      }}
+      accessibility={{
+        screenReaderInstructions: {
+          draggable:
+            "To move this page, press space. Arrow up and down choose a place: near the top of a row puts it before, the middle inside, the bottom after. Press space to drop or escape to cancel.",
+        },
+        announcements: {
+          onDragStart: ({ active }) => `Picked up ${titleOf(active.id)}.`,
+          onDragOver: ({ active, over }) =>
+            over && drop
+              ? `${titleOf(active.id)} goes ${placementText[drop.placement]} ${titleOf(over.id)}.`
+              : undefined,
+          onDragEnd: ({ active, over }) =>
+            over && drop
+              ? `Moved ${titleOf(active.id)} ${placementText[drop.placement]} ${titleOf(over.id)}.`
+              : `${titleOf(active.id)} was not moved.`,
+          onDragCancel: ({ active }) => `Cancelled. ${titleOf(active.id)} was not moved.`,
+        },
+      }}
+    >
+      <ul className={cx("relative", indent && "pl-[18px]")}>
+        {rows.map(({ node, depth }) => (
+          <PageRow
+            key={node.id}
+            node={node}
+            depth={depth}
+            open={isOpen(node.id)}
+            onToggle={() => toggle(node.id)}
+            active={node.id === activePageId}
+            canEdit={canEdit}
+            isFavorite={favorites.has(node.id)}
+            actions={actions}
+            drop={drop?.targetId === node.id ? drop.placement : null}
+            dragging={activeId === node.id}
+            personal={personal}
+          />
+        ))}
+      </ul>
+      <DragOverlay dropAnimation={null}>
+        {activeId ? (
+          <div className="flex h-[30px] max-w-56 items-center gap-1.5 rounded-md border border-line bg-raised px-2 text-[13px] text-fg shadow-pop">
+            <FileText size={13} className="shrink-0 text-subtle" />
+            <span className="truncate">{titleOf(activeId)}</span>
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
+  );
+}

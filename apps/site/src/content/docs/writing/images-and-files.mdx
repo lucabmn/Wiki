@@ -1,0 +1,93 @@
+---
+title: Images and files
+description: Images with size, alignment, caption and alt text; file attachments; the size limit, accepted types, and who can download.
+---
+
+## Add one
+
+While editing, choose the image or file button in the toolbar, paste (<Kbd>Ctrl</Kbd> <Kbd>V</Kbd>), or drop files onto the page. Images become image blocks, everything else a file card.
+
+Uploads run in the background with a progress bar; keep typing. A failed upload offers **Retry**, and one still running can be cancelled. Choose **Done** after uploads finish; Octavo reminds you if one is still running.
+
+## Images
+
+Click an image for its controls:
+
+| Control | Does |
+| --- | --- |
+| **S**, **M**, **L**, **Full** | A third, half, three quarters or the full width of the page. The handles on its sides resize freely |
+| Align left, centre, right | Where a smaller image sits |
+| **Alt** | Alt text, read by screen readers and used when the image cannot load |
+| Replace | Swaps the picture and keeps size, alignment, caption and alt text. The old one stays until the new one is stored |
+| Delete | Removes the image from the page |
+
+Type a caption under the image in **Add a caption**. Readers click an image to enlarge it.
+
+<Figure caption="A selected image with its size, alignment, alt text, replace and delete controls.">
+  <Shot name="07b-page-image" alt="An image of the on-call rota selected in the editor, with a dark frame, resize handles on both sides and a floating bar with S, M, L, Full, three alignment buttons, Alt, replace and delete. The caption below reads Current rota; the calendar is the source of truth." />
+</Figure>
+
+## Attachments
+
+Any other file becomes a card with its type, name and size. Readers download it from the card; while editing, the cross removes it from the page.
+
+<Figure caption="A PDF attached at the end of a page.">
+  <Shot name="07c-attachment" alt="The end of the Release process page in edit mode, below a red danger box: a file card with a PDF icon, the name release-checklist.pdf, the size PDF, 403 B, a remove cross and a download button." />
+</Figure>
+
+## Limits and types
+
+Each upload may be at most **25 MB**. Larger files are refused with a message naming the limit. Self-hosted, set `UPLOAD_MAX_MB` (a whole number with the bundled Docker Compose stack, because Caddy derives its limit from it; behind your own proxy, raise its body limit too).
+
+Octavo reads the bytes of every upload to find the real type and accepts only this allowlist. A renamed file is refused.
+
+| Kind | Types | Served |
+| --- | --- | --- |
+| Images | PNG, JPEG, WebP, GIF, AVIF | Inline |
+| SVG | Checked to be real SVG | Shown in pages as an image, where scripts do not run; downloaded when opened by address |
+| Documents | PDF; `.docx`, `.xlsx`, `.pptx`, `.doc`, `.xls`, `.ppt`; `.odt`, `.ods`, `.odp` | Download |
+| Text | Plain text, Markdown, CSV, as valid UTF-8 | Download |
+| Archives | ZIP | Download |
+
+Downloads use `Content-Disposition: attachment`. Every file response carries `X-Content-Type-Options: nosniff` and a sandboxing `Content-Security-Policy`, so nothing served from an upload can run scripts.
+
+## Who can download
+
+- A file attached to a page can be downloaded by anyone who can read that page, and nobody else.
+- File addresses (`/api/files/{id}`) use random ids but are not secret links: someone without access gets an error.
+- Uploading needs edit rights in the space.
+- Files in [private notes](/docs/writing/private-notes/) can be downloaded only by their owner.
+
+For each upload Octavo stores the original name, detected type, size, SHA-256 checksum, image dimensions, uploader, time and page. The file itself is stored under a random key. Every upload is in the [audit log](/docs/security/audit-log/), except uploads to private notes.
+
+## Storage (self-hosted)
+
+<Tabs>
+<Tab label="Local disk">
+
+The default: `STORAGE_DRIVER=fs`, files in `./.data/files` or `STORAGE_FS_PATH`. With Docker Compose this is the `files` volume; include it in your [backups](/docs/self-hosting/backups/). Does not work with several Octavo processes on different machines.
+
+</Tab>
+<Tab label="S3-compatible">
+
+AWS S3, Cloudflare R2, MinIO and others. Keep the bucket private: readers get files through Octavo, which checks permissions on every request.
+
+```dotenv
+STORAGE_DRIVER=s3
+S3_ENDPOINT=https://s3.eu-central-1.amazonaws.com
+S3_REGION=eu-central-1
+S3_BUCKET=octavo-files
+S3_ACCESS_KEY_ID=your-access-key-id
+S3_SECRET_ACCESS_KEY=your-secret-access-key
+# MinIO and some other providers need path-style URLs
+S3_FORCE_PATH_STYLE=false
+```
+
+</Tab>
+</Tabs>
+
+All storage variables: [Configuration](/docs/self-hosting/configuration/).
+
+<Callout kind="warning" title="Switching drivers does not move files">
+Copy existing uploads into the new storage, keeping their keys, before you change `STORAGE_DRIVER`, or images on existing pages go missing.
+</Callout>

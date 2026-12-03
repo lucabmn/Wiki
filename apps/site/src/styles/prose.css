@@ -1,0 +1,145 @@
+/* Reading column for docs: 68–72ch, line-height 1.65, serif for h2, sans for h3. */
+.prose {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: color-mix(in oklab, var(--fg) 90%, var(--bg-panel));
+}
+
+.prose > * + * {
+  margin-top: 1.1em;
+}
+
+.prose p,
+.prose ul,
+.prose ol {
+  margin-block: 0 1.1em;
+}
+
+.prose h2 {
+  margin: 2.2em 0 0.6em;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 1.875rem;
+  font-weight: 400;
+  letter-spacing: -0.022em;
+  line-height: 1.15;
+  color: var(--fg);
+  scroll-margin-top: calc(var(--header-h) + 24px);
+}
+
+.prose h3 {
+  margin: 1.9em 0 0.5em;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--fg);
+  scroll-margin-top: calc(var(--header-h) + 24px);
+}
+
+.prose h4 {
+  margin: 1.6em 0 0.4em;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.prose a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--fg) 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--fg);
+}
+
+.prose strong {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.prose ul {
+  list-style: disc;
+  padding-left: 1.3em;
+}
+
+.prose ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+
+.prose li {
+  margin-block: 0.35em;
+  padding-left: 0.2em;
+}
+
+.prose li::marker {
+  color: var(--fg-subtle);
+}
+
+.prose :not(pre) > code {
+  font-size: 0.86em;
+  padding: 0.12em 0.38em;
+  border-radius: var(--r-xs);
+  background: var(--bg-active);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.prose blockquote {
+  margin: 1.5em 0;
+  padding-left: 1.1em;
+  border-left: 3px solid var(--line-strong);
+  color: var(--fg-muted);
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2.5em 0;
+}
+
+.prose table:not([class]) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  display: block;
+  overflow-x: auto;
+  margin: 1.4em 0;
+}
+
+/* Key-value tables are written with an empty header row; it carries nothing, so it is not shown. */
+.prose table:not([class]) thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+
+.prose table:not([class]) th,
+.prose table:not([class]) td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* Tables scroll sideways, so code in a cell keeps its words whole instead of squeezing the column. */
+.prose table:not([class]) code {
+  overflow-wrap: normal;
+}
+
+.prose table:not([class]) th {
+  font-weight: 600;
+  border-bottom-color: var(--line-strong);
+}
+
+/* Highlighter in prose: <mark> is the passage that matters. */
+.prose mark {
+  background: var(--mark);
+  color: var(--on-mark);
+  padding: 0.04em 0.14em;
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}

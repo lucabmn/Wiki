@@ -1,0 +1,86 @@
+---
+/** The brand signature, set like a dictionary headword. `notFound` is the 404 variant. */
+interface Props {
+  notFound?: boolean;
+  class?: string;
+}
+
+const { notFound = false, class: className } = Astro.props;
+---
+
+<div class:list={["entry", className]} lang="en">
+  <p class="headword">
+    <b>oc·ta·vo</b>
+    <span class="pron">/ɒkˈtɑːvəʊ/</span>
+    <i class="pos">noun</i>
+  </p>
+  {
+    notFound ? (
+      <p class="sense">No entry found for this page.</p>
+    ) : (
+      <ol class="senses">
+        <li>a sheet of paper folded three times to make eight leaves.</li>
+        <li>the place a company keeps what it knows.</li>
+      </ol>
+    )
+  }
+</div>
+
+<style>
+  .entry {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+    line-height: 1.45;
+    color: var(--fg);
+    max-width: 34ch;
+  }
+
+  .headword {
+    margin: 0 0 0.35em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.55em;
+  }
+
+  .headword b {
+    font-size: 1.6em;
+    font-weight: 560;
+    letter-spacing: -0.015em;
+  }
+
+  .pron {
+    color: var(--fg-muted);
+    font-weight: 350;
+  }
+
+  .pos {
+    color: var(--fg-muted);
+    font-weight: 350;
+  }
+
+  .senses {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: sense;
+  }
+
+  .senses li {
+    counter-increment: sense;
+    font-weight: 350;
+  }
+
+  .senses li::before {
+    content: counter(sense);
+    font-weight: 650;
+    margin-right: 0.5em;
+  }
+
+  .sense {
+    margin: 0;
+    font-style: italic;
+    font-weight: 350;
+  }
+</style>

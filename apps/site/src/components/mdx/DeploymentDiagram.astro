@@ -1,0 +1,99 @@
+---
+/** A self-hosted install: Caddy in front, one Octavo process, Postgres with pgvector and file storage behind it. */
+import "../../styles/diagrams.css";
+import Icon from "../Icon.astro";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="dg deploy" data-pagefind-ignore>
+  <div class="grid">
+    <div class="dg-node people">
+      <Icon name="users-three" size={18} />
+      <strong>People and assistants</strong>
+      <span>Browsers, Claude, Langdock</span>
+    </div>
+    <div class="dg-wire w1"><span>HTTPS</span></div>
+    <div class="dg-node">
+      <Icon name="shield-check" size={18} />
+      <strong>Caddy</strong>
+      <span>TLS certificates, reverse proxy</span>
+    </div>
+    <div class="dg-wire w2"><span>HTTP</span></div>
+    <div class="dg-node is-mark app">
+      <Icon name="book-open-text" size={18} />
+      <strong>Octavo</strong>
+      <span>One process: UI, API, MCP, auth, files, search worker</span>
+    </div>
+    <div class="stores">
+      <div class="store">
+        <div class="dg-wire"><span>SQL</span></div>
+        <div class="dg-node">
+          <Icon name="database" size={18} />
+          <strong>PostgreSQL + pgvector</strong>
+          <span>Pages, permissions, audit log, embeddings</span>
+        </div>
+      </div>
+      <div class="store">
+        <div class="dg-wire"><span>Files</span></div>
+        <div class="dg-node">
+          <Icon name="hard-drives" size={18} />
+          <strong>File storage</strong>
+          <span>Local disk or any S3-compatible bucket</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 70px minmax(0, 1fr) 70px minmax(0, 1.1fr) minmax(0, 1.5fr);
+    align-items: center;
+  }
+
+  .dg-wire {
+    width: 100%;
+  }
+
+  .stores {
+    display: grid;
+    gap: 12px;
+  }
+
+  .store {
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    align-items: center;
+  }
+
+  @container (width < 640px) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .stores {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .store {
+      grid-template-columns: 1fr;
+      justify-items: start;
+    }
+
+    .dg-wire {
+      grid-template-columns: auto 1fr;
+      justify-items: start;
+      align-items: center;
+      gap: 12px;
+      padding-left: 26px;
+    }
+  }
+</style>

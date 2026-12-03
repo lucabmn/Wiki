@@ -1,0 +1,71 @@
+---
+title: Security overview
+description: What is checked on every request, and what Octavo does and does not send anywhere. Hosted and self-hosted run the same code.
+navLabel: Overview
+---
+
+<Figure caption="Callers outside, one checked entry point, outbound connections only to services you configure.">
+  <TrustBoundaryDiagram />
+</Figure>
+
+## Access checks
+
+One Octavo process serves the app, REST API, MCP server, sign-in and file downloads, through the same access functions. They decide from the caller (a session, or an OAuth token or API key that acts as one person), the workspace and space role, the credential's scopes (`wiki:read`, `wiki:write` only if granted) and the workspace AI switches. Every query is limited to the caller's workspace; search only covers readable spaces. [Permissions](/docs/security/permissions/)
+
+With the bundled Docker Compose stack, the database is reachable only inside the Docker network and Caddy is the only service listening on the internet.
+
+## Sign-in and sessions
+
+| | |
+| --- | --- |
+| Passwords | At least 10 characters, salted hashes. A reset signs out every session. Optional breach check (`AUTH_BREACHED_PASSWORD_CHECK`). |
+| Second factor | Authenticator app with backup codes, and passkeys, under **Settings › Security**, which also lists and signs out sessions |
+| Single sign-on | [Microsoft Entra ID](/docs/security/sso-entra/), [OIDC or SAML 2.0](/docs/security/sso-oidc-saml/) |
+| Sessions | 14 days, extended while in use. Cookies `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS |
+| Cross-site requests | State-changing cookie requests must come from Octavo's origin (`Origin` header checked) |
+| Sign-up | Self-hosted, only the first person; then invitation only unless `AUTH_ALLOW_SIGNUP=true`. Invitations expire after seven days. |
+
+## Rate limits
+
+Per IP address and per credential, tighter on sign-in, sign-up, two-step codes, passkeys, password resets, invitations and OAuth client registration. Over a limit: `429 Too Many Requests`.
+
+| | Per credential | Per IP |
+| --- | --- | --- |
+| MCP | 120 per minute | 300 per minute |
+| REST API | 300 per minute | 600 per minute |
+
+Behind a proxy you control, `TRUST_PROXY=true` takes the client address from `X-Forwarded-For` (set by the Compose stack). Without such a proxy, leave it off, or clients could pick their own address.
+
+## Security headers
+
+| Header | Effect |
+| --- | --- |
+| `Content-Security-Policy` | Scripts only from Octavo, inline only with a per-request nonce; `frame-ancestors 'none'` |
+| `Strict-Transport-Security` | HTTPS only (when on HTTPS) |
+| `X-Content-Type-Options: nosniff` | No content-type guessing |
+| `Referrer-Policy: strict-origin-when-cross-origin` | Page paths not leaked |
+| `Permissions-Policy` | Camera, microphone, location, payment, USB and similar off |
+| `Cross-Origin-Opener-Policy: same-origin` | Other windows cannot script Octavo |
+
+## Uploads, keys, tokens
+
+- **Uploads**: size-limited, typed by their bytes, allowlisted; only raster images inline, SVG never live; random storage keys; every download permission-checked. [Images and files](/docs/writing/images-and-files/)
+- **API keys**: `oct_…`, read-only or read and write, optional expiry, last use recorded, stored only as a hash and shown once. Only a signed-in person can create one, never another key.
+- **OAuth**: short-lived tokens after consent, each connection bound to one workspace, HTTPS (or `localhost`) only. People disconnect their clients, admins any client, under **Settings › Integrations**.
+- Neither keys nor tokens can manage the workspace.
+
+## Audit log
+
+Append-only: sign-ins, account security, members, roles, spaces, single sign-on, keys, integrations, page changes and every MCP tool call, refused ones included. [Audit log](/docs/security/audit-log/)
+
+## Secrets
+
+In production Octavo will not start if `BETTER_AUTH_SECRET` is missing, shorter than 32 characters or a placeholder, or if `APP_URL` is unset; the message names the variable. Secrets live in `.env`, never in the code or image.
+
+## No telemetry
+
+No usage data, crash reports or analytics; no third-party scripts; fonts served by Octavo. A self-hosted Octavo connects out only to what you configure: identity provider, SMTP, S3, an embedding API, the breached-password check, DNS lookups for SSO domain verification, and a one-time download of the local embedding model.
+
+## Report a vulnerability
+
+Privately, through **Security › Report a vulnerability** on the GitHub repository, not in a public issue. See `SECURITY.md`.

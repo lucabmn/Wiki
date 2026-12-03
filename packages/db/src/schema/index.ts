@@ -1,6 +1,9 @@
-export * from "./admin";
-export * from "./auth";
-export * from "./_helpers";
-
-export * from "./wiki";
-export * from "./learn";
+export * from "./auth.ts";
+export * from "./audit.ts";
+export * from "./comments.ts";
+export * from "./files.ts";
+export * from "./pages.ts";
+export * from "./search.ts";
+export * from "./settings.ts";
+export * from "./spaces.ts";
+export * from "./user-state.ts";

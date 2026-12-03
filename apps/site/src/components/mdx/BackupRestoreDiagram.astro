@@ -1,0 +1,107 @@
+---
+/** Backup and restore: two sources, one backup set kept off the server, restored into a fresh install. */
+import "../../styles/diagrams.css";
+import Icon from "../Icon.astro";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="dg backup" data-pagefind-ignore>
+  <div class="flow">
+    <div class="stage">
+      <p class="stage-label">Running install</p>
+      <div class="dg-node"><Icon name="database" size={18} /><strong>Postgres</strong><span>Volume <code>db-data</code></span></div>
+      <div class="dg-node"><Icon name="hard-drives" size={18} /><strong>Uploads</strong><span>Volume <code>files</code>, or your S3 bucket</span></div>
+    </div>
+
+    <div class="link" aria-hidden="true"><span class="dg-wire"><span><code>pg_dump</code> and <code>tar</code></span></span></div>
+
+    <div class="stage">
+      <p class="stage-label">Backup set</p>
+      <div class="dg-node is-mark">
+        <Icon name="archive" size={18} />
+        <strong>Same moment, kept off the server</strong>
+        <span><code>octavo-2026-12-03.sql.gz</code></span>
+        <span><code>files-2026-12-03.tar.gz</code></span>
+      </div>
+    </div>
+
+    <div class="link" aria-hidden="true"><span class="dg-wire"><span>Restore</span></span></div>
+
+    <div class="stage">
+      <p class="stage-label">Fresh install</p>
+      <div class="dg-node"><Icon name="arrow-counter-clockwise" size={18} /><strong>Test server or replacement</strong><span>Same version, same <code>.env</code> secrets</span></div>
+    </div>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1.1fr) 70px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .stage {
+    display: grid;
+    gap: 8px;
+  }
+
+  .stage-label {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+
+  .dg-node {
+    font-size: 0.8125rem;
+  }
+
+  code {
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+
+  .link {
+    display: grid;
+  }
+
+  .link .dg-wire {
+    width: 100%;
+    padding: 0 4px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .link .dg-wire::before {
+      animation-iteration-count: 3;
+    }
+  }
+
+  @container (width < 640px) {
+    .flow {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .stage:first-child {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .stage-label {
+      grid-column: 1 / -1;
+    }
+
+    .link .dg-wire {
+      grid-template-columns: auto 1fr;
+      justify-items: start;
+      align-items: center;
+      gap: 12px;
+      padding-left: 26px;
+    }
+  }
+</style>

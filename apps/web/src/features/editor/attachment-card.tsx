@@ -1,0 +1,86 @@
+import { fileTypeLabel, formatBytes } from "@octavo/core/markdown";
+import { cx } from "@octavo/ui/cx";
+import {
+  DownloadSimple,
+  File,
+  FileDoc,
+  FilePdf,
+  FilePpt,
+  FileText,
+  FileXls,
+  FileZip,
+  type Icon,
+} from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+
+const ICONS: Record<string, Icon> = {
+  PDF: FilePdf,
+  DOC: FileDoc,
+  DOCX: FileDoc,
+  ODT: FileDoc,
+  XLS: FileXls,
+  XLSX: FileXls,
+  ODS: FileXls,
+  CSV: FileXls,
+  PPT: FilePpt,
+  PPTX: FilePpt,
+  ODP: FilePpt,
+  ZIP: FileZip,
+  TXT: FileText,
+  MD: FileText,
+};
+
+export const downloadUrl = (fileId: string) => `/api/files/${encodeURIComponent(fileId)}?download`;
+
+export type AttachmentCardProps = {
+  name: string;
+  size: number | null;
+  /** Null while the file is still uploading. */
+  fileId: string | null;
+  /** Shown under the name instead of the size (progress, errors). */
+  status?: ReactNode;
+  /** Buttons at the end of the card (editor only). */
+  actions?: ReactNode;
+  selected?: boolean;
+};
+
+/**
+ * A file on a page: type, name, size and download. Shared by the read view and the editor,
+ * so it must not import Tiptap.
+ */
+export function AttachmentCard({ name, size, fileId, status, actions, selected }: AttachmentCardProps) {
+  const type = fileTypeLabel(name);
+  const TypeIcon = ICONS[type] ?? File;
+  return (
+    <div className={cx("attachment-card", selected && "is-selected")} data-attachment="">
+      <span className="attachment-icon" aria-hidden>
+        <TypeIcon size={20} />
+      </span>
+      <span className="attachment-text">
+        {fileId ? (
+          <a href={downloadUrl(fileId)} download={name} className="attachment-name" draggable={false}>
+            {name}
+          </a>
+        ) : (
+          <span className="attachment-name">{name}</span>
+        )}
+        <span className="attachment-meta">
+          {status ?? (size !== null ? `${type}, ${formatBytes(size)}` : type)}
+        </span>
+      </span>
+      {actions}
+      {fileId ? (
+        <a
+          href={downloadUrl(fileId)}
+          download={name}
+          aria-label={`Download ${name}`}
+          title="Download"
+          className="attachment-action"
+          draggable={false}
+        >
+          <DownloadSimple size={16} />
+        </a>
+      ) : null}
+    </div>
+  );
+}

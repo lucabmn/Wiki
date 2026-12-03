@@ -1,0 +1,885 @@
+---
+/**
+ * A faithful HTML/CSS mock of the Octavo app in its dark theme: inset window, sidebar on the frame,
+ * content in one panel. Everything is sized in `em` from the container width, so it stays sharp at any size.
+ * It is an illustration: exposed to assistive tech as one image with a description.
+ */
+import Icon from "../Icon.astro";
+import SpaceTile from "./SpaceTile.astro";
+import logoMark from "../../assets/logo/logo-mark.svg?raw";
+
+interface Props {
+  mode?: "read" | "edit";
+  /** Hide the sidebar (used for narrow crops beside the chat). */
+  sidebar?: boolean;
+  /** Wrap the cited passage in a mark that the Ask section animates. */
+  highlight?: boolean;
+  label?: string;
+  class?: string;
+}
+
+const {
+  mode = "read",
+  sidebar = true,
+  highlight = false,
+  label = "The Octavo app in dark mode, showing the page Incident runbook in the Engineering space of the workspace Fernhill Robotics.",
+  class: className,
+} = Astro.props;
+
+const edit = mode === "edit";
+
+// The demo workspace's spaces, in the app's alphabetical order (Engineering is drawn open above them).
+const spaces = [
+  { name: "IT & Security", color: "iris", icon: "shield-check", private: true },
+  { name: "People", color: "rose", icon: "heart" },
+  { name: "Support", color: "moss", icon: "lifebuoy" },
+] as const;
+
+const wsMark = logoMark
+  .replace(/<title>.*?<\/title>/s, "")
+  .replace(/<!--.*?-->/gs, "")
+  .replace("<svg ", '<svg class="aw-ws-mark" aria-hidden="true" focusable="false" ');
+
+const outline = ["Severity levels", "When the conveyor API is down", "Escalation", "After the incident"];
+---
+
+<div class:list={["aw-frame", className]} role="img" aria-label={label}>
+  <div class:list={["appwin", "surface-dark", { "no-side": !sidebar, "is-edit": edit }]}>
+    {
+      sidebar && (
+        <div class="aw-side">
+          <div class="aw-ws">
+            <Fragment set:html={wsMark} />
+            <span class="aw-ws-name">Fernhill Robotics</span>
+            <Icon name="caret-up-down" size="1em" class="aw-dim" />
+            <Icon name="sidebar-simple" size="1.15em" class="aw-dim aw-ws-toggle" />
+          </div>
+          <div class="aw-search">
+            <Icon name="magnifying-glass" size="1.05em" />
+            <span>Search</span>
+            <span class="aw-kbd">Ctrl K</span>
+          </div>
+          <ul class="aw-nav">
+            <li><Icon name="house" size="1.15em" />Home</li>
+            <li><Icon name="star" size="1.15em" />Favorites</li>
+            <li><Icon name="pulse" size="1.15em" />Activity</li>
+          </ul>
+          <div class="aw-group">
+            <span class="aw-group-private">My notes<Icon name="lock-key" weight="bold" size="1em" /></span>
+            <Icon name="plus" size="0.95em" />
+          </div>
+          <ul class="aw-tree">
+            <li class="aw-note aw-memory"><Icon name="brain" weight="fill" size="1.05em" />AI memory</li>
+            <li class="aw-note"><Icon name="file-text" size="1em" class="aw-dim" />Board meeting prep</li>
+            <li class="aw-note"><Icon name="file-text" size="1em" class="aw-dim" />Ideas for 2027</li>
+          </ul>
+          <div class="aw-group">
+            <span>Spaces</span>
+            <Icon name="plus" size="0.95em" />
+          </div>
+          <ul class="aw-tree">
+            <li class="aw-space is-open">
+              <Icon name="caret-down" size="0.8em" class="aw-caret" />
+              <SpaceTile color="sky" icon="cpu" />
+              Engineering
+            </li>
+            <li class="aw-page" style="--d: 1"><Icon name="file-text" size="1em" class="aw-dim" />Engineering handbook</li>
+            <li class="aw-page" style="--d: 1">
+              <Icon name="caret-down" size="0.8em" class="aw-caret" />On-call rotation
+            </li>
+            <li class="aw-page is-active" style="--d: 2"><Icon name="file-text" size="1em" class="aw-dim" />Incident runbook</li>
+            {spaces.map((s) => (
+              <li class="aw-space">
+                <Icon name="caret-right" size="0.8em" class="aw-caret" />
+                <SpaceTile color={s.color} icon={s.icon} />
+                {s.name}
+                {"private" in s && <Icon name="lock-simple" size="0.9em" class="aw-dim" />}
+              </li>
+            ))}
+          </ul>
+          <ul class="aw-nav aw-bottom">
+            <li><Icon name="trash" size="1.15em" />Trash</li>
+            <li><Icon name="gear-six" size="1.15em" />Settings</li>
+            <li class="aw-user">
+              <span class="aw-avatar">ML</span>Mara Lindqvist
+              <Icon name="caret-up-down" size="1em" class="aw-dim aw-push" />
+            </li>
+          </ul>
+        </div>
+      )
+    }
+
+    <div class="aw-panel">
+      <div class="aw-top">
+        <div class="aw-crumbs">
+          <SpaceTile color="sky" icon="cpu" />
+          <span class="aw-dim">Engineering</span>
+          <Icon name="caret-right" size="0.75em" class="aw-dim" />
+          <span class="aw-dim">On-call rotation</span>
+          <Icon name="caret-right" size="0.75em" class="aw-dim" />
+          <span>Incident runbook</span>
+        </div>
+        <div class="aw-actions">
+          {
+            edit && (
+              <span class="aw-save">
+                <Icon name="check-circle" size="1em" />
+                Saved
+              </span>
+            )
+          }
+          <Icon name="star" weight={edit ? "regular" : "fill"} size="1.15em" class:list={[edit ? "aw-dim" : "aw-fav"]} />
+          <span class="aw-btn aw-btn-ink">
+            {edit && <Icon name="check" size="1em" />}
+            {edit ? "Done" : "Edit"}
+          </span>
+          <Icon name="dots-three" size="1.2em" class="aw-dim" />
+        </div>
+      </div>
+
+      {
+        edit && (
+          <div class="aw-toolbar" aria-hidden="true">
+            <Icon name="arrow-u-up-left" size="1.15em" />
+            <Icon name="arrow-u-up-right" size="1.15em" class="aw-dim" />
+            <span class="aw-tb-sep" />
+            <span class="aw-tb-select">Heading 2<Icon name="caret-down" size="0.8em" class="aw-dim" /></span>
+            <span class="aw-tb-sep" />
+            <Icon name="text-b" weight="bold" size="1.15em" />
+            <Icon name="text-italic" size="1.15em" />
+            <Icon name="text-underline" size="1.15em" />
+            <Icon name="highlighter" size="1.15em" class="aw-tb-on" />
+            <span class="aw-tb-sep" />
+            <Icon name="list-bullets" size="1.15em" />
+            <Icon name="list-numbers" size="1.15em" />
+            <Icon name="list-checks" size="1.15em" />
+            <span class="aw-tb-sep" />
+            <Icon name="link-simple" size="1.15em" />
+            <Icon name="image" size="1.15em" />
+            <Icon name="file-arrow-up" size="1.15em" />
+            <Icon name="table" size="1.15em" />
+            <span class="aw-tb-sep" />
+            <span class="aw-tb-insert"><Icon name="plus" size="1em" />Insert<Icon name="caret-down" size="0.8em" class="aw-dim" /></span>
+          </div>
+        )
+      }
+
+      <div class="aw-body">
+        <div class="aw-doc">
+          <p class="aw-title">Incident runbook</p>
+          <p class="aw-meta">
+            <span class="aw-avatar aw-avatar-sm">JB</span>
+            <span class="aw-meta-name">Jonas Becker</span>
+            updated 2 days ago
+            <span class="aw-via"><Icon name="plugs-connected" size="1em" />via Claude</span>
+          </p>
+
+          <div class="aw-callout">
+            <Icon name="info" weight="fill" size="1.2em" />
+            <p>Customers affected? Post in #incidents first, then work through this page from the top.</p>
+          </div>
+
+          {
+            edit ? (
+              <>
+                <div class="aw-block">
+                  <span class="aw-handle" aria-hidden="true">
+                    <Icon name="plus" size="1em" />
+                    <Icon name="dots-six-vertical" weight="bold" size="1.1em" />
+                  </span>
+                  <p class="aw-h2">Severity levels</p>
+                </div>
+                <table class="aw-table">
+                  <thead>
+                    <tr><th>Level</th><th>Example</th><th>First response</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Sev 1</td><td>A cell stops picking</td><td>15 minutes</td></tr>
+                    <tr><td>Sev 2</td><td>Slow API, picks continue</td><td>1 hour</td></tr>
+                  </tbody>
+                </table>
+                <p class="aw-h2">When the conveyor API is down</p>
+                <p>
+                  Check the <span class="aw-link">Line health board</span> first. When
+                  the controller stops answering, robots finish their current pick and hold.
+                </p>
+                <div class="aw-file">
+                  <span class="aw-file-tile"><Icon name="file-pdf" size="1.25em" /></span>
+                  <span class="aw-file-name">conveyor-wiring.pdf<span class="aw-dim">PDF, 2.4 MB</span></span>
+                  <Icon name="download-simple" size="1.1em" class="aw-dim" />
+                </div>
+                <div class="aw-backlinks">
+                  <p class="aw-backlinks-head">Linked from<span>2</span></p>
+                  <p class="aw-bl"><SpaceTile color="sky" icon="cpu" size="1.4em" />On-call rotation<span class="aw-bl-place">Engineering</span></p>
+                  <p class="aw-bl"><SpaceTile color="plum" icon="lock-key" size="1.4em" />Handover notes<span class="aw-bl-place">My notes</span></p>
+                </div>
+              </>
+            ) : (
+              <>
+                <p class="aw-h2">When the conveyor API is down</p>
+                <p>
+                  The conveyor API runs on the line controller in each cell. When it stops answering, robots finish their
+                  current pick and hold their position.
+                </p>
+                <ol class="aw-ol">
+                  <li>Check the Line health board to see which cells are affected.</li>
+                  <li>
+                    {highlight ? (
+                      <mark class="aw-hit" data-hit>
+                        Restart the gateway with <code>fernctl gateway restart</code> for each affected cell.
+                      </mark>
+                    ) : (
+                      <>
+                        Restart the gateway with <code>fernctl gateway restart</code> for each affected cell.
+                      </>
+                    )}
+                  </li>
+                  <li>
+                    {highlight ? (
+                      <mark class="aw-hit" data-hit>
+                        Still down after five minutes? Page the on-call engineer.
+                      </mark>
+                    ) : (
+                      <>Still down after five minutes? Page the on-call engineer.</>
+                    )}
+                  </li>
+                </ol>
+                <p class="aw-h2">Escalation</p>
+                <p>
+                  Sev 1 incidents go to the engineering lead after 30 minutes. Keep the timeline in this page's comments so
+                  the review has it.
+                </p>
+              </>
+            )
+          }
+        </div>
+
+        <div class="aw-outline">
+          <p class="aw-outline-head">On this page</p>
+          <ul>
+            {
+              outline.map((h, i) => (
+                <li class:list={{ "is-current": edit ? i === 0 : i === 1 }}>{h}</li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .aw-frame {
+    container-type: inline-size;
+    width: 100%;
+  }
+
+  .appwin {
+    --aw-fs: 1.44cqi;
+    font-size: var(--aw-fs);
+    display: grid;
+    grid-template-columns: 15.5em 1fr;
+    height: var(--aw-height, 43em);
+    padding: 0.55em;
+    border-radius: 1.3em;
+    box-shadow: var(--shadow-window);
+    overflow: clip;
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    color: var(--fg);
+    text-align: start;
+    user-select: none;
+  }
+
+  .appwin.no-side {
+    grid-template-columns: 1fr;
+  }
+
+  .aw-dim {
+    color: var(--fg-subtle);
+  }
+
+  /* Sidebar sits directly on the frame. */
+  .aw-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+    padding: 0.45em 0.55em 0.3em 0.35em;
+    font-size: 0.87em;
+    color: var(--fg-muted);
+    min-width: 0;
+  }
+
+  .aw-ws {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.35em 0.4em;
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .aw-ws-name {
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .aw-ws :global(.aw-ws-mark) {
+    width: 2em;
+    height: 2em;
+    margin: -0.15em -0.2em -0.15em -0.25em;
+    flex: none;
+  }
+
+  .aw-ws-toggle {
+    margin-left: 0.35em;
+  }
+
+  .aw-push {
+    margin-left: auto;
+  }
+
+  .aw-search {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    margin: 0.45em 0 0.5em;
+    padding: 0.45em 0.6em;
+    border-radius: 0.65em;
+    border: 1px solid var(--line);
+    background: var(--bg-panel);
+    color: var(--fg-subtle);
+  }
+
+  .aw-search span:first-of-type {
+    flex: 1;
+  }
+
+  .aw-kbd {
+    font-size: 0.85em;
+    padding: 0.05em 0.45em;
+    border-radius: 0.35em;
+    border: 1px solid var(--line-strong);
+    color: var(--fg-muted);
+  }
+
+  .aw-nav,
+  .aw-tree,
+  .aw-outline ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .aw-nav li,
+  .aw-tree li {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    height: 2.3em;
+    padding: 0 0.55em;
+    border-radius: 0.55em;
+    white-space: nowrap;
+  }
+
+  .aw-nav li :global(.icon) {
+    color: var(--fg-subtle);
+  }
+
+  .aw-group {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0.9em 0 0.2em;
+    padding: 0 0.6em;
+    font-size: 0.9em;
+    color: var(--fg-subtle);
+  }
+
+  .aw-tree li {
+    height: 2.15em;
+    gap: 0.5em;
+  }
+
+  .aw-space {
+    color: var(--fg);
+  }
+
+  .aw-caret {
+    color: var(--fg-subtle);
+    margin-left: -0.15em;
+  }
+
+  /* Page tree: indent per depth, one guide line per level, leaves align with their parent's label. */
+  .aw-tree .aw-page {
+    position: relative;
+    padding-left: calc(0.55em + var(--d) * 1.25em);
+    color: var(--fg-muted);
+    background-image: linear-gradient(var(--line), var(--line)), linear-gradient(var(--line), var(--line));
+    background-repeat: no-repeat;
+    background-size: 1px 100%, 1px calc((var(--d) - 1) * 100%);
+    background-position: 1.05em 0, 2.3em 0;
+  }
+
+  .aw-tree .aw-page.is-active {
+    background-color: var(--bg-active);
+    color: var(--fg);
+  }
+
+  /* Active item indicator: a short mark-yellow bar, the highlighter in the nav. */
+  .aw-tree .aw-page.is-active::before {
+    content: "";
+    position: absolute;
+    left: 0.2em;
+    top: 0.55em;
+    bottom: 0.55em;
+    border-left: 0.2em solid var(--mark);
+    border-radius: 1em;
+  }
+
+  .aw-bottom {
+    margin-top: auto;
+    padding-top: 0.5em;
+  }
+
+  .aw-user {
+    color: var(--fg);
+  }
+
+  .aw-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75em;
+    height: 1.75em;
+    border-radius: 50%;
+    background: var(--space-rose);
+    color: #2a0711;
+    font-size: 0.8em;
+    font-weight: 700;
+  }
+
+  .aw-avatar-sm {
+    width: 1.6em;
+    height: 1.6em;
+    background: var(--space-teal);
+    color: #04201f;
+  }
+
+  /* The panel: the sheet lying on the desk. */
+  .aw-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 0.95em;
+    overflow: clip;
+  }
+
+  .aw-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    height: 3.3em;
+    padding: 0 0.9em 0 1.1em;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.87em;
+    white-space: nowrap;
+  }
+
+  .aw-crumbs,
+  .aw-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    min-width: 0;
+  }
+
+  .aw-actions {
+    gap: 0.8em;
+  }
+
+  .aw-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    color: var(--fg-subtle);
+  }
+
+  .aw-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 2.1em;
+    padding: 0 0.85em;
+    border-radius: 0.6em;
+    font-weight: 500;
+  }
+
+  .aw-btn-ink {
+    gap: 0.4em;
+    background: var(--ink-btn);
+    color: var(--on-ink-btn);
+  }
+
+  .aw-fav {
+    color: var(--mark);
+  }
+
+  .aw-body {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 13em;
+    gap: 2em;
+    flex: 1;
+    padding: 3em 1.6em 0 3.6em;
+    min-height: 0;
+  }
+
+  .aw-doc {
+    position: relative;
+    max-width: 38em;
+    color: color-mix(in oklab, var(--fg) 88%, var(--bg-panel));
+  }
+
+  .aw-doc p {
+    margin: 0 0 0.9em;
+  }
+
+  .aw-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 380;
+    font-size: 2.55em;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    color: var(--fg);
+  }
+
+  .aw-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    margin: 0.7em 0 1.5em !important;
+    font-size: 0.87em;
+    color: var(--fg-subtle);
+  }
+
+  .aw-meta-name {
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  .aw-callout {
+    display: flex;
+    gap: 0.7em;
+    margin-bottom: 1.6em;
+    padding: 0.8em 1em;
+    border-radius: 0.8em;
+    background: color-mix(in oklab, var(--info) 12%, transparent);
+    border: 1px solid color-mix(in oklab, var(--info) 22%, transparent);
+    font-size: 0.93em;
+  }
+
+  .aw-callout :global(.icon) {
+    color: #7db9f2;
+    margin-top: 0.15em;
+  }
+
+  .aw-callout p {
+    margin: 0 !important;
+  }
+
+  .aw-h2 {
+    margin: 0 0 0.55em;
+    font-size: 1.2em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+
+  .aw-ol {
+    margin: 0 0 1.4em;
+    padding-left: 1.3em;
+    list-style: decimal;
+  }
+
+  .aw-ol li {
+    margin-bottom: 0.35em;
+    padding-left: 0.2em;
+  }
+
+  .aw-ol li::marker {
+    color: var(--fg-subtle);
+  }
+
+  .aw-doc code {
+    font-size: 0.86em;
+    padding: 0.1em 0.35em;
+    border-radius: 0.35em;
+    background: var(--bg-active);
+    color: var(--fg);
+  }
+
+  /* The cited passage: highlighter yellow carries dark text. */
+  .aw-hit {
+    background: var(--mark);
+    color: var(--on-mark);
+    border-radius: 0.15em;
+    padding: 0.05em 0.1em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  .aw-hit code {
+    background: rgb(0 0 0 / 0.1);
+    color: var(--on-mark);
+  }
+
+  /* Outline rail. */
+  .aw-outline {
+    font-size: 0.82em;
+    padding-top: 0.4em;
+  }
+
+  .aw-outline-head {
+    margin: 0 0 0.7em;
+    color: var(--fg-subtle);
+  }
+
+  .aw-outline li {
+    position: relative;
+    padding: 0.35em 0 0.35em 1em;
+    border-left: 1px solid var(--line);
+    color: var(--fg-muted);
+    line-height: 1.35;
+  }
+
+  .aw-outline li.is-current {
+    color: var(--fg);
+  }
+
+  .aw-outline li.is-current::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 0.3em;
+    bottom: 0.3em;
+    border-left: 0.2em solid var(--mark);
+    border-radius: 1em;
+  }
+
+  /* Edit mode details. */
+  .aw-table {
+    width: 100%;
+    margin: 0 0 1.5em;
+    border-collapse: collapse;
+    font-size: 0.9em;
+  }
+
+  .aw-table th,
+  .aw-table td {
+    padding: 0.45em 0.7em;
+    border: 1px solid var(--line-strong);
+    text-align: left;
+  }
+
+  .aw-table th {
+    background: var(--bg-raised);
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .aw-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 1.05em;
+    height: 3em;
+    padding: 0 1.1em;
+    border-bottom: 1px solid var(--line);
+    color: var(--fg-muted);
+    font-size: 0.87em;
+    white-space: nowrap;
+    overflow: clip;
+  }
+
+  .aw-tb-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.25em 0.6em;
+    border-radius: 0.5em;
+    background: var(--bg-active);
+    color: var(--fg);
+  }
+
+  .aw-tb-sep {
+    width: 1px;
+    height: 1.2em;
+    background: var(--line-strong);
+  }
+
+  .aw-tb-on {
+    color: var(--mark);
+  }
+
+  /* Drag handle beside the block under the pointer. */
+  .aw-block {
+    position: relative;
+  }
+
+  .aw-handle {
+    position: absolute;
+    right: 100%;
+    top: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    margin-right: 0.45em;
+    padding: 0.15em 0.2em;
+    border-radius: 0.4em;
+    background: var(--bg-hover);
+    color: var(--fg-muted);
+  }
+
+  .aw-link {
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-color: var(--fg-subtle);
+    text-underline-offset: 0.2em;
+  }
+
+  .aw-file {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    max-width: 24em;
+    padding: 0.55em 0.9em 0.55em 0.55em;
+    border-radius: 0.8em;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+    color: var(--fg);
+  }
+
+  .aw-file-tile {
+    display: grid;
+    place-items: center;
+    width: 2.3em;
+    height: 2.3em;
+    border-radius: 0.5em;
+    background: var(--bg-active);
+    color: var(--fg-muted);
+  }
+
+  .aw-file-name {
+    display: grid;
+    flex: 1;
+    font-size: 0.92em;
+    line-height: 1.35;
+  }
+
+  .aw-file-name .aw-dim {
+    font-size: 0.88em;
+  }
+
+  .aw-backlinks {
+    margin-top: 1.6em;
+    padding-top: 1em;
+    border-top: 1px solid var(--line);
+    font-size: 0.9em;
+  }
+
+  .aw-backlinks p {
+    margin: 0 0 0.4em !important;
+    color: var(--fg);
+  }
+
+  .aw-backlinks .aw-backlinks-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+    margin-bottom: 0.6em !important;
+    color: var(--fg-muted);
+    font-weight: 500;
+  }
+
+  .aw-backlinks-head span {
+    font-size: 0.85em;
+    font-weight: 400;
+    color: var(--fg-subtle);
+  }
+
+  .aw-bl {
+    display: flex;
+    align-items: center;
+    gap: 0.65em;
+  }
+
+  .aw-bl-place {
+    margin-left: auto;
+    font-size: 0.85em;
+    color: var(--fg-subtle);
+  }
+
+  .aw-tree .aw-note {
+    padding-left: 0.85em;
+    color: var(--fg-muted);
+  }
+
+  /* Plum marks what only its owner can see, as in the app. */
+  .aw-group-private {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+
+  .aw-group-private :global(.icon),
+  .aw-tree .aw-memory :global(.icon) {
+    color: var(--space-plum);
+  }
+
+  .aw-via {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    margin-left: 0.3em;
+  }
+
+  .aw-tb-insert {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    color: var(--fg);
+  }
+
+  /* Narrow containers: show the panel only, at a readable size. */
+  @container (width < 640px) {
+    .appwin {
+      --aw-fs: max(10.5px, 2.9cqi);
+      grid-template-columns: 1fr;
+      height: var(--aw-height-narrow, 36em);
+      padding: 0.45em;
+      border-radius: 1.1em;
+    }
+
+    .aw-side,
+    .aw-outline,
+    .aw-toolbar > :global(:nth-child(n + 14)),
+    .aw-crumbs > :global(:not(:last-child)),
+    .aw-actions > :global(:not(.aw-btn-ink)) {
+      display: none;
+    }
+
+    .aw-body {
+      grid-template-columns: 1fr;
+      padding: 1.8em 1.3em 0;
+    }
+
+    .aw-title {
+      font-size: 2.1em;
+    }
+
+  }
+</style>

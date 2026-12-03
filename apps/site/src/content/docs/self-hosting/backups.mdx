@@ -1,0 +1,90 @@
+---
+title: Backups
+description: Back up the database and the files, restore them, and prove that it works.
+---
+
+| Back up | Where | Contains |
+| --- | --- | --- |
+| Database | `octavo_db-data` volume | Pages and versions, spaces, members, sessions, API key hashes, SSO settings, audit log, search index and embeddings |
+| Files | `octavo_files` volume, or your S3 bucket | Images and attachments |
+| `.env` | Repository root | Secrets. A restored database needs the same `BETTER_AUTH_SECRET` for sessions and two-step verification |
+
+`octavo_models` (downloaded again) and `octavo_caddy-data` (certificates reissued) are optional; keeping `caddy-data` avoids certificate rate limits on a rebuild.
+
+<Figure caption="Back up database and files together, keep them off the server, prove it by restoring.">
+  <BackupRestoreDiagram />
+</Figure>
+
+## Nightly, with the bundled service
+
+```bash
+docker compose -f deploy/docker-compose.yml --profile backup up -d
+```
+
+Every night at `BACKUP_TIME` (UTC, default `03:00`) it writes `octavo-YYYY-MM-DD.sql.gz` and `files-YYYY-MM-DD.tar.gz` to the `octavo_backups` volume and deletes archives older than `BACKUP_KEEP_DAYS` (default 14). Local file storage only; back up an S3 bucket separately (versioning, replication or scheduled copies).
+
+## By hand or from cron
+
+```bash
+#!/usr/bin/env sh
+set -eu
+cd /srv/octavo
+STAMP=$(date +%F)
+# Database first: pg_dump takes a consistent snapshot while Octavo runs; -T keeps the pipe clean for cron.
+docker compose -f deploy/docker-compose.yml exec -T db pg_dump -U octavo octavo | gzip > /var/backups/octavo/octavo-$STAMP.sql.gz
+# Files right after, from a throwaway container with the volume read-only.
+docker run --rm -v octavo_files:/data:ro -v /var/backups/octavo:/backup debian:trixie-slim \
+  tar -czf /backup/files-$STAMP.tar.gz -C /data .
+find /var/backups/octavo -name '*.gz' -mtime +30 -delete
+```
+
+Database before files: a file uploaded in between is then harmlessly extra, never missing.
+
+Copy archives off the server. They contain everything, private spaces and the audit log included: encrypt them and limit access.
+
+## Restore
+
+Use a fresh install of the **same Octavo version**; upgrade afterwards.
+
+<Steps>
+
+1. Clone the repository, check out that version, put the backed-up `.env` in place.
+2. Start only the database:
+
+   ```bash
+   docker compose -f deploy/docker-compose.yml up -d db
+   ```
+
+3. Load the dump into the empty database:
+
+   ```bash
+   gunzip -c octavo-2026-12-03.sql.gz | docker compose -f deploy/docker-compose.yml exec -T db psql -U octavo -d octavo
+   ```
+
+   If Octavo already created tables here: `docker compose -f deploy/docker-compose.yml down`, `docker volume rm octavo_db-data`, start `db` again.
+
+4. Restore the files:
+
+   ```bash
+   docker run --rm -v octavo_files:/data -v "$PWD":/backup debian:trixie-slim \
+     tar -xzf /backup/files-2026-12-03.tar.gz -C /data
+   ```
+
+5. Start everything. Pending migrations run; the search index comes back with the database.
+
+   ```bash
+   docker compose -f deploy/docker-compose.yml up -d
+   ```
+
+</Steps>
+
+## Test it
+
+Quarterly, and after changing the setup, restore onto a separate server and check:
+
+- An owner can sign in, with two-step verification and SSO if used. If SSO redirects to production, set `DOMAIN` for the test server and register its redirect URI, or test passwords only.
+- A page edited the day before is there; images load on old and new pages.
+- Search finds a recent page; the audit log reaches the backup time.
+- The dump size matches earlier ones. A sudden drop is a warning.
+
+The time the restore took is your real recovery time.

@@ -1,0 +1,41 @@
+---
+title: Introduction
+description: One wiki for what your company knows and what each person knows. Claude, Langdock and any MCP client search it, cite it and remember into it, with the same permissions people have.
+navLabel: Introduction
+---
+
+<Figure caption="A page in the demo workspace Fernhill Robotics, last edited by Claude for Mara.">
+  <Shot name="24-page-via" alt="An Octavo page titled On-call rotation, updated by Mara Lindqvist via Claude, with an image of the on-call rota, the heading Handover and an On this page outline. The sidebar shows My notes with AI memory and four notes above the spaces, with Engineering expanded into its page tree." />
+</Figure>
+
+<LinkCard href="/docs/get-started/quickstart/" title="Quickstart" description="From a new account to an assistant citing your first page." />
+<LinkCard href="/docs/connect-ai/claude/" title="Connect Claude" description="Claude on the web, desktop and Claude Code." />
+<LinkCard href="/docs/self-hosting/docker/" title="Self-host with Docker" description="Your own server, with HTTPS." />
+
+## How it fits together
+
+<Figure caption="A workspace with three spaces. Engineering and People are open to every member; IT & Security is private.">
+  <ConceptsDiagram />
+</Figure>
+
+| | |
+| --- | --- |
+| **Workspace** | Your company's wiki. Each member has one workspace role. People join by invitation or through single sign-on. Self-hosted, only the first person may sign up on their own, unless sign-up is opened in the configuration. |
+| **Space** | The pages of one team or topic, with a name, a colour and an icon. Open to every member, or private to the people added to it. |
+| **Page** | Lives in a space and can nest under other pages; drag it in the sidebar to reorder or move it. Keeps a version history. Anyone who can read it can comment, and threads can be resolved. Deleted pages go to the trash first. |
+| **My notes** | Each person's private space for their own notes and their [AI memory](/docs/connect-ai/ai-memory/). Nobody else can open it, owners and admins included. See [Private notes](/docs/writing/private-notes/). |
+| **Role** | Owner, admin, editor or viewer in the workspace; viewer, editor or manager in a private space. See [Permissions](/docs/security/permissions/). |
+| **Assistant** | An MCP client or script acting as the person who connected it, never with more access. See [Connect AI assistants](/docs/connect-ai/overview/). |
+
+Pages are stored as structured documents (Tiptap JSON). Octavo also keeps a Markdown copy of each page: search indexes it and assistants read it.
+
+## What you get
+
+- **Editor** with a toolbar: headings, lists, checklists, tables, callouts, colours, images with captions, attachments, collapsible sections and links between pages with backlinks. Reading and editing happen on the same page.
+- **AI memory**: an assistant keeps what it learns about you as notes only you can see, edit and delete.
+- **Search** by meaning and by exact words, over passages, with the hits marked. [How search works](/docs/search/how-search-works/)
+- **MCP server** at `/mcp` for Claude, Langdock and other clients, plus a REST API. Every assistant call goes to the audit log.
+- **Hosted or self-hosted**, same code and security model. Self-hosting runs Octavo, PostgreSQL with pgvector and Caddy with Docker Compose; files go to local disk or S3-compatible storage.
+- **Security**: single sign-on with Microsoft Entra ID, OIDC or SAML, two-step verification, passkeys, private spaces, scoped API keys, an append-only audit log. No telemetry, no third-party scripts.
+
+The app's interface is in English.

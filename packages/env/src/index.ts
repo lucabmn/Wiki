@@ -1,0 +1,159 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
+import { projectRoot, resolveFromRoot } from "./paths.ts";
+
+export { projectRoot, resolveFromRoot };
+
+const rootEnvFile = join(projectRoot(), ".env");
+if (existsSync(rootEnvFile)) process.loadEnvFile(rootEnvFile);
+
+const DEV_AUTH_SECRET = "octavo-dev-only-secret-do-not-use-in-production";
+const PLACEHOLDER = /change[-_ ]?me|replace[-_ ]?me|placeholder|example|your[-_ ]|dev-only|^x+$/i;
+
+const bool = z
+  .enum(["true", "false", "1", "0", "yes", "no", "on", "off", ""])
+  .transform((v) => ["true", "1", "yes", "on"].includes(v));
+
+const splitList = (value: string) =>
+  value
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+
+function isOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === "https:" || url.protocol === "http:") && url.origin === value.replace(/\/+$/, "")
+    );
+  } catch {
+    return false;
+  }
+}
+
+const optionalString = z
+  .string()
+  .trim()
+  .transform((v) => v || undefined)
+  .optional();
+
+const schema = z
+  .object({
+    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+    PORT: z.coerce.number().int().positive().default(3000),
+    APP_URL: optionalString,
+    DEPLOYMENT_MODE: z.enum(["self-hosted", "cloud"]).default("self-hosted"),
+    DATABASE_URL: z.string().default("pglite://./.data/pglite"),
+
+    BETTER_AUTH_SECRET: optionalString,
+    AUTH_ALLOW_SIGNUP: bool.optional(),
+    AUTH_REQUIRE_EMAIL_VERIFICATION: bool.default(false),
+    ENTRA_CLIENT_ID: optionalString,
+    ENTRA_CLIENT_SECRET: optionalString,
+    ENTRA_TENANT_ID: optionalString,
+    AUTH_BREACHED_PASSWORD_CHECK: bool.optional(),
+    AUTH_SSO_DOMAIN_VERIFICATION: bool.optional(),
+    AUTH_TRUSTED_IDP_ORIGINS: z.string().default(""),
+
+    STORAGE_DRIVER: z.enum(["fs", "s3"]).default("fs"),
+    STORAGE_FS_PATH: z.string().default("./.data/files"),
+    S3_ENDPOINT: optionalString,
+    S3_REGION: z.string().default("auto"),
+    S3_BUCKET: optionalString,
+    S3_ACCESS_KEY_ID: optionalString,
+    S3_SECRET_ACCESS_KEY: optionalString,
+    S3_FORCE_PATH_STYLE: bool.default(false),
+    UPLOAD_MAX_MB: z.coerce.number().positive().default(25),
+
+    EMBEDDING_PROVIDER: z.enum(["local", "openai", "none"]).default("local"),
+    EMBEDDING_MODEL: optionalString,
+    EMBEDDING_DIMENSIONS: z.coerce.number().int().positive().optional(),
+    EMBEDDING_BASE_URL: optionalString,
+    EMBEDDING_API_KEY: optionalString,
+    /** Where the local embedding model is downloaded and cached (the `models` volume in Docker). */
+    EMBEDDING_CACHE_DIR: z.string().default("./.data/models"),
+    /** local: a cross-encoder on this server re-orders the best candidates of every search. off: hybrid order. */
+    SEARCH_RERANK: z.enum(["local", "off"]).default("off"),
+    SEARCH_RERANK_MODEL: z.string().default("cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"),
+
+    SMTP_URL: optionalString,
+    MAIL_FROM: z.string().default("Octavo <no-reply@octavo.localhost>"),
+    TRUST_PROXY: bool.default(false),
+  })
+  .superRefine((e, ctx) => {
+    const prod = e.NODE_ENV === "production";
+    const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+
+    if (prod) {
+      if (!e.BETTER_AUTH_SECRET)
+        issue(
+          "BETTER_AUTH_SECRET",
+          "is required in production (generate one with `openssl rand -base64 32`)",
+        );
+      else if (e.BETTER_AUTH_SECRET.length < 32 || PLACEHOLDER.test(e.BETTER_AUTH_SECRET))
+        issue("BETTER_AUTH_SECRET", "looks like a placeholder or is shorter than 32 characters");
+      if (!e.APP_URL)
+        issue("APP_URL", "is required in production (the public URL, e.g. https://wiki.example.com)");
+    }
+
+    const entra = [e.ENTRA_CLIENT_ID, e.ENTRA_CLIENT_SECRET, e.ENTRA_TENANT_ID];
+    if (entra.some(Boolean) && !entra.every(Boolean))
+      issue(
+        "ENTRA_CLIENT_ID",
+        "set ENTRA_CLIENT_ID, ENTRA_CLIENT_SECRET and ENTRA_TENANT_ID together, or none of them",
+      );
+    if (prod && e.ENTRA_CLIENT_SECRET && PLACEHOLDER.test(e.ENTRA_CLIENT_SECRET))
+      issue("ENTRA_CLIENT_SECRET", "looks like a placeholder");
+
+    for (const origin of splitList(e.AUTH_TRUSTED_IDP_ORIGINS)) {
+      if (!isOrigin(origin))
+        issue("AUTH_TRUSTED_IDP_ORIGINS", `"${origin}" is not an origin like https://sso.example.com`);
+    }
+    if (prod && e.DEPLOYMENT_MODE === "cloud" && e.APP_URL && !e.APP_URL.startsWith("https://"))
+      issue("APP_URL", "must use https:// for a cloud deployment");
+
+    if (e.STORAGE_DRIVER === "s3") {
+      for (const key of ["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"] as const)
+        if (!e[key]) issue(key, "is required when STORAGE_DRIVER=s3");
+    }
+    if (e.EMBEDDING_PROVIDER === "openai") {
+      if (!e.EMBEDDING_BASE_URL) issue("EMBEDDING_BASE_URL", "is required when EMBEDDING_PROVIDER=openai");
+      if (!e.EMBEDDING_MODEL) issue("EMBEDDING_MODEL", "is required when EMBEDDING_PROVIDER=openai");
+      if (!e.EMBEDDING_DIMENSIONS)
+        issue("EMBEDDING_DIMENSIONS", "is required when EMBEDDING_PROVIDER=openai");
+    }
+    if (!/^(postgres(ql)?|pglite):\/\//.test(e.DATABASE_URL))
+      issue("DATABASE_URL", "must start with postgres://, postgresql:// or pglite://");
+  })
+  .transform((e) => {
+    const appUrl = (e.APP_URL ?? `http://localhost:${e.PORT}`).replace(/\/+$/, "");
+    return {
+      ...e,
+      APP_URL: appUrl,
+      BETTER_AUTH_SECRET: e.BETTER_AUTH_SECRET ?? DEV_AUTH_SECRET,
+      AUTH_ALLOW_SIGNUP: e.AUTH_ALLOW_SIGNUP ?? (e.DEPLOYMENT_MODE === "cloud" ? true : undefined),
+      STORAGE_FS_PATH: resolveFromRoot(e.STORAGE_FS_PATH),
+      EMBEDDING_MODEL:
+        e.EMBEDDING_MODEL ?? (e.EMBEDDING_PROVIDER === "local" ? "Xenova/multilingual-e5-small" : undefined),
+      EMBEDDING_DIMENSIONS: e.EMBEDDING_DIMENSIONS ?? 384,
+      EMBEDDING_CACHE_DIR: resolveFromRoot(e.EMBEDDING_CACHE_DIR),
+      isProduction: e.NODE_ENV === "production",
+      isHttps: appUrl.startsWith("https://"),
+      entraEnabled: Boolean(e.ENTRA_CLIENT_ID && e.ENTRA_CLIENT_SECRET && e.ENTRA_TENANT_ID),
+      AUTH_BREACHED_PASSWORD_CHECK: e.AUTH_BREACHED_PASSWORD_CHECK ?? e.DEPLOYMENT_MODE === "cloud",
+      AUTH_SSO_DOMAIN_VERIFICATION: e.AUTH_SSO_DOMAIN_VERIFICATION ?? e.DEPLOYMENT_MODE === "cloud",
+      AUTH_TRUSTED_IDP_ORIGINS: splitList(e.AUTH_TRUSTED_IDP_ORIGINS).map((o) => new URL(o).origin),
+    };
+  });
+
+export type Env = z.output<typeof schema>;
+
+function load(): Env {
+  const result = schema.safeParse(process.env);
+  if (result.success) return result.data;
+  const lines = result.error.issues.map((i) => `  - ${i.path.join(".") || "env"}: ${i.message}`);
+  throw new Error(`Invalid Octavo configuration:\n${lines.join("\n")}\nSee .env.example for every option.`);
+}
+
+export const env: Env = load();

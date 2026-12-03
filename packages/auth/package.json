@@ -1,37 +1,38 @@
 {
-  "name": "@nilovon-wiki/auth",
+  "name": "@octavo/auth",
+  "version": "0.0.0",
+  "private": true,
   "type": "module",
   "exports": {
-    ".": {
-      "default": "./src/index.ts"
-    },
-    "./*": {
-      "default": "./src/*.ts"
-    }
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
   },
   "scripts": {
-    "auth:generate": "pnpm dlx auth generate --config ./src/index.ts --output ../db/src/schema/auth.ts",
-    "check-types": "tsc --noEmit",
-    "test": "vitest run"
+    "generate-schema": "node scripts/generate-schema.ts"
   },
   "dependencies": {
-    "@better-auth/passkey": "1.7.18",
-    "@better-auth/scim": "1.7.18",
-    "@better-auth/sso": "1.7.18",
-    "@nilovon-wiki/db": "workspace:*",
-    "@nilovon-wiki/env": "workspace:*",
-    "@simplewebauthn/server": "13.3.2",
+    "@better-auth/api-key": "catalog:",
+    "@better-auth/cimd": "catalog:",
+    "@better-auth/mcp": "catalog:",
+    "@better-auth/oauth-provider": "catalog:",
+    "@better-auth/passkey": "catalog:",
+    "@better-auth/sso": "catalog:",
+    "@octavo/db": "workspace:*",
+    "@octavo/env": "workspace:*",
+    "@paralleldrive/cuid2": "catalog:",
     "better-auth": "catalog:",
-    "better-auth-localization": "^3.0.0",
-    "dotenv": "catalog:",
-    "nodemailer": "^9.0.5",
+    "drizzle-orm": "catalog:",
+    "nodemailer": "^10.6.3",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@nilovon-wiki/config": "workspace:*",
-    "@types/nodemailer": "^8.0.1",
-    "drizzle-orm": "^0.45.4",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "@octavo/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "catalog:",
+    "react": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
   }
 }

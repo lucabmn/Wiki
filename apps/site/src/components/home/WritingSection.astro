@@ -1,0 +1,75 @@
+---
+import AppWindow from "../app/AppWindow.astro";
+---
+
+<section class="writing" id="writing" aria-labelledby="writing-title">
+  <div class="container-page grid">
+    <div class="copy">
+      <h2 id="writing-title" class="section-title">An editor anyone can use.</h2>
+      <p class="lede">A toolbar for every format, blocks you drag into place, tables, images and files. No Markdown.</p>
+    </div>
+
+    <div class="shot">
+      <AppWindow
+        mode="edit"
+        sidebar={false}
+        label="The Octavo editor: a toolbar with undo, text style, formatting, lists, link, image, file, table and Insert buttons above the page; a drag handle beside a heading; a severity table, a link to another page, an attached PDF, and the two pages that link here, one of them a private note."
+      />
+    </div>
+  </div>
+</section>
+
+<style>
+  .writing {
+    padding-block: clamp(80px, 10vw, 140px);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    gap: clamp(36px, 6vw, 88px);
+    align-items: center;
+  }
+
+  .copy {
+    display: grid;
+    gap: 16px;
+    order: 2;
+  }
+
+  .lede {
+    margin: 0;
+  }
+
+  @media (width < 960px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .copy {
+      order: 0;
+    }
+  }
+
+  .shot :global(.appwin) {
+    --aw-height: 47em;
+  }
+
+  .shot :global(.appwin.no-side) {
+    --aw-fs: max(10.5px, 1.95cqi);
+  }
+
+  /* The editor is the subject here; the outline rail would only crowd it. */
+  .shot :global(.aw-outline) {
+    display: none;
+  }
+
+  .shot :global(.aw-callout) {
+    display: none;
+  }
+
+  .shot :global(.aw-body) {
+    grid-template-columns: 1fr;
+    padding-left: 4.4em;
+  }
+</style>

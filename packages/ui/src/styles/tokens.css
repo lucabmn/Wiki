@@ -1,0 +1,174 @@
+/*
+ * Octavo design tokens. Single source of truth for app and site.
+ * Dark is the default; light applies via [data-theme="light"] or system preference.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: base frames the window, panel holds content, raised sits on panel. */
+  --bg-base: #0c0d0e;
+  --bg-panel: #141516;
+  --bg-raised: #1b1c1e;
+  --bg-hover: #222326;
+  --bg-active: #2a2b2f;
+  --bg-overlay: rgb(0 0 0 / 0.6);
+
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.14);
+
+  --fg: #f2f2ef;
+  --fg-muted: #a4a5a0;
+  --fg-subtle: #6f706c;
+
+  /* The mark: highlighter yellow. Used for emphasis, never for long text. */
+  --mark: #ffd84a;
+  --mark-strong: #f5b800;
+  --mark-soft: rgb(255 216 74 / 0.16);
+  --on-mark: #1a1500;
+
+  /* Inverse button: light pill on dark, ink pill on light. */
+  --ink-btn: #f2f2ef;
+  --on-ink-btn: #0c0d0e;
+
+  --danger: #f2555a;
+  --danger-soft: rgb(242 85 90 / 0.14);
+  --success: #4cc38a;
+  --success-soft: rgb(76 195 138 / 0.14);
+  --info: #5aa9f0;
+
+  /* Space colours: one per space, shown on its icon tile. */
+  --space-rose: #f0527a;
+  --space-coral: #f2784b;
+  --space-amber: #e9a23b;
+  --space-moss: #5fa777;
+  --space-teal: #3fa7a3;
+  --space-sky: #4c9be8;
+  --space-iris: #7c7cf0;
+  --space-plum: #b46bd6;
+
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 48px -12px rgb(0 0 0 / 0.7);
+  --shadow-window: 0 0 0 1px rgb(255 255 255 / 0.07), 0 40px 120px -30px rgb(0 0 0 / 0.75);
+
+  /* Radii differ by role; do not flatten to one value. */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-pill: 999px;
+
+  --font-sans: "Hanken Grotesk Variable", "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Newsreader Variable", "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
+
+  /* Type scale (minor third from 15px UI base). */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 1.875rem;
+  --text-3xl: 2.375rem;
+  --text-4xl: 3.25rem;
+  --text-5xl: 4.5rem;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 420ms;
+
+  /* Landscape palette (site hero, empty states). Far ridge to near ridge. */
+  --sky-top: #dcebe6;
+  --sky-low: #fbe7a1;
+  --ridge-1: #a9c8be;
+  --ridge-2: #7fae9f;
+  --ridge-3: #4e8a7b;
+  --ridge-4: #2c6659;
+  --ridge-5: #174a41;
+  --ridge-6: #0d2f2b;
+
+  /* Dusk variant of the landscape (used on dark surfaces): ink-green sky, amber horizon. */
+  --dusk-sky-top: #0b1a18;
+  --dusk-sky-low: #d98a3d;
+  --dusk-ridge-1: #4b5a4c;
+  --dusk-ridge-2: #34473d;
+  --dusk-ridge-3: #23372f;
+  --dusk-ridge-4: #172a24;
+  --dusk-ridge-5: #0f1f1b;
+  --dusk-ridge-6: #0a1513;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-base: #eeefec;
+  --bg-panel: #fbfbf9;
+  --bg-raised: #ffffff;
+  --bg-hover: #f0f1ee;
+  --bg-active: #e6e7e3;
+  --bg-overlay: rgb(20 21 19 / 0.4);
+
+  --line: rgb(15 16 14 / 0.09);
+  --line-strong: rgb(15 16 14 / 0.16);
+
+  --fg: #141513;
+  --fg-muted: #5d5f59;
+  --fg-subtle: #8b8d86;
+
+  --mark: #ffd84a;
+  --mark-strong: #c98f00;
+  --mark-soft: rgb(255 216 74 / 0.38);
+  --on-mark: #1a1500;
+
+  --ink-btn: #141513;
+  --on-ink-btn: #fbfbf9;
+
+  --danger: #d13438;
+  --danger-soft: rgb(209 52 56 / 0.1);
+  --success: #1f8a55;
+  --success-soft: rgb(31 138 85 / 0.1);
+  --info: #2573c4;
+
+  --shadow-pop: 0 0 0 1px rgb(15 16 14 / 0.08), 0 16px 40px -12px rgb(15 16 14 / 0.22);
+  --shadow-window: 0 0 0 1px rgb(15 16 14 / 0.08), 0 40px 100px -30px rgb(15 16 14 / 0.35);
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    color-scheme: light;
+
+    --bg-base: #eeefec;
+    --bg-panel: #fbfbf9;
+    --bg-raised: #ffffff;
+    --bg-hover: #f0f1ee;
+    --bg-active: #e6e7e3;
+    --bg-overlay: rgb(20 21 19 / 0.4);
+
+    --line: rgb(15 16 14 / 0.09);
+    --line-strong: rgb(15 16 14 / 0.16);
+
+    --fg: #141513;
+    --fg-muted: #5d5f59;
+    --fg-subtle: #8b8d86;
+
+    --mark: #ffd84a;
+    --mark-strong: #c98f00;
+    --mark-soft: rgb(255 216 74 / 0.38);
+    --on-mark: #1a1500;
+
+    --ink-btn: #141513;
+    --on-ink-btn: #fbfbf9;
+
+    --danger: #d13438;
+    --danger-soft: rgb(209 52 56 / 0.1);
+    --success: #1f8a55;
+    --success-soft: rgb(31 138 85 / 0.1);
+    --info: #2573c4;
+
+    --shadow-pop: 0 0 0 1px rgb(15 16 14 / 0.08), 0 16px 40px -12px rgb(15 16 14 / 0.22);
+    --shadow-window: 0 0 0 1px rgb(15 16 14 / 0.08), 0 40px 100px -30px rgb(15 16 14 / 0.35);
+  }
+}

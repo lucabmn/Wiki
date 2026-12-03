@@ -1,0 +1,40 @@
+---
+title: Links and backlinks
+description: Link pages while you write, and see on every page which pages link to it.
+---
+
+## Link to a page
+
+While editing, any of these opens a picker that searches pages by title:
+
+- type <Kbd>@</Kbd> or <Kbd>[[</Kbd> followed by a few letters;
+- **Insert › Link to a page** in the toolbar;
+- select text and choose the link button or press <Kbd>Ctrl</Kbd> <Kbd>K</Kbd>. Here you can also paste a web address.
+
+Arrow keys choose, <Kbd>Enter</Kbd> links, <Kbd>Esc</Kbd> cancels. The picker lists only pages you can read, with their space; your private notes appear in your own picker only.
+
+<Figure caption="Typing [[ searches pages by title.">
+  <Shot name="06c-link-picker" alt="A private note in edit mode. After the text Ask Jonas about, the typed characters [[rel open a list of pages: Release process in Engineering first, then pages from My notes, People, IT and Security, each with its space on the right." />
+</Figure>
+
+A link points to the page itself, not its title, so it keeps working when the page is renamed or moved.
+
+## Backlinks
+
+Below every page that has links, **Linked from** lists the pages that link to it and **Links to** the pages it links to. Each list shows only pages you can read, so a colleague never sees your private notes there, and you see your own with the **My notes** or **AI memory** label.
+
+<Figure caption="The links section at the end of a page.">
+  <Shot name="25-page-links" alt="The end of the On-call rotation page. Linked from 5 lists 1:1 Jonas from My notes, ADR 012, How we work, Line health board from AI memory, and Time off and holidays from People. Links to 2 lists Benefits overview and Release process. Comments follow below." />
+</Figure>
+
+Links to a page in the trash disappear from both lists and come back when the page is restored. Deleting a page for good removes its links.
+
+## Links written by AI
+
+Assistants and the REST API write Markdown. In it, `[[Page title]]` or `[[Page title|shown text]]` becomes a real link when a page with that title exists:
+
+- Titles match ignoring case and repeated spaces, among pages the writer can read.
+- If several match: a page in the same space wins, then a shared page over a private one, then the one updated most recently.
+- Without a match the text stays as typed. The tool's answer lists every `[[…]]` and whether it found a page.
+
+Through MCP, `fetch` returns a page's outgoing links and backlinks, so an assistant can follow them. Over REST: `GET /api/v1/pages/{id}/links`.

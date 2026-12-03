@@ -1,0 +1,262 @@
+---
+import Logo from "./Logo.astro";
+import Icon from "./Icon.astro";
+import { links } from "../config";
+
+interface Props {
+  /** "overlay" sits transparent on the hero sky until the page scrolls. */
+  variant?: "overlay" | "solid";
+  current?: "docs" | "pricing";
+}
+
+const { variant = "solid", current } = Astro.props;
+
+const nav = [
+  { href: "/#knowledge", label: "Product" },
+  { href: "/#hosting", label: "Self-hosting" },
+  { href: "/pricing/", label: "Pricing", key: "pricing" },
+  { href: "/docs/", label: "Docs", key: "docs" },
+];
+---
+
+<header class:list={["site-header", `is-${variant}`]}>
+  <div class="header-inner container-page">
+    <a href="/" class="brand" aria-label="Octavo home">
+      <Logo size={34} />
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <button class="menu-button btn-ghost" type="button" popovertarget="site-menu" aria-controls="site-menu">
+        <Icon name="list" size={20} />
+        <span>Menu</span>
+      </button>
+      <div id="site-menu" class="site-menu" popover="auto">
+        <ul class="nav-links">
+          {
+            nav.map((item) => (
+              <li>
+                <a href={item.href} aria-current={item.key && item.key === current ? "page" : undefined}>
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="nav-actions">
+          <a class="btn btn-ghost btn-sm" href={links.signIn}>Sign in</a>
+          <a class="btn btn-ink btn-sm" href={links.getStarted}>Get started</a>
+        </div>
+      </div>
+    </nav>
+    <slot />
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: var(--header-h);
+    background: color-mix(in oklab, var(--bg-panel) 94%, transparent);
+    border-bottom: 1px solid var(--line);
+    view-transition-name: site-header;
+  }
+
+  /* Over the hero: transparent, then paper once the page has scrolled a little. Decorative, so no fallback needed. */
+  .site-header.is-overlay {
+    position: fixed;
+    inset-inline: 0;
+    background: transparent;
+    border-bottom-color: transparent;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .site-header.is-overlay {
+      animation: header-settle linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 120px;
+    }
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    .site-header.is-overlay {
+      background: color-mix(in oklab, var(--bg-panel) 94%, transparent);
+    }
+  }
+
+  @keyframes header-settle {
+    to {
+      background: color-mix(in oklab, var(--bg-panel) 94%, transparent);
+      border-bottom-color: var(--line);
+    }
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 100%;
+  }
+
+  .brand {
+    display: inline-flex;
+    text-decoration: none;
+    border-radius: var(--r-sm);
+    margin-right: auto;
+  }
+
+  .site-nav {
+    display: contents;
+  }
+
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    background: var(--bg-raised);
+    font: 500 0.9375rem/1 var(--font-sans);
+    color: var(--fg);
+    cursor: pointer;
+    anchor-name: --menu-button;
+  }
+
+  .nav-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .nav-links a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: var(--r-md);
+    color: var(--fg);
+    text-decoration: none;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .nav-links a:hover {
+    background: var(--bg-hover);
+  }
+
+  /* Current section: an underline in mark yellow, so the state is not colour alone. */
+  .nav-links a[aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-color: var(--mark-strong);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 8px;
+  }
+
+  /* Narrow: the same list as a native popover anchored under the menu button. */
+  .site-menu {
+    position: fixed;
+    inset: auto;
+    inset-block-start: calc(var(--header-h) - 4px);
+    inset-block-start: anchor(--menu-button bottom);
+    inset-inline-end: var(--gutter);
+    inline-size: min(calc(100dvw - 2 * var(--gutter)), 22rem);
+    max-block-size: calc(100dvh - 6rem);
+    margin: 8px 0 0;
+    padding: 8px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--bg-raised);
+    color: var(--fg);
+    box-shadow: var(--shadow-pop);
+  }
+
+  .site-menu .nav-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px 4px 4px;
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-menu {
+      transition:
+        opacity var(--dur-fast) var(--ease-out),
+        translate var(--dur-fast) var(--ease-out),
+        display var(--dur-fast),
+        overlay var(--dur-fast);
+      transition-behavior: allow-discrete;
+      opacity: 0;
+      translate: 0 -4px;
+    }
+
+    .site-menu:is(:popover-open) {
+      opacity: 1;
+      translate: 0 0;
+    }
+
+    @starting-style {
+      .site-menu:is(:popover-open) {
+        opacity: 0;
+        translate: 0 -4px;
+      }
+    }
+  }
+
+  /* Wide: the popover list renders inline in the header row; it never needs opening. */
+  @media (min-width: 880px) {
+    .menu-button {
+      display: none;
+    }
+
+    .site-menu,
+    .site-menu:not(:popover-open) {
+      position: static;
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: space-between;
+      inline-size: auto;
+      max-inline-size: none;
+      max-block-size: none;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      opacity: 1;
+      translate: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2px;
+      margin-inline: auto;
+    }
+
+    .site-menu .nav-actions {
+      display: flex;
+      gap: 6px;
+      padding: 0;
+      margin: 0;
+      border: 0;
+    }
+
+    .brand {
+      margin-right: 0;
+      flex: 0 0 auto;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .nav-links a[aria-current="page"] {
+      text-decoration-color: CanvasText;
+    }
+  }
+</style>

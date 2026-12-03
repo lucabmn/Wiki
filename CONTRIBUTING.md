@@ -1,121 +1,73 @@
-# Contributing to nilovon-wiki
+# Contributing to Octavo
 
 Thanks for contributing! This document covers how to get a development environment running and what we expect from changes.
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org) (LTS)
-- [pnpm](https://pnpm.io) 10 (the repo pins `pnpm@10.32.1` via the `packageManager` field; `corepack enable` picks it up automatically)
-- [Docker](https://www.docker.com) (for the local PostgreSQL database)
-- [Bun](https://bun.sh) (runtime for the server and TUI dev scripts)
+- [Node.js](https://nodejs.org) 24.11 or newer (the current LTS is what CI uses)
+- [pnpm](https://pnpm.io) 12 (the repo pins the exact version in the `packageManager` field of `package.json`)
+
+No Docker and no Postgres server are needed for development: the app uses an embedded database (PGlite) in `.data/`.
 
 ## Setup
 
 ```bash
 pnpm install          # install all workspace dependencies
-pnpm db:start         # start PostgreSQL via docker compose (detached)
+pnpm db:seed          # demo workspace "Fernhill Robotics" (idempotent)
+pnpm dev              # http://localhost:3000
 ```
 
-Copy the example env files and fill in values — **all three**. `pnpm dev` starts
-the collaboration service too, and it refuses to boot without its own `.env`:
+Sign in as `mara@fernhill.example` (owner) with the password `octavo-demo-2026`. The other demo users and the
+layout of the repository are described in the [README](README.md).
 
-```bash
-cp apps/server/.env.example apps/server/.env
-cp apps/web/.env.example    apps/web/.env
-cp apps/collab/.env.example apps/collab/.env
-```
-
-Generate one secret and use the **same value** in `apps/server/.env` and
-`apps/collab/.env` — collab verifies the API's collaboration tokens with it, and
-two different secrets produce an editor that connects and then silently fails to
-authenticate:
-
-```bash
-openssl rand -base64 48
-```
-
-(A Docker install is different: there the root `.env` is the single source of
-configuration and compose injects everything. The per-app files exist for
-`pnpm dev`.)
-
-Apply the schema to your local database:
-
-```bash
-pnpm db:push
-```
-
-## Development
-
-```bash
-pnpm dev              # start all apps (web :3001, server :3000, collab :1234)
-pnpm dev:web          # web only
-pnpm dev:server       # server only
-pnpm dev:collab       # collaboration service only
-pnpm dev:tui          # terminal UI only
-```
-
-Optional extras for the parts that talk to the outside world:
-
-```bash
-docker compose --profile dev up -d mailpit   # mail catcher on http://localhost:8025
-                                             # then SMTP_HOST=mailpit, SMTP_PORT=1025
-docker compose up -d rustfs rustfs-init      # object storage, for attachments
-```
-
-Without those, mail is not delivered and attachments are disabled — both are
-supported configurations, not errors. `GET http://localhost:3000/health/ready`
-reports each dependency separately if you are unsure what is running.
+No `.env` is required for development. To change something, copy `.env.example` to `.env` at the repository root;
+every variable is documented there and validated in `packages/env`.
 
 ## Checks
 
 Run these before opening a PR — CI runs the same set:
 
 ```bash
-pnpm test             # run tests (turbo run test)
-pnpm check-types      # TypeScript across all packages
-pnpm check            # oxlint + oxfmt
+pnpm check            # format check, lint (oxlint, type-aware) and type check, through Vite+ (`vp check`)
+pnpm test             # vitest across packages (in-memory PGlite, never touches .data/)
+pnpm build            # production build of apps/web into apps/web/.output
 ```
 
-Git hooks are managed by [lefthook](https://github.com/evilmartians/lefthook) (installed with `pnpm install`). The pre-commit hook runs `oxlint --fix` and `oxfmt --write` on staged files and re-stages the fixes.
+`pnpm exec vp check --fix` formats and applies safe lint fixes.
 
-### The deployment smoke test
+The docs site in `apps/site` is built standalone; see [apps/site/README.md](apps/site/README.md).
 
-CI also boots the whole compose stack and drives it over HTTP — registration, a
-page, an attachment round-trip, a collaboration socket, and a backup **and
-restore** ([`.github/workflows/smoke.yml`](.github/workflows/smoke.yml)). It
-exists because the checks above prove the code compiles and its units behave,
-and prove nothing about whether the assembled deployment works.
+### Deployment files
 
-If you touch anything in `docker-compose.yml`, `scripts/backup/`, a Dockerfile,
-or the health endpoints, run it locally before pushing:
+If you touch anything in `deploy/` (Dockerfile, `docker-compose.yml`, `Caddyfile`, `backup.sh`) or the
+`/api/health` endpoint, build and start the stack locally before pushing:
 
 ```bash
-cp .env.example .env      # fill in the required secrets
-docker compose --profile backup build
-docker compose up -d --wait
-node scripts/smoke/smoke.mjs
+cp .env.example .env      # set DOMAIN, ACME_EMAIL, POSTGRES_PASSWORD, BETTER_AUTH_SECRET
+docker compose -f deploy/docker-compose.yml up -d --build --wait
+docker compose -f deploy/docker-compose.yml ps
 ```
 
-## Database scripts
+CI builds the image for amd64 and arm64 on every pull request ([`.github/workflows/docker.yml`](.github/workflows/docker.yml)).
 
-- `pnpm db:generate` — generate SQL migrations from schema changes in `packages/db`
-- `pnpm db:migrate` — apply pending migrations
-- `pnpm db:push` — push the schema directly (development shortcut)
-- `pnpm db:studio` — open Drizzle Studio
-- `pnpm db:stop` / `pnpm db:down` — stop / remove the postgres container
+## Database changes
+
+- Edit `packages/db/src/schema/<domain>.ts`, then run `pnpm db:generate` and commit the new migration.
+- Migrations run automatically when the server starts. Never edit a migration that has shipped; add a new one.
+- `pnpm db:reset` deletes the local PGlite database (stop `pnpm dev` first).
+
+Details: [packages/db/README.md](packages/db/README.md).
 
 ## Pull requests
 
 - Keep PRs focused; one logical change per PR.
 - Include tests for behavior changes where practical.
-- Make sure `pnpm test`, `pnpm check-types`, and `pnpm check` pass.
-- Add a [CHANGELOG.md](CHANGELOG.md) entry under **Unreleased** for anything a
-  user or an operator would notice. A new env variable, a changed default, or a
-  new endpoint all count.
+- Make sure `pnpm check`, `pnpm test` and `pnpm build` pass.
+- Describe anything a user or an operator would notice in the PR description, so it reaches the release notes.
+  A new env variable, a changed default, or a new endpoint all count.
 - If your change breaks one of the [public contracts](GOVERNANCE.md#releases-and-versioning)
-  — the REST surface, the export format, an env variable, the schema, or a
-  compose service or volume name — say so in the PR description and open an
-  issue first. Those need agreement before code.
+  — the REST surface, the MCP tools, an env variable, the schema, or a compose service or volume name — say so in
+  the PR description and open an issue first. Those need agreement before code.
 
 ## How decisions get made
 
@@ -129,7 +81,7 @@ Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Getting help
 
-Questions about _using_ or _operating_ Wiki belong in [SUPPORT.md](SUPPORT.md) —
+Questions about _using_ or _operating_ Octavo belong in [SUPPORT.md](SUPPORT.md) —
 it lists where each kind of question goes.
 
 ## Security issues

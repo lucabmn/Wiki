@@ -1,0 +1,69 @@
+---
+title: AI memory
+description: What your assistant remembers about you, stored as pages only you can see, read, edit and delete.
+---
+
+AI memory is what a connected assistant keeps about you between conversations: your role, how you like answers, decisions and where ongoing work stands. Each entry is a page in your [private notes](/docs/writing/private-notes/), visible only to you. Nobody else in the workspace can open it, workspace owners and admins included.
+
+<Figure caption="My notes › AI memory: every entry, with the client that wrote it.">
+  <Shot name="21-ai-memory" alt="The AI memory page in Octavo, marked Only you with 8 entries and an On switch. A search field, a sort menu set to Last changed and a client filter set to All clients sit above a list of entries such as Line health board, Ongoing: orchard tier pricing change and Decision: release cadence stays weekly for now, each with its first line, via Claude and a time." />
+</Figure>
+
+## How an assistant uses it
+
+Through three [MCP tools](/docs/connect-ai/mcp-tools/), available only to a connection with the `notes` scope:
+
+| Tool | Does |
+| --- | --- |
+| `recall` | Without a query: an index of your memories, newest first. With a query: searches memory and private notes |
+| `remember` | Saves one topic per entry. With an entry's id it replaces that entry's text; with a title that already exists it adds to that entry |
+| `forget` | Moves an entry to your trash |
+
+Octavo's instructions ask the assistant to call `recall` at the start of a conversation and to remember stable facts, preferences, decisions and ongoing work on its own, never passwords, keys or other secrets, one-off details, or what the wiki already says. It may also keep your private notes up to date without being asked; in the shared wiki it writes only when you ask.
+
+<Callout kind="warning" title="Not verified with Claude or Langdock">
+The tools and instructions were tested with the MCP SDK. When Claude or Langdock actually call `recall` or `remember` was not tested.
+</Callout>
+
+## What a client can do
+
+| The connection has | It can |
+| --- | --- |
+| No `notes` scope | Nothing in your private notes. They do not exist for it |
+| `notes`, AI memory on | Read and search your notes and memory, save and change memories, write private notes |
+| `notes`, AI memory off | Read and search your notes and memory, but not write there |
+
+You choose the scope when connecting: the consent screen lists **Read and add to your private notes and AI memory** with its own **Allow this** box ([Claude](/docs/connect-ai/claude/#the-consent-screen)), and the API key dialog has a **Private notes and AI memory** box ([REST API](/docs/connect-ai/rest-api/#create-a-key)). Connections and keys made before this existed do not have it: reconnect or create a new key. **Settings › Integrations** marks connections that have it with **My notes**.
+
+## See, edit and delete
+
+Open **AI memory** at the top of **My notes**. Search entries, sort by **Last changed**, **Newest** or **Title**, and filter by the client that wrote them. Each entry shows its first line, the client ("via Claude") and when.
+
+- Open an entry to read it; the pencil opens it in the [editor](/docs/writing/editor/).
+- The trash icon deletes it. **Undo** in the message brings it back; otherwise restore it from **Trash**.
+- **Publish** turns an entry into a normal page in a shared space; it then stops being a memory.
+
+Memories stay out of **Recently updated** on Home and out of **Activity**.
+
+## Switch it off
+
+| Switch | Where | Who | Effect |
+| --- | --- | --- | --- |
+| Your own | The switch on the AI memory page, or **Settings › Profile › AI memory › Let AI remember** | Each person | Assistants can no longer write to your private notes |
+| Workspace | **Settings › Integrations › Permissions › AI memory** | Owners and admins | Nobody's assistant can write to private notes, and nobody can turn their own switch back on |
+
+Both are on by default. Off stops writing only: entries already saved stay until you delete them, and a connection with `notes` can still read them. To stop reading too, disconnect the client or revoke the key, or reconnect without the scope.
+
+<Figure caption="Your own switch in Settings › Profile.">
+  <Shot name="23-profile-memory" alt="Octavo's Profile settings with name and email fields and an AI memory section below, holding a switch labelled Let AI remember, Connected AI clients can save notes for you, and an Open link." />
+</Figure>
+
+## What admins can and cannot see
+
+| Admins can see | Admins cannot see |
+| --- | --- |
+| That a client called `recall`, `remember` or `forget` for a person, when, and whether it worked ([audit log](/docs/security/audit-log/#private-notes)) | Which entry, its title or content |
+| Who turned their own AI memory off | Search words that reached private notes |
+| Which connections have the `notes` scope | Any private note or memory, in the app or through their own assistant |
+
+Memories are stored like every other page: whoever can read the database or its backups can read them.

@@ -1,0 +1,70 @@
+---
+title: Permissions
+description: Workspace roles, space visibility and space roles decide access. Assistants get exactly the access of their person.
+---
+
+<Figure caption="Claude, connected by Ines, gets Ines's row and nothing more.">
+  <AccessDiagram />
+</Figure>
+
+## Workspace roles
+
+Set when inviting, changed under **Settings › Members**. Only owners make owners; a workspace always keeps one.
+
+<Figure caption="Settings › Members.">
+  <Shot name="14-settings-members" alt="Octavo's Members settings page listing four members, Mara Lindqvist as Owner, Jonas Becker as Admin, Ines Duarte as Editor and Theo Okafor as Viewer, each with a role selector and a Remove button, below an Invite people button." />
+</Figure>
+
+| | Owner | Admin | Editor | Viewer |
+| --- | :---: | :---: | :---: | :---: |
+| Read and comment in spaces open to every member | Yes | Yes | Yes | Yes |
+| Create, edit, publish and trash pages; create spaces | Yes | Yes | Yes | |
+| Manage spaces: settings, members, archive | Yes | Yes | Own or managed | |
+| See every private space | Yes | | | |
+| Own private notes and AI memory | Yes | Yes | Yes | Yes |
+| Open someone else's private notes | | | | |
+| Members, roles, single sign-on | Yes | Yes | | |
+| Integrations: AI access, Allow AI to write, AI memory | Yes | Yes | | |
+| Own API keys | Yes | Yes | Yes | Read-only |
+| See and revoke everyone's keys; read the audit log | Yes | Yes | | |
+
+**Owners see every private space; admins only those they belong to.** An admin can run the workspace without reading HR's private space. **Nobody sees another person's private notes**, owners included.
+
+## Spaces
+
+Choose when creating a space; change it in the space's settings.
+
+- **Everyone in the workspace** (`workspace`): every member opens it with their workspace role. Owners and admins act as managers. A space role can raise someone (a viewer to editor here), never lower.
+- **Private** (`private`): only its member list, plus owners. The space role replaces the workspace role. Everyone else sees nothing: not in the sidebar, search, links or counts.
+
+| Space role | Can |
+| --- | --- |
+| Viewer | Read and comment |
+| Editor | Also create, edit, move, publish and delete pages |
+| Manager | Also change settings and visibility, manage members, archive |
+
+Each person also has **My notes**, a private space of their own ([Private notes](/docs/writing/private-notes/)). They are its only editor and nobody else has any role there; it cannot be shared, renamed, archived or given members.
+
+Access is per space; to restrict one page, move it into a private space.
+
+## Assistants and API keys
+
+Each credential gets its person's access, narrowed:
+
+1. Same spaces and same role as the person.
+2. Reading needs `wiki:read`; writing (comments included) needs `wiki:write`, from the consent screen or a **Read and write** key.
+3. **AI access** must be on (default) and, for writes, **Allow AI to write** (default off).
+4. The person's own private notes and memory need the `notes` scope; writing there needs **AI memory** on, for the workspace and for the person (both default on). See [AI memory](/docs/connect-ai/ai-memory/).
+5. No administration: members, roles, SSO, integrations, keys and the audit log are out of reach, even with an owner's key.
+
+Role changes and departures apply at the next call; nothing to clean up.
+
+## Common questions
+
+**Can a viewer see drafts?** By link, if they can read the space. Search lists drafts only to editors. Drafts are about readiness, not access.
+
+**Does search leak private titles?** No. Results are filtered before anything returns, counts included, for people and assistants.
+
+**Can an owner or admin read my private notes or AI memory?** No, not in the app and not through their own assistant or key. The [audit log](/docs/security/audit-log/#private-notes) shows them that an assistant used your memory, never what it read or wrote. Anyone with direct access to the database or backups can read all content.
+
+**What role do people get on first SSO sign-in?** The provider's **Role for new people**: viewer by default, or editor or admin.

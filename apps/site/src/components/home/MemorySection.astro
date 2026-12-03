@@ -1,0 +1,259 @@
+---
+/**
+ * AI memory: a request in the chat on the left becomes an entry in the person's AI memory on the right,
+ * drawn like the app: My notes › AI memory, "Only you" in plum, "via Claude", open to edit or delete.
+ */
+import Icon from "../Icon.astro";
+---
+
+<section class="memory" id="memory" aria-labelledby="memory-title">
+  <div class="container-page inner">
+    <div class="copy">
+      <h2 id="memory-title" class="section-title">It remembers what you tell it.</h2>
+      <p class="lede">Your AI keeps notes in AI memory, inside My notes. Only you can see, edit or delete them.</p>
+    </div>
+
+    <div
+      class="stage"
+      role="img"
+      aria-label="In Claude, Mara asks it to remember that the Q3 supplier is Kestrel. On her AI memory page in My notes, marked Only you, a new entry Q3 supplier appears at the top, written via Claude just now, with edit and delete buttons."
+    >
+      <div class="chat surface-dark">
+        <p class="who">Claude</p>
+        <p class="msg-user">Remember that our Q3 supplier is Kestrel, not Bramble.</p>
+        <p class="tool"><Icon name="check-circle" weight="fill" size={15} />Saved to AI memory</p>
+        <p class="msg-ai">Noted. I will use it the next time you ask about suppliers.</p>
+      </div>
+
+      <span class="flow" aria-hidden="true"><Icon name="arrow-right" size={20} /></span>
+
+      <div class="note surface-dark">
+        <p class="crumb">
+          <span>My notes</span>
+          <Icon name="caret-right" size={11} />
+          <span>AI memory</span>
+        </p>
+        <p class="note-title">AI memory</p>
+        <p class="note-meta">
+          <span class="private"><Icon name="lock-key" weight="bold" size={13} />Only you</span>
+          2 entries
+        </p>
+        <ul class="entries">
+          <li class="is-new">
+            <p class="entry-title">Q3 supplier</p>
+            <p class="entry-line">Our Q3 supplier is Kestrel, not Bramble.</p>
+            <p class="entry-meta"><Icon name="plugs-connected" size={13} />via Claude<span>just now</span></p>
+            <span class="entry-actions" aria-hidden="true">
+              <Icon name="pencil-simple" size={16} />
+              <Icon name="trash" size={16} />
+            </span>
+          </li>
+          <li>
+            <p class="entry-title">Board reporting format</p>
+            <p class="entry-line">One page per quarter: fleet size, uptime, top three risks.</p>
+            <p class="entry-meta"><Icon name="plugs-connected" size={13} />via Claude<span>2 weeks ago</span></p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .memory {
+    padding-block: clamp(80px, 10vw, 140px);
+    background: var(--bg-base);
+    border-block: 1px solid var(--line);
+  }
+
+  .inner {
+    display: grid;
+    gap: clamp(36px, 5vw, 56px);
+  }
+
+  .copy {
+    display: grid;
+    gap: 16px;
+    max-width: 760px;
+  }
+
+  .lede {
+    margin: 0;
+  }
+
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: clamp(12px, 2vw, 24px);
+    align-items: center;
+    font-size: clamp(0.875rem, 0.82rem + 0.2vw, 0.9688rem);
+  }
+
+  .chat,
+  .note {
+    border-radius: var(--r-xl);
+    background: var(--bg-panel);
+    box-shadow: var(--shadow-window);
+    padding: clamp(18px, 2.4vw, 28px);
+  }
+
+  .stage p {
+    margin: 0;
+  }
+
+  .chat {
+    display: grid;
+    gap: 14px;
+  }
+
+  .who {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .msg-user {
+    justify-self: end;
+    max-width: 88%;
+    padding: 10px 14px;
+    border-radius: 16px 16px 4px 16px;
+    background: var(--bg-active);
+  }
+
+  .tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    justify-self: start;
+    padding: 6px 12px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .tool :global(.icon) {
+    color: var(--success);
+  }
+
+  .msg-ai {
+    color: color-mix(in oklab, var(--fg) 88%, var(--bg-panel));
+  }
+
+  .flow {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-panel);
+    color: var(--fg-muted);
+  }
+
+  .crumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+    color: var(--fg-subtle);
+  }
+
+  .note-title {
+    margin-top: 18px !important;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 380;
+    font-size: 1.9em;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    color: var(--fg);
+  }
+
+  .note-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px !important;
+    font-size: 0.8125rem;
+    color: var(--fg-subtle);
+  }
+
+  /* Plum is the app's colour for what only its owner can see. */
+  .private {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: 6px;
+    color: var(--space-plum);
+    font-weight: 500;
+  }
+
+  .entries {
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .entries li {
+    position: relative;
+    display: grid;
+    gap: 4px;
+    padding: 14px 64px 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .entries li:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .entry-title {
+    font-weight: 500;
+    color: var(--fg);
+  }
+
+  .entry-line {
+    color: var(--fg-muted);
+  }
+
+  .entry-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.8125rem;
+    color: var(--fg-subtle);
+  }
+
+  .entry-meta span {
+    margin-left: 8px;
+  }
+
+  .entry-actions {
+    position: absolute;
+    top: 14px;
+    right: 0;
+    display: flex;
+    gap: 14px;
+    color: var(--fg-muted);
+  }
+
+  /* The entry just saved, picked out with the highlighter. */
+  .is-new .entry-title {
+    justify-self: start;
+    box-shadow: inset 0 -0.42em 0 color-mix(in oklab, var(--mark) 55%, transparent);
+  }
+
+  @media (width < 820px) {
+    .stage {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .flow {
+      justify-self: center;
+      rotate: 90deg;
+    }
+  }
+</style>

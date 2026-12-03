@@ -1,30 +1,18 @@
-import { auth } from "@nilovon-wiki/auth";
-import { db } from "@nilovon-wiki/db";
-import type { Context as HonoContext } from "hono";
+import type { Auth } from "@octavo/auth";
+import type { RequestMeta } from "@octavo/core/audit";
+import type { Database } from "@octavo/db";
 
-export type CreateContextOptions = {
-  context: HonoContext;
+/** Built once per request by the HTTP layer (apps/web) and passed to every procedure. */
+export type ApiContext = {
+  db: Database;
+  auth: Auth;
+  headers: Headers;
+  meta: RequestMeta;
 };
 
-export async function createContext({ context }: CreateContextOptions) {
-  const headers = context.req.raw.headers;
-  const session = await auth.api.getSession({
-    headers,
-  });
+export function requestMeta(headers: Headers): RequestMeta {
   return {
-    // forwarded so permission checks can re-issue authenticated better-auth
-    // calls (e.g. auth.api.hasPermission) with the caller's cookies/session.
-    headers,
-    session,
-    // The database handle lives on the context so handlers stay thin and the
-    // dependency is injectable in tests.
-    db,
+    ip: headers.get("x-octavo-client-ip"),
+    userAgent: headers.get("user-agent"),
   };
 }
-
-export type Context = Awaited<ReturnType<typeof createContext>>;
-
-/** `Context` after the auth guard has run — the session is proven non-null. */
-export type AuthedContext = Context & {
-  session: NonNullable<Context["session"]>;
-};

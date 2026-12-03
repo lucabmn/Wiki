@@ -1,0 +1,65 @@
+---
+import Icon from "../Icon.astro";
+
+interface Props {
+  href: string;
+  title: string;
+  description?: string;
+}
+
+const { href, title, description } = Astro.props;
+---
+
+<a class="link-card" href={href}>
+  <span class="lc-text">
+    <span class="lc-title">{title}</span>
+    {description && <span class="lc-desc">{description}</span>}
+  </span>
+  <Icon name="arrow-right" size={18} class="lc-arrow" />
+</a>
+
+<style>
+  .link-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0.75em 0;
+    padding: 16px 18px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+    text-decoration: none;
+    color: var(--fg);
+    transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .link-card:hover {
+    border-color: color-mix(in oklab, var(--fg) 30%, transparent);
+  }
+
+  .lc-text {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+  }
+
+  .lc-title {
+    font-weight: 600;
+  }
+
+  .lc-desc {
+    color: var(--fg-muted);
+    font-size: 0.9375rem;
+  }
+
+  .link-card :global(.lc-arrow) {
+    color: var(--fg-subtle);
+    transition: translate var(--dur-fast) var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .link-card:hover :global(.lc-arrow) {
+      translate: 3px 0;
+    }
+  }
+</style>

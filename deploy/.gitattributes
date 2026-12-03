@@ -1,0 +1,2 @@
+# Files mounted into or copied into Linux containers must keep LF line endings, also on Windows checkouts.
+* text=auto eol=lf

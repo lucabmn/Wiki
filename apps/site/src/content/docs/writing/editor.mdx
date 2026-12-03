@@ -1,0 +1,106 @@
+---
+title: The editor
+description: The toolbar, blocks you drag into place, tables, links, pasting from Word, and how saving works.
+navLabel: Editor
+---
+
+Choose **Edit** in the top bar to edit a page in place, **Done** to go back to reading. New pages open in edit mode. A toolbar stays above the page the whole time; Markdown is never needed.
+
+<Figure caption="Edit mode: the toolbar above the page, the block handle beside the first paragraph.">
+  <Shot name="06-editor-toolbar" alt="The On-call rotation page in edit mode. Below the top bar with Saved and Done is a toolbar: undo, redo, a Text style menu, bold, italic, underline, strikethrough, highlight, text colour, bulleted, numbered and checklist buttons, indent buttons, alignment, link, image, file, table, an Insert menu, clear formatting and keyboard shortcuts. A plus and a drag grip sit left of the first paragraph." />
+</Figure>
+
+## The toolbar
+
+| Group | Buttons |
+| --- | --- |
+| History | Undo, redo |
+| Text style | Text, Heading 1, 2 and 3. Headings also fill **On this page** and split the page for search |
+| Formatting | Bold, italic, underline, strikethrough, highlight, colour |
+| Lists | Bulleted, numbered, checklist; indent and outdent |
+| Alignment | Left, centre, right, justify |
+| Add | Link, image, file, table |
+| **Insert** | Info, tip, warning and danger boxes; quote; divider; code block; collapsible section; link to a page; emoji |
+| | Clear formatting; keyboard shortcuts |
+
+**Colour** sets the text colour (gray, red, orange, green, blue, purple) or the highlighter (yellow by default, or green, blue, purple, red, gray). On a narrow window the last groups move into **More**; on a phone the toolbar sits at the bottom and scrolls sideways.
+
+Typing still works for those who like it: `#`, `-`, `1.` or `[ ]` and a space start a heading or list, and <Kbd>/</Kbd> opens a list of every block you can insert.
+
+## Blocks
+
+Every paragraph, heading, list, table or image is a block. Point at one and two controls appear to its left:
+
+- **+** adds an empty block below.
+- The grip drags the block to another place. Click it for **Turn into**, **Duplicate**, **Move up**, **Move down** and **Delete**.
+
+<Figure caption="The block menu, opened from the grip beside a heading.">
+  <Shot name="06b-block-menu" alt="The block menu open beside the heading Handover, listing Turn into, Duplicate, Move up with Ctrl+Shift+Up, Move down with Ctrl+Shift+Down, and Delete." />
+</Figure>
+
+On a phone the **Block** button in the toolbar opens the same menu.
+
+## Tables
+
+The table button opens a size grid up to 8 by 8; point at a size, or use the arrow keys, and click or press <Kbd>Enter</Kbd>. New tables have a header row.
+
+Click into a table for its controls: a grip on each row and column opens **Insert row above** or **below**, **Insert column left** or **right**, **Header row** or **Header column**, **Delete row** or **Delete column**, and **Delete table**. The **+** edges add a row or a column at the end.
+
+## Links
+
+Type <Kbd>@</Kbd> or <Kbd>[[</Kbd> and a few letters to link another page, or use the link button for pages and web addresses. See [Links and backlinks](/docs/writing/links-and-backlinks/).
+
+Images and attachments: [Images and files](/docs/writing/images-and-files/).
+
+## Pasting
+
+Text from Word, Google Docs, Excel or a web page keeps its headings, lists, tables, links, bold, italic, underline and strikethrough. Fonts, colours, sizes and other markup are dropped. A pasted table without a header gets one from its first row. Plain text that looks like Markdown becomes formatted content. Content copied inside Octavo pastes unchanged.
+
+## Starting points
+
+An empty page offers **Start from** **Meeting notes**, **How-to** or **Decision**: one click fills in an outline. Typing anything hides them.
+
+<Figure caption="A new, empty note with its starting points.">
+  <Shot name="06f-empty-page" alt="A new note in edit mode with the placeholders Title and Start writing, and below them Start from with three buttons: Meeting notes, How-to and Decision. The meta line says Only you." />
+</Figure>
+
+## Shortcuts
+
+The keyboard button at the end of the toolbar lists every shortcut. <Kbd>⌘</Kbd> replaces <Kbd>Ctrl</Kbd> on a Mac.
+
+| Action | Shortcut |
+| --- | --- |
+| Bold, italic, underline | <Kbd>Ctrl</Kbd> <Kbd>B</Kbd>, <Kbd>Ctrl</Kbd> <Kbd>I</Kbd>, <Kbd>Ctrl</Kbd> <Kbd>U</Kbd> |
+| Strikethrough, highlight | <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>S</Kbd>, <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>H</Kbd> |
+| Link, clear formatting | <Kbd>Ctrl</Kbd> <Kbd>K</Kbd>, <Kbd>Ctrl</Kbd> <Kbd>\\</Kbd> |
+| Heading 1 to 3, text | <Kbd>Ctrl</Kbd> <Kbd>Alt</Kbd> <Kbd>1</Kbd> to <Kbd>3</Kbd>, <Kbd>Ctrl</Kbd> <Kbd>Alt</Kbd> <Kbd>0</Kbd> |
+| Bulleted, numbered list, checklist | <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>8</Kbd>, <Kbd>7</Kbd>, <Kbd>9</Kbd> |
+| Align left, centre, right, justify | <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>L</Kbd>, <Kbd>E</Kbd>, <Kbd>R</Kbd>, <Kbd>J</Kbd> |
+| Indent, outdent | <Kbd>Tab</Kbd>, <Kbd>Shift</Kbd> <Kbd>Tab</Kbd> |
+| Move block up, down | <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>↑</Kbd>, <Kbd>↓</Kbd> |
+| Undo, redo | <Kbd>Ctrl</Kbd> <Kbd>Z</Kbd>, <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>Z</Kbd> |
+
+Outside the editor: <Kbd>Ctrl</Kbd> <Kbd>K</Kbd> opens the command palette, <Kbd>/</Kbd> on Home focuses search, <Kbd>Ctrl</Kbd> <Kbd>\\</Kbd> toggles the sidebar, <Kbd>Ctrl</Kbd> <Kbd>Alt</Kbd> <Kbd>N</Kbd> starts a [private note](/docs/writing/private-notes/).
+
+## Saving
+
+The editor saves shortly after you stop typing. The top bar shows **Saving…**, **Saved**, **Offline** (your changes are saved when you are back online) or **Not saved**, with the reason and a retry. Leaving with unsaved changes asks first.
+
+Edits are not merged live. If someone else saved since you started, your save is held and **Someone else saved this page** names who and when:
+
+- **Keep mine** saves your text on top; theirs stays in the [version history](/docs/writing/version-history/).
+- **Load their version** replaces your changes. **Copy your version first** puts your text on the clipboard as Markdown.
+
+The same check applies when an assistant updates a page you are editing.
+
+## Drafts
+
+Pages created in the app are published at once. A page created as a draft through the [REST API](/docs/connect-ai/rest-api/) shows a **Draft** badge and a **Publish** button to people who can edit it. Anyone who can read the space can open a draft by its link; search lists drafts only for people who can edit the space. To hide a page, use a [private space](/docs/security/permissions/) or [My notes](/docs/writing/private-notes/).
+
+## Page menu
+
+**⋯** in the top bar: **Copy link**, **Copy as Markdown**, **Download .md**, **Version history** and, for editors, **Move to trash**. The star adds the page to **Favorites**. A page last changed by an assistant shows "via" and the client's name next to the date.
+
+## Storage
+
+Pages are stored as Tiptap JSON, which keeps tables, colours, images and attachments intact. Each save also produces Markdown: search indexes it and assistants read it. Assistants write Markdown; when they edit one section, the rest of the page keeps its exact formatting.

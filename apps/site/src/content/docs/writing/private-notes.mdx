@@ -1,0 +1,49 @@
+---
+title: Private notes
+description: My notes is a private space for each person. Nobody else can open it, including workspace owners and admins.
+---
+
+Every member has **My notes** in the sidebar, under the lock icon, viewers included. It holds their own notes and their [AI memory](/docs/connect-ai/ai-memory/). Pages there carry the mark **Only you**.
+
+<Figure caption="My notes, with the AI memory entry above the notes.">
+  <Shot name="20-my-notes" alt="The My notes page in Octavo. Under the heading it says Only you with a lock. Below are a row for AI memory with 8 entries and a list of notes: Board meeting prep Q1, 1:1 notes with two subpages, Ideas for 2027 and a call note. A New note button sits top right." />
+</Figure>
+
+## Write a note
+
+Choose **New note** on Home or on the My notes page, **+** next to My notes in the sidebar, **New note** in the command palette, or press <Kbd>Ctrl</Kbd> <Kbd>Alt</Kbd> <Kbd>N</Kbd> (<Kbd>⌘</Kbd> <Kbd>⌥</Kbd> <Kbd>N</Kbd> on a Mac). Notes use the same [editor](/docs/writing/editor/) as wiki pages, with images, files, links, version history and comments, and can be nested.
+
+## Who can see them
+
+| | Your notes |
+| --- | --- |
+| You, in the browser | Read, edit, delete, publish |
+| Colleagues, workspace owners and admins | Nothing. They have no role in your private space |
+| Search, backlinks, link picker | Your notes appear only in your own results |
+| An AI client or API key you connect | Only with the `notes` scope ([AI memory](/docs/connect-ai/ai-memory/#what-a-client-can-do)) |
+
+The private space cannot be renamed, archived, shared or given members, and its visibility cannot change. When your note links to a shared page, that page's backlinks show the note only to you.
+
+<Callout kind="info" title="Not encrypted separately">
+Private notes are stored like every other page. Whoever can read the database or its [backups](/docs/self-hosting/backups/) can read them.
+</Callout>
+
+What you do with your notes in the browser is not written to the [audit log](/docs/security/audit-log/#private-notes), and neither are files you attach to them.
+
+## Publish a note
+
+A note can move into a shared space; a shared page can never move into My notes.
+
+<Figure caption="Publishing asks where the note goes.">
+  <Shot name="22-publish-note" alt="A dialog titled Publish Ideas for 2027, with the line Its version history and comments are deleted, a Space field set to Engineering, an Inside field set to Top level, and Cancel and Publish buttons." />
+</Figure>
+
+Choose **Publish** in the note's top bar, or the upload icon next to it on the My notes page, then a space you can edit and where it goes (**Top level** or inside a page). On publish:
+
+- the note's version history and comments are deleted, so nothing private travels with it;
+- it becomes a normal page with the space's permissions and is indexed for search there;
+- if it was an AI memory, it stops being one.
+
+## Delete a note
+
+Deleting moves a note to your [trash](/docs/writing/version-history/), where you can restore it. AI memories appear there too.

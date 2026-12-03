@@ -1,0 +1,130 @@
+---
+/**
+ * "On this page": h2/h3 links with a yellow marker on the section in view.
+ * CSS scroll-target-group picks the current link where supported, IntersectionObserver otherwise; both set aria-current, which the styles use.
+ */
+import type { MarkdownHeading } from "astro";
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const items = Astro.props.headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{
+  items.length > 1 && (
+    <nav class="toc" aria-labelledby="toc-title">
+      <p id="toc-title" class="toc-title">On this page</p>
+      <ul>
+        {items.map((h) => (
+          <li class={`d${h.depth}`}>
+            <a href={`#${h.slug}`}>{h.text}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".toc a")];
+  const sync = (active: HTMLAnchorElement | null) => {
+    for (const link of links) {
+      if (link === active) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+  };
+
+  if (links.length) {
+    if (CSS.supports("scroll-target-group: auto")) {
+      const update = () => sync(document.querySelector<HTMLAnchorElement>(".toc a:target-current"));
+      update();
+      document.addEventListener("scrollend", update);
+    } else {
+      const targets = links
+        .map((l) => document.getElementById(decodeURIComponent(l.hash.slice(1))))
+        .filter((t): t is HTMLElement => t !== null);
+      const visible = new Set<Element>();
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) visible.add(e.target);
+            else visible.delete(e.target);
+          }
+          // Topmost heading in the reading band wins; keep the last one when none is in the band.
+          const first = targets.find((t) => visible.has(t));
+          if (first) {
+            const link = links[targets.indexOf(first)] ?? null;
+            sync(link);
+          }
+        },
+        { rootMargin: "-80px 0px -65% 0px" },
+      );
+      targets.forEach((t) => io.observe(t));
+    }
+  }
+</script>
+
+<style>
+  .toc {
+    font-size: 0.8125rem;
+  }
+
+  .toc-title {
+    margin: 0 0 10px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    scroll-target-group: auto;
+  }
+
+  li {
+    border-left: 1px solid var(--line-strong);
+  }
+
+  a {
+    position: relative;
+    display: block;
+    padding: 5px 0 5px 14px;
+    color: var(--fg-muted);
+    text-decoration: none;
+    line-height: 1.4;
+  }
+
+  .d3 a {
+    padding-left: 26px;
+  }
+
+  a:hover {
+    color: var(--fg);
+  }
+
+  a[aria-current] {
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  /* The marker: a yellow stroke on the rail beside the current section. */
+  a[aria-current]::before {
+    content: "";
+    position: absolute;
+    left: -2px;
+    top: 4px;
+    bottom: 4px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--mark-strong);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    a::before {
+      transition: opacity var(--dur) var(--ease-out);
+    }
+  }
+</style>

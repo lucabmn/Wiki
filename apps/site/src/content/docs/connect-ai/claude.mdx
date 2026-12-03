@@ -1,0 +1,91 @@
+---
+title: Connect Claude
+description: Add Octavo to Claude on the web and desktop, or to Claude Code.
+navLabel: Claude
+---
+
+You need your MCP address: your Octavo address plus `/mcp`, for example `https://wiki.example.com/mcp`. **Settings › Integrations** shows it, ready to copy, with these steps.
+
+<Callout kind="info" title="Not yet tested against Claude itself">
+Not run end to end yet, because Claude needs Octavo on a public HTTPS address. Menu names match Octavo's Integrations page; if Claude renamed one, look for its connectors settings.
+</Callout>
+
+## Claude on the web and desktop
+
+<Steps>
+
+1. In Claude, open **Customize › Connectors** and choose **Add custom connector**.
+2. Name it *Octavo* and paste the MCP address.
+3. Choose **Add**, then **Connect**. Sign in to Octavo, pick the workspace and choose **Allow**.
+4. In a chat, turn Octavo on in the tools menu.
+
+</Steps>
+
+Connectors work in Claude on the web and in Claude Desktop. On Team and Enterprise plans an owner adds the connector once under **Organization settings › Connectors**; each person then connects their own Octavo account. Claude registers itself as an OAuth client, so nothing needs creating in Octavo first.
+
+<Figure caption="Settings › Integrations, with your MCP address filled in.">
+  <Shot name="11-settings-integrations" alt="Octavo's Integrations settings page with the Claude tab open: four numbered steps, the MCP address with a Copy button and a collapsed Team plans and Claude Code section. Below, Connected clients lists Claude with the badges Read and write and My notes." />
+</Figure>
+
+<Figure caption="Claude registers, you approve once, and Claude calls tools with a token that acts as you.">
+  <OAuthConnectDiagram />
+</Figure>
+
+### The consent screen
+
+*Allow Claude to use your wiki?* names the account it acts as. With several workspaces, pick one; the connection is bound to it. It may ask to:
+
+- **Search and read pages you can see.** Private spaces stay private unless you are a member.
+- **Create and edit pages as you**, if the client asks for write access. Clear **Allow this** to connect read-only. Viewers cannot grant it, and it works only once an admin turns on **Allow AI to write**.
+- **Read and add to your private notes and AI memory**, if the client asks for the `notes` scope. Clear **Allow this** and your [private notes](/docs/writing/private-notes/) do not exist for Claude. If AI memory is off, Claude can only read them. See [AI memory](/docs/connect-ai/ai-memory/).
+- **See your name and email address**, and **Stay connected until you disconnect it**.
+
+<Figure caption="The consent screen when a client asks for write access and private notes.">
+  <Shot name="30-consent" alt="Octavo's consent screen titled Allow Claude to use your wiki?, acting as Mara Lindqvist and returning to claude.ai, for the workspace Fernhill Robotics. It lists Search and read pages you can see; Create and edit pages as you, with an Allow this checkbox; Read and add to your private notes and AI memory, with an Allow this checkbox; and Stay connected until you disconnect it, above Allow and Deny buttons." />
+</Figure>
+
+Whether Claude asks for `notes` was not tested; the screenshot shows a test client that did. A connection made before this choice existed has no `notes`: disconnect and connect again to add it.
+
+Approving never gives Claude your password, more than you can do, or workspace administration. Disconnect any time in the list of connected clients under **Settings › Integrations**.
+
+## Claude Code
+
+<CodeTabs labels={["OAuth", "API key"]}>
+
+```bash
+claude mcp add --transport http octavo https://wiki.example.com/mcp
+```
+
+```bash
+claude mcp add --transport http octavo https://wiki.example.com/mcp \
+  --header "Authorization: Bearer oct_your_key"
+```
+
+</CodeTabs>
+
+- **OAuth**: run `/mcp` in Claude Code, pick **octavo** and sign in in the browser.
+- **API key**: create it under **Settings › API keys** with **Create key**, **Read only** or **Read and write**, optionally **Private notes and AI memory**, and an expiry. It starts with `oct_` and is shown once. Do not commit it to a shared project file; each person uses their own.
+
+## Prompts that work
+
+Naming the wiki helps Claude decide to use it:
+
+- *Search our wiki for how to request a VPN certificate and summarise the steps, with a link to the page.*
+- *List the spaces in our wiki, then show me the pages in Engineering.*
+- With **Allow AI to write** on: *Add the decision above to the Rollback section of the Release process page.*
+- With private notes allowed: *Remember that I prefer short answers with a link to the source.* or *What do you remember about the orchard pricing change?*
+
+Tools return page URLs and the server asks Claude to cite them.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| Cannot connect, sign-in never opens | Address must end in `/mcp` and be public HTTPS. OAuth needs `APP_URL` on `https://` (or `localhost`). `/.well-known/oauth-protected-resource/mcp` should return JSON. |
+| "AI access is turned off" | An admin switched off **AI access** under **Settings › Integrations**. |
+| Finds nothing you know exists | Claude sees what you see. Check by searching in Octavo. |
+| Writing fails | Needs write access on the consent screen or a **Read and write** key, **Allow AI to write** on, and your edit rights in the space. The error names what is missing. |
+| Claude does not see your notes or memory | The connection lacks `notes`. Disconnect, connect again and allow private notes, or use a key with **Private notes and AI memory**. |
+| Remembering fails | **AI memory** is off for the workspace or under **Settings › Profile › AI memory**. |
+| 401 with an API key | Key revoked or expired, or the header is not `Authorization: Bearer oct_…`. |
+| 429 Too Many Requests | 120 requests per minute per connection, 300 per IP. Wait a minute. |

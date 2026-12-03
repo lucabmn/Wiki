@@ -41,12 +41,15 @@ body:
       multiple: true
       options:
         - Web app (apps/web)
-        - Server (apps/server)
-        - Terminal UI (apps/tui)
-        - API / business logic (packages/api)
+        - Docs site (apps/site)
+        - API / REST (packages/api)
+        - MCP / AI access (packages/mcp)
+        - Search
+        - Domain logic (packages/core)
         - Auth / permissions (packages/auth)
         - Database / schema (packages/db)
         - UI components (packages/ui)
+        - Self-hosting / Docker (deploy)
         - Build / tooling / CI
         - Not sure
     validations:

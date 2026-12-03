@@ -1,0 +1,5 @@
+{
+  "extends": "@octavo/tsconfig/base.json",
+  "compilerOptions": { "lib": ["es2024", "dom"] },
+  "include": ["src"]
+}

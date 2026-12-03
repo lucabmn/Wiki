@@ -1,0 +1,64 @@
+---
+import Base from "../layouts/Base.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import Landscape from "../components/Landscape.astro";
+import DictionaryEntry from "../components/DictionaryEntry.astro";
+---
+
+<Base title="Page not found" description="There is no page at this address." noindex>
+  <SiteHeader />
+  <main id="main" class="nf">
+    <div class="art" aria-hidden="true">
+      <Landscape part="full" id="nf-land" />
+    </div>
+    <div class="container-page copy">
+      <h1 class="sr-only">Page not found</h1>
+      <DictionaryEntry notFound class="nf-entry" />
+      <p class="hint">The address may be old, or the page has moved. Try the docs or start from the homepage.</p>
+      <div class="ctas">
+        <a class="btn btn-ink" href="/">Go to the homepage</a>
+        <a class="btn btn-secondary" href="/docs/">Open the docs</a>
+      </div>
+    </div>
+  </main>
+  <SiteFooter />
+</Base>
+
+<style>
+  .nf {
+    position: relative;
+    isolation: isolate;
+    min-height: calc(100dvh - var(--header-h) - 100px);
+    display: grid;
+    background: var(--sky-top);
+  }
+
+  .art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .copy {
+    padding-top: clamp(56px, 12vh, 140px);
+    padding-bottom: 300px;
+  }
+
+  .copy :global(.nf-entry) {
+    font-size: clamp(1.25rem, 1rem + 1.4vw, 2rem);
+  }
+
+  .hint {
+    max-width: 46ch;
+    margin: 20px 0 0;
+    color: var(--fg-muted);
+  }
+
+  .ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 28px;
+  }
+</style>

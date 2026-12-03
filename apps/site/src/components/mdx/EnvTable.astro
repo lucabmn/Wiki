@@ -1,0 +1,83 @@
+---
+/** Environment variables as name / default / description rows. */
+interface EnvVar {
+  name: string;
+  default?: string;
+  description: string;
+}
+
+interface Props {
+  vars: EnvVar[];
+}
+
+const { vars } = Astro.props;
+---
+
+<div class="env-table-wrap" role="region" aria-label="Environment variables" tabindex="0">
+  <table class="env-table">
+    <thead>
+      <tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">Description</th></tr>
+    </thead>
+    <tbody>
+      {
+        vars.map((v) => (
+          <tr>
+            <th scope="row"><code>{v.name}</code></th>
+            <td>{v.default ? <code>{v.default}</code> : <span class="none">None</span>}</td>
+            <td>{v.description}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .env-table-wrap {
+    margin: 1.6em 0;
+    overflow-x: auto;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-lg);
+  }
+
+  .env-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  th,
+  td {
+    padding: 10px 14px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+
+  thead th {
+    background: var(--bg-base);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  tbody th {
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  code {
+    font-size: 0.85em;
+    padding: 1px 5px;
+    border-radius: var(--r-xs);
+    background: var(--bg-hover);
+  }
+
+  .none {
+    color: var(--fg-subtle);
+  }
+</style>

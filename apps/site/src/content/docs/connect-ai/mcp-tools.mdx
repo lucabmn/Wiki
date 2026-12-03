@@ -1,0 +1,245 @@
+---
+title: MCP tools
+description: Reference for the ten tools of Octavo's MCP server, including the edit modes of update_page.
+---
+
+| | |
+| --- | --- |
+| Address | `https://wiki.example.com/mcp` |
+| Transport | Streamable HTTP, stateless |
+| Server name | `octavo` |
+| Authentication | OAuth access token or API key: `Authorization: Bearer oct_…` (or `X-API-Key: oct_…`) |
+| Discovery | `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server` (only with OAuth: HTTPS or `localhost`) |
+| Rate limits | 120 requests per minute per connection, 300 per IP address |
+
+Tools answer as the person behind the credential and return only what they can read. Every call, successful or refused, writes one row to the [audit log](/docs/security/audit-log/).
+
+## What a connection gets
+
+| Tools | Needs |
+| --- | --- |
+| `search`, `fetch`, `list_spaces`, `list_pages`, `recent_changes` | **AI access** on |
+| `create_page`, `update_page` in a shared space | Scope `wiki:write`, **Allow AI to write** on, edit rights in the space |
+| `recall` | Scope `notes` |
+| `remember`, `forget`, and writing private notes | Scope `notes`, plus **AI memory** on for the workspace and for the person |
+
+Without the `notes` scope the server lists seven tools: `recall`, `remember` and `forget` are missing, and the person's [private notes](/docs/writing/private-notes/) do not exist for that connection. With it, the read tools get a `scope` argument and `create_page` accepts the space `"private"`.
+
+| Tool | `readOnlyHint` | `destructiveHint` | Does |
+| --- | --- | --- | --- |
+| `search` | true | | Find pages by meaning and keywords |
+| `fetch` | true | | Read one page as Markdown, with its links |
+| `list_spaces` | true | | Spaces the person can see |
+| `list_pages` | true | | Page tree of one space |
+| `recent_changes` | true | | Pages created or edited recently |
+| `create_page` | false | false | New page from Markdown |
+| `update_page` | false | true | Change part or all of a page |
+| `recall` | true | | Memory index, or search over memory and private notes |
+| `remember` | false | false | Save or update a memory |
+| `forget` | false | true | Move a memory to the trash |
+
+## What the server tells the model
+
+The server's instructions describe two areas: the shared wiki, and with `notes` a private space only the person can see, where colleagues and admins cannot look. They ask the model to:
+
+- search before answering, fetch a page before relying on details, cite page URLs, say when the wiki does not cover something instead of guessing, and use `recent_changes` for "what changed" questions;
+- with `notes`, call `recall` without a query at the start of a conversation, and `remember` stable facts, preferences, decisions and ongoing work on its own initiative, one topic per memory, never secrets, one-off details or what the wiki already says;
+- write to the shared wiki only when asked, edit narrowly by section, and link pages as `[[Page title]]`.
+
+Every change shows in the page history as made by the person "via" the client.
+
+<Callout kind="warning" title="Not verified with Claude or Langdock">
+The tools were tested with the MCP SDK against a running Octavo. Whether Claude or Langdock follow these instructions, for example calling `recall` at the start, was not tested.
+</Callout>
+
+## search
+
+Hybrid search over pages the person can read, best match first, with passages. [How search works](/docs/search/how-search-works/)
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `query` | string, 1 to 500 characters | yes | A question or keywords, as the person asked |
+| `alternatives` | up to 3 strings | no | Other phrasings of the same question: its translation, the words a page would use, the likely title. Searched with `query` and merged. [Other phrasings](/docs/search/how-search-works/#on-search) |
+| `scope` | `all`, `wiki`, `private`, `memory` | no | Only with `notes`. `all` (default): shared wiki and private notes; `wiki`: shared pages only; `private`: private notes and memory; `memory`: memory only |
+| `space` | string | no | Space id, slug or exact name |
+| `limit` | number, 1 to 25 | no | Default 8 |
+
+Each result has `id`, `title`, `url`, `space`, `private`, `memory`, `status` (`published` or `draft`), `updatedAt`, `score`, `strength`, `passages` (heading path and text) and `text`, the best passage. Results come best first, ordered by `strength` first:
+
+| Field | Values |
+| --- | --- |
+| `strength` | `strong`: likely answers the query. `partial`: related, may not answer it. `weak`: only loosely related |
+| `best` | The best result's strength, or `none` without results. `weak` or `none`: the wiki probably does not cover the question |
+| `mode` | `hybrid`, or `keyword` while the language model is loading or unavailable: pages using other words or another language may be missing |
+
+The text the model reads starts with a summary line. When `best` is `weak`, it says that nothing clearly matches and to say the question is not covered instead of guessing. In `keyword` mode it says that search by meaning is unavailable, suggests exact terms or the other language, and with weak results asks to try other words before concluding anything. Passages are excerpts; call `fetch` before relying on details. [How search works](/docs/search/how-search-works/#how-clear-a-match-is)
+
+A question the demo wiki does not answer, `{ "query": "Who maintains the company sailboat?", "limit": 3 }`:
+
+```json
+{
+  "results": [
+    {
+      "id": "osb7…", "title": "Who's who", "url": "https://wiki.example.com/pages/osb7…",
+      "text": "Person | Role | Ask them about …",
+      "space": { "id": "zqt8…", "name": "People", "url": "https://wiki.example.com/spaces/people" },
+      "private": false, "memory": false, "status": "published",
+      "updatedAt": "2026-10-29T09:09:49.978Z", "score": 0.016393, "strength": "weak",
+      "passages": [{ "headingPath": "", "text": "Person | Role | Ask them about …" }]
+    }
+  ],
+  "mode": "hybrid",
+  "best": "weak"
+}
+```
+
+The text begins: *Nothing in the shared wiki and the private notes clearly matches "Who maintains the company sailboat?" … if they do not answer it, say it is not covered instead of guessing.*
+
+## fetch
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `id` | string | yes | Page id from another tool, or the page URL |
+
+```json
+{
+  "id": "m0o3…",
+  "title": "On-call rotation",
+  "url": "https://wiki.example.com/pages/m0o3…",
+  "text": "On-call runs Monday 10:00 to Monday 10:00, one engineer per squad…",
+  "metadata": {
+    "space": { "id": "turn…", "name": "Engineering", "url": "https://wiki.example.com/spaces/engineering" },
+    "breadcrumb": [{ "id": "a7d0…", "title": "How we work", "url": "https://wiki.example.com/pages/a7d0…" }],
+    "status": "published",
+    "updatedAt": "2026-12-03T07:52:00.000Z",
+    "updatedBy": "Mara Lindqvist",
+    "updatedVia": "Claude",
+    "truncated": false
+  },
+  "links": {
+    "outgoing": [{ "id": "swol…", "title": "Release process", "url": "https://wiki.example.com/pages/swol…", "private": false, "memory": false }],
+    "backlinks": [{ "id": "v05q…", "title": "Line health board", "url": "https://wiki.example.com/pages/v05q…", "private": true, "memory": true }]
+  }
+}
+```
+
+`links` lists the pages this page links to and the pages linking to it, only those the person can read. Tables, task lists, code and callouts (`> [!NOTE]`) come through as Markdown. Pages over 60,000 characters are cut, with `truncated: true`.
+
+## list_spaces
+
+No arguments. Returns `id`, `slug`, `name`, `description`, `visibility`, `private`, `pageCount`, `canEdit` and `url` for each space the person can see. With `notes`, the private space comes first and can also be addressed as `"private"`.
+
+## list_pages
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `space` | string | yes | Space id, slug or exact name |
+| `parent` | string | no | Page id or URL: only pages below it |
+
+Returns pages in sidebar order with `id`, `title`, `parentId`, `depth`, `status`, `memory`, `updatedAt` and `url`. Stops at 500 pages with `truncated: true`; pass `parent` to narrow.
+
+## recent_changes
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `days` | number, 1 to 365 | no | Default 7 |
+| `scope` | as in `search` | no | Only with `notes` |
+| `limit` | number, 1 to 50 | no | Default 20 |
+
+Returns `since` and `pages`, newest first, each with `id`, `title`, `url`, `space`, `private`, `memory`, `excerpt`, `updatedAt`, `updatedBy` and `updatedVia`.
+
+## create_page
+
+Creates a published page. Headings, lists, task lists, tables, code, quotes, links and callouts (`> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`, `> [!CAUTION]`) become editor blocks. `[[Page title]]` or `[[Page title|shown text]]` becomes a link when a page with that title exists ([how titles are matched](/docs/writing/links-and-backlinks/#links-written-by-ai)).
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `space` | string, 1 to 200 characters | yes | Space id, slug or exact name; with `notes` also `"private"` for a private note |
+| `title` | string, 1 to 200 characters | yes | |
+| `markdown` | string, up to 200,000 characters | yes | Content, without the title as a heading |
+| `parent` | string | no | Id or URL of a page in the same space |
+
+```json
+{
+  "id": "r42x…", "title": "Release 4.2 notes", "url": "https://wiki.example.com/pages/r42x…",
+  "space": { "id": "turn…", "name": "Engineering", "url": "https://wiki.example.com/spaces/engineering" },
+  "private": false, "version": 1,
+  "links": [{ "title": "Release process", "pageId": "swol…" }]
+}
+```
+
+`links` lists each `[[…]]` in the Markdown, with `pageId: null` where no page matched; that text stays plain.
+
+## update_page
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `id` | string | yes | Page id or URL |
+| `mode` | see below | yes | |
+| `markdown` | string, up to 200,000 characters | yes | The content to add, or the new content |
+| `section` | string, 1 to 300 characters | for section modes | Heading text, e.g. `Rollback`, or a path when the text repeats, e.g. `macOS > Troubleshooting` |
+| `title` | string | no | Only to rename |
+
+| `mode` | Changes |
+| --- | --- |
+| `append` | Adds to the end of the page |
+| `prepend` | Adds to the top |
+| `append_to_section` | Adds to the end of the section, before the next heading of the same or a higher level |
+| `insert_after_heading` | Adds directly below the section's heading |
+| `replace_section` | Replaces what is under the heading. The heading stays, unless the Markdown starts with a heading of the same level |
+| `replace` | Overwrites the whole page |
+
+Only the addressed range is rebuilt; everything else keeps its exact formatting, including images, tables, colours and attachments. If `section` matches no heading or several, the call fails with a message listing the page's headings. Returns the `create_page` shape with the new `version`. Earlier versions stay in the [version history](/docs/writing/version-history/).
+
+## recall
+
+Needs `notes`. Without a query: an index of up to 100 memories, most recently updated first. With a query: search over memory and private notes only.
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `query` | string, 1 to 500 characters | no | What to look for |
+| `alternatives` | up to 3 strings | no | As in `search`, only with a query |
+| `limit` | number, 1 to 25 | no | Results with a query, default 8 |
+
+Without a query: `memories` (`id`, `title`, `firstLine`, `updatedAt`, `updatedVia`, `url`) and `total`. With a query: `results` (`id`, `title`, `url`, `memory`, `updatedAt`, `strength`, `passages`) with `mode` and `best` as in `search`, and the same summary line. A memory saved a moment ago is found at once.
+
+Right after `remember` stored "Q3 supplier", `{ "query": "Which supplier makes the gripper pads?", "limit": 3 }`:
+
+```json
+{
+  "query": "Which supplier makes the gripper pads?",
+  "memories": [],
+  "total": 0,
+  "results": [
+    {
+      "id": "p44m…", "title": "Q3 supplier", "url": "https://wiki.example.com/pages/p44m…",
+      "memory": true, "updatedAt": "2026-12-03T09:20:28.252Z", "strength": "strong",
+      "passages": [{ "headingPath": "", "text": "Our Q3 supplier for gripper pads is Kestrel, not Bramble." }]
+    }
+  ],
+  "mode": "hybrid",
+  "best": "strong"
+}
+```
+
+## remember
+
+Needs `notes` and AI memory on. Saves a memory: a page in the person's private space, which only they can see, edit and delete. See [AI memory](/docs/connect-ai/ai-memory/).
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `title` | string, 1 to 200 characters | yes | One topic, short and specific |
+| `content` | Markdown | yes | |
+| `id` | string | no | An existing memory: the content replaces its text |
+
+Returns the page and `outcome`: `created`; `updated` (with `id`); or `merged`, when a memory with the same title existed and the content was added to it.
+
+## forget
+
+Needs `notes` and AI memory on. `id` (memory id or URL) moves that memory to the trash, where the person can restore it. Works only on memory entries, not on other notes or pages.
+
+## Errors
+
+Tool errors come back as an error result with a message written for the model, for example: AI access off, AI writing off, read-only connection, AI memory off for the workspace or the person, private notes not granted, invalid input, or not found. A page the person may not read is reported as not found, so the error never confirms it exists.
+
+A missing, expired or revoked credential gets HTTP 401 before any tool runs, with a `WWW-Authenticate` header pointing OAuth clients to discovery.

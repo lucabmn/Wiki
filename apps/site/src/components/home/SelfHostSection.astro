@@ -1,0 +1,231 @@
+---
+/** Hosted or self-hosted: the two ways to run it side by side, then what both share. */
+import CopyButton from "../CopyButton.astro";
+import Icon from "../Icon.astro";
+import { SITE } from "../../config";
+
+const commands = [
+  `git clone ${SITE.repoUrl}.git octavo`,
+  "cd octavo",
+  "cp .env.example .env",
+  "docker compose -f deploy/docker-compose.yml up -d",
+];
+
+const shared = [
+  { icon: "identification-badge", text: "SSO with Entra ID, OIDC, SAML" },
+  { icon: "password", text: "Two-factor and passkeys" },
+  { icon: "users-three", text: "Roles and private spaces" },
+  { icon: "list-magnifying-glass", text: "Audit log of every AI call" },
+  { icon: "key", text: "Scoped API keys" },
+  { icon: "eye-slash", text: "No telemetry" },
+];
+---
+
+<section class="hosting" id="hosting" aria-labelledby="hosting-title">
+  <div class="container-page inner">
+    <div class="copy">
+      <h2 id="hosting-title" class="section-title">Hosted, or on your own server.</h2>
+      <p class="lede">The same code and every feature, wherever it runs.</p>
+    </div>
+
+    <div class="ways">
+      <article class="way">
+        <h3><Icon name="cloud" size={22} />Cloud</h3>
+        <ol class="signup">
+          <li>Sign up</li>
+          <li>Name your workspace</li>
+          <li>Invite your team</li>
+        </ol>
+      </article>
+
+      <article class="way way-self">
+        <h3><Icon name="hard-drives" size={22} />Self-hosted</h3>
+        <div class="terminal surface-dark">
+          <div class="terminal-bar">
+            <span>Docker</span>
+            <CopyButton for="selfhost-cmds" label="Copy the install commands" />
+          </div>
+          <pre id="selfhost-cmds"><code>{commands.map((c) => <span class="line"><span class="prompt" data-nocopy aria-hidden="true">$ </span>{c}{"\n"}</span>)}</code></pre>
+        </div>
+      </article>
+    </div>
+
+    <ul class="shared" aria-label="In both">
+      {
+        shared.map((s) => (
+          <li>
+            <Icon name={s.icon} size={18} />
+            {s.text}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .hosting {
+    padding-block: clamp(80px, 11vw, 150px);
+  }
+
+  .inner {
+    display: grid;
+    gap: clamp(36px, 5vw, 56px);
+  }
+
+  .copy {
+    display: grid;
+    gap: 16px;
+    max-width: 760px;
+  }
+
+  .lede {
+    margin: 0;
+  }
+
+  .ways {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-xl);
+    background: var(--bg-raised);
+    overflow: clip;
+  }
+
+  .way {
+    padding: clamp(22px, 3vw, 36px);
+  }
+
+  .way + .way {
+    border-left: 1px solid var(--line-strong);
+  }
+
+  @media (width < 820px) {
+    .ways {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .way + .way {
+      border-left: 0;
+      border-top: 1px solid var(--line-strong);
+    }
+  }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 22px;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: var(--text-2xl);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+
+  h3 :global(.icon) {
+    color: var(--fg-muted);
+  }
+
+  /* Sign-up is a real sequence, so it gets numbers. */
+  .signup {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .signup li {
+    counter-increment: step;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 1.0625rem;
+  }
+
+  .signup li:last-child {
+    border-bottom: 0;
+  }
+
+  .signup li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-panel);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .terminal {
+    border-radius: var(--r-lg);
+    background: var(--bg-panel);
+    overflow: clip;
+  }
+
+  .terminal-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px 8px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  pre {
+    margin: 0;
+    padding: 18px 18px 20px;
+    overflow-x: auto;
+    font-size: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+    line-height: 1.9;
+    color: var(--fg);
+  }
+
+  .prompt {
+    color: var(--fg-subtle);
+    user-select: none;
+  }
+
+  /* What both ways share: an even 3 × 2 grid of ruled rows, so nothing wraps to an orphan line. */
+  .shared {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 clamp(24px, 4vw, 48px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (width < 900px) {
+    .shared {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width < 560px) {
+    .shared {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .shared li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .shared :global(.icon) {
+    color: var(--fg-muted);
+  }
+</style>

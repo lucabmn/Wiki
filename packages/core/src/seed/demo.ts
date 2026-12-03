@@ -1,0 +1,215 @@
+/**
+ * Demo workspace "Fernhill Robotics". Idempotent: users, memberships, spaces and pages that already exist are kept.
+ * `pnpm db:seed` runs it (see run.ts); the search evaluation seeds an in-memory database with it.
+ */
+import type { Database } from "@octavo/db";
+import {
+  account,
+  member,
+  organization,
+  page,
+  recentPage,
+  space,
+  spaceMember,
+  user,
+  workspaceSettings,
+} from "@octavo/db/schema";
+import { createId } from "@paralleldrive/cuid2";
+import { hashPassword } from "better-auth/crypto";
+import { and, eq, isNull } from "drizzle-orm";
+import type { StorageDriver } from "../files/storage.ts";
+import { syncPageLinks } from "../links.ts";
+import { excerptOf, markdownToTiptap, tiptapToMarkdown } from "../markdown.ts";
+import { createPage, setFavorite } from "../pages.ts";
+import { principalFromSession, type Principal } from "../principal.ts";
+import { createSpace } from "../spaces.ts";
+import { seedImages } from "./images.ts";
+import { MORE_PAGES } from "./more-pages.ts";
+import { PAGES } from "./pages.ts";
+import { seedPrivateNotes } from "./private.ts";
+import { SEED_DOMAIN, SEED_PASSWORD, SPACES, USERS, WORKSPACE } from "./spaces.ts";
+
+const DAY = 86_400_000;
+
+async function ensureUser(db: Database, name: string, email: string, passwordHash: string): Promise<string> {
+  const [existing] = await db.select({ id: user.id }).from(user).where(eq(user.email, email)).limit(1);
+  if (existing) return existing.id;
+  const id = createId();
+  const now = new Date();
+  await db.insert(user).values({ id, name, email, emailVerified: true, createdAt: now, updatedAt: now });
+  await db.insert(account).values({
+    id: createId(),
+    accountId: id,
+    providerId: "credential",
+    userId: id,
+    password: passwordHash,
+    createdAt: now,
+    updatedAt: now,
+  });
+  return id;
+}
+
+async function ensureWorkspace(db: Database): Promise<string> {
+  const [existing] = await db
+    .select({ id: organization.id })
+    .from(organization)
+    .where(eq(organization.slug, WORKSPACE.slug))
+    .limit(1);
+  if (existing) return existing.id;
+  const id = createId();
+  await db
+    .insert(organization)
+    .values({ id, name: WORKSPACE.name, slug: WORKSPACE.slug, createdAt: new Date() });
+  await db.insert(workspaceSettings).values({ organizationId: id });
+  return id;
+}
+
+async function ensureMember(db: Database, organizationId: string, userId: string, role: string) {
+  const [existing] = await db
+    .select({ id: member.id })
+    .from(member)
+    .where(and(eq(member.organizationId, organizationId), eq(member.userId, userId)))
+    .limit(1);
+  if (!existing)
+    await db.insert(member).values({ id: createId(), organizationId, userId, role, createdAt: new Date() });
+}
+
+/** Replaces `](page:key)` placeholders with real page links. */
+const resolveLinks = (markdown: string, ids: Map<string, string>) =>
+  markdown.replace(/\]\(page:([a-z0-9-]+)\)/g, (_, key: string) => {
+    const id = ids.get(key);
+    if (!id) throw new Error(`Seed page links to unknown page "${key}"`);
+    return `](/pages/${id})`;
+  });
+
+const ALL_PAGES = [...PAGES, ...MORE_PAGES];
+
+export async function seedDemo(db: Database, storage: StorageDriver) {
+  const passwordHash = await hashPassword(SEED_PASSWORD);
+  const userIds = new Map<string, string>();
+  for (const u of USERS)
+    userIds.set(u.key, await ensureUser(db, u.name, `${u.key}@${SEED_DOMAIN}`, passwordHash));
+
+  const organizationId = await ensureWorkspace(db);
+  for (const u of USERS) await ensureMember(db, organizationId, userIds.get(u.key) ?? "", u.role);
+
+  const principals = new Map<string, Principal>();
+  for (const [key, userId] of userIds) {
+    principals.set(key, await principalFromSession(db, { userId, activeOrganizationId: organizationId }));
+  }
+  const as = (key: string) => {
+    const p = principals.get(key);
+    if (!p) throw new Error(`Unknown seed user "${key}"`);
+    return p;
+  };
+
+  const spaceIds = new Map<string, string>();
+  for (const s of SPACES) {
+    const [existing] = await db
+      .select({ id: space.id })
+      .from(space)
+      .where(and(eq(space.organizationId, organizationId), eq(space.name, s.name)))
+      .limit(1);
+    const id =
+      existing?.id ??
+      (
+        await createSpace(db, as(s.creator), {
+          name: s.name,
+          description: s.description,
+          icon: s.icon,
+          color: s.color,
+          visibility: s.visibility,
+        })
+      ).id;
+    spaceIds.set(s.key, id);
+    for (const m of s.members ?? []) {
+      await db
+        .insert(spaceMember)
+        .values({ spaceId: id, userId: userIds.get(m.user) ?? "", role: m.role })
+        .onConflictDoNothing();
+    }
+  }
+
+  // Pages: create the missing ones (parents come first), then fill in links and dates.
+  const pageIds = new Map<string, string>();
+  const created = new Set<string>();
+  for (const p of ALL_PAGES) {
+    const spaceId = spaceIds.get(p.space) ?? "";
+    const parentId = p.parent ? (pageIds.get(p.parent) ?? null) : null;
+    const [existing] = await db
+      .select({ id: page.id })
+      .from(page)
+      .where(and(eq(page.spaceId, spaceId), eq(page.title, p.title), isNull(page.deletedAt)))
+      .limit(1);
+    if (existing) {
+      pageIds.set(p.key, existing.id);
+      continue;
+    }
+    const row = await createPage(db, as(p.author), {
+      spaceId,
+      parentId,
+      title: p.title,
+      markdown: "",
+      status: p.status ?? "published",
+    });
+    pageIds.set(p.key, row.id);
+    created.add(p.key);
+  }
+
+  const now = Date.now();
+  for (const p of ALL_PAGES) {
+    const id = pageIds.get(p.key);
+    if (!id || !created.has(p.key)) continue;
+    const content = markdownToTiptap(resolveLinks(p.body, pageIds));
+    const at = new Date(now - p.daysAgo * DAY - Math.round(Math.random() * 6 * 3_600_000));
+    await db
+      .update(page)
+      .set({
+        content,
+        contentMarkdown: tiptapToMarkdown(content),
+        excerpt: excerptOf(content),
+        createdAt: new Date(at.getTime() - 3 * DAY),
+        updatedAt: at,
+        publishedAt: (p.status ?? "published") === "published" ? at : null,
+      })
+      .where(eq(page.id, id));
+  }
+
+  const images = await seedImages(db, storage, pageIds, as);
+
+  // Content was written directly above, so the link table is filled from the final documents.
+  for (const key of created) {
+    const id = pageIds.get(key) ?? "";
+    const [row] = await db.select({ content: page.content }).from(page).where(eq(page.id, id)).limit(1);
+    if (row) await syncPageLinks(db, { id, organizationId }, row.content);
+  }
+
+  const privateNotes = await seedPrivateNotes(db, as("mara"), as("jonas"));
+
+  // A little personal state for Mara, so Home has something to continue.
+  if (created.size) {
+    const mara = as("mara");
+    const viewed = ["support-stalled", "eng-adr-012", "people-remote", "sales-pricing", "eng-platform"];
+    for (const [i, key] of viewed.entries()) {
+      const pageId = pageIds.get(key);
+      if (!pageId) continue;
+      await db
+        .insert(recentPage)
+        .values({ userId: mara.userId, pageId, viewedAt: new Date(now - i * 3_600_000) })
+        .onConflictDoNothing();
+    }
+    for (const key of ["eng-handbook", "sales-pitch"]) {
+      const pageId = pageIds.get(key);
+      if (pageId) await setFavorite(db, mara, pageId, true);
+    }
+  }
+
+  return {
+    users: userIds.size,
+    spaces: spaceIds.size,
+    pages: pageIds.size,
+    createdPages: created.size,
+    images,
+    privateNotes,
+  };
+}

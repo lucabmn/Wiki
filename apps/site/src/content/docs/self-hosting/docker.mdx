@@ -1,0 +1,108 @@
+---
+title: Self-host with Docker
+description: Run Octavo on your own Linux server with Docker Compose, PostgreSQL with pgvector and automatic HTTPS.
+navLabel: Docker
+---
+
+<Callout kind="info" title="Check it on a test server first">
+The Compose stack and `deploy/Dockerfile` have not yet been built and run end to end in this review. Report anything that differs from this page.
+</Callout>
+
+## Requirements
+
+- Linux with Docker Engine and Docker Compose **2.24 or newer**.
+- 2 GB of memory or more (the local embedding model needs about 1 GB); a few GB of disk plus uploads.
+- A domain, such as `wiki.example.com`, with an `A` (and `AAAA` for IPv6) record to the server.
+- Ports **80/tcp**, **443/tcp** and **443/udp** (HTTP/3) open, for Caddy's certificates.
+- Outbound internet on first start, for base images and the embedding model from Hugging Face.
+
+## Install
+
+<Steps>
+
+1. Get the code:
+
+   ```bash
+   git clone https://github.com/lucabmn/Wiki.git octavo && cd octavo
+   cp .env.example .env
+   ```
+
+2. Set four values in `.env`. Set `POSTGRES_PASSWORD` before the first start: the database stores it on creation. Leave `APP_URL`, `DATABASE_URL` and `TRUST_PROXY` unset.
+
+   ```dotenv
+   DOMAIN=wiki.example.com          # the address people use
+   ACME_EMAIL=it@example.com        # Let's Encrypt notices
+   POSTGRES_PASSWORD=               # openssl rand -hex 32
+   BETTER_AUTH_SECRET=              # openssl rand -base64 48
+   ```
+
+3. Start it. The first start builds the image and takes a few minutes; migrations run on every start.
+
+   ```bash
+   docker compose -f deploy/docker-compose.yml up -d
+   ```
+
+4. Check it: `app` should be `healthy` and the endpoint should answer `{"status":"ok","database":"ok"}`.
+
+   ```bash
+   docker compose -f deploy/docker-compose.yml ps
+   curl https://wiki.example.com/api/health
+   ```
+
+5. Open your domain, sign up and name the workspace. The first account owns it; after that, people join by invitation (**Settings › Members**) or single sign-on.
+
+</Steps>
+
+<Callout kind="warning" title="Sign up right away">
+Until the first account exists, anyone who reaches the address can become owner.
+</Callout>
+
+Optional settings, including email: [Configuration](/docs/self-hosting/configuration/). Without `SMTP_URL`, invitations and password resets are only printed to `docker compose -f deploy/docker-compose.yml logs app`.
+
+## What runs
+
+<DeploymentDiagram caption="Three containers. Only Caddy is reachable from the internet." />
+
+| Service | Image | Role | Volumes |
+| --- | --- | --- | --- |
+| `app` | Built from `deploy/Dockerfile` (`octavo-app`) | UI, API, MCP, sign-in, files, search worker. Non-root, port 3000, not published | `files`, `models` |
+| `db` | `pgvector/pgvector:0.8.7-pg17-trixie` | PostgreSQL 17 with pgvector, not published | `db-data` |
+| `caddy` | `caddy:2.11.9` | HTTPS with automatic certificates, HTTP/3, proxy to `app:3000` | `caddy-data` |
+| `backup` (optional) | `pgvector/pgvector:0.8.7-pg17-trixie` | Nightly dump and files archive with `--profile backup`. [Backups](/docs/self-hosting/backups/) | `files` (read-only), `backups` |
+
+The project is named `octavo`, so volumes are `octavo_db-data`, `octavo_files` and so on. Containers run with a read-only root filesystem and only the Linux capabilities they need. `models` caches the embedding model across restarts and upgrades.
+
+Every service reads the root `.env` through `env_file`; the compose file does not interpolate it. On start, `deploy/start.mjs` sets `APP_URL` to `https://` + `DOMAIN` and `DATABASE_URL` to the bundled `db` (user and database `octavo`) unless you set them. The stack fixes `NODE_ENV=production`, `PORT=3000`, `TRUST_PROXY=true`, `STORAGE_FS_PATH=/data/files` and `EMBEDDING_CACHE_DIR=/data/models`. Caddy reads `DOMAIN`, `ACME_EMAIL` and `UPLOAD_MAX_MB`.
+
+To use a release image instead of building, replace the `app` service's `build:` block with `image: ghcr.io/lucabmn/octavo:<version>` (amd64 and arm64, built by the repository's Docker workflow for tagged releases).
+
+## HTTPS
+
+Caddy gets a certificate for `DOMAIN` on the first request and renews it. Keep the `caddy-data` volume, or rebuilds request new certificates and can hit rate limits. If none is issued, check `docker compose -f deploy/docker-compose.yml logs caddy`: usually DNS not yet pointing here, or ports 80 and 443 blocked.
+
+Caddy also caps uploads at `UPLOAD_MAX_MB` (keep it a whole number), compresses everything except `/mcp`, and does not buffer `/mcp`.
+
+### Your own reverse proxy
+
+To use nginx, Traefik or a load balancer instead, publish the `app` port (for example `127.0.0.1:3000:3000`) or join the Compose network, then:
+
+- set `APP_URL` to the public `https://` address,
+- send `X-Forwarded-For` (the stack already trusts it),
+- allow bodies up to `UPLOAD_MAX_MB`,
+- do not buffer or compress `/mcp`.
+
+## Health check
+
+`GET /api/health` answers 200 with `{"status":"ok","database":"ok"}`, or 503. The image's `HEALTHCHECK` uses it, so `docker compose ps` shows the state; point uptime monitors at it.
+
+## Everyday commands
+
+```bash
+docker compose -f deploy/docker-compose.yml logs -f app   # follow logs
+docker compose -f deploy/docker-compose.yml up -d         # apply .env changes
+docker compose -f deploy/docker-compose.yml down          # stop; data stays in volumes
+```
+
+<Callout kind="danger" title="Never add -v in production">
+`docker compose down -v` deletes the volumes: the database and every upload.
+</Callout>

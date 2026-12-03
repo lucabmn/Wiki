@@ -1,0 +1,124 @@
+---
+import Landscape from "./Landscape.astro";
+import DictionaryEntry from "./DictionaryEntry.astro";
+import Logo from "./Logo.astro";
+import { SITE, links } from "../config";
+
+interface Props {
+  /** The homepage footer carries the dusk landscape and the dictionary entry; elsewhere it is a quiet band. */
+  scene?: boolean;
+}
+
+const { scene = false } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer surface-dark">
+  {
+    scene && (
+      <div class="band">
+        <div class="container-page band-copy">
+          <DictionaryEntry />
+        </div>
+        <div class="band-art" aria-hidden="true">
+          <Landscape part="full" variant="dusk" id="footer-dusk" />
+        </div>
+      </div>
+    )
+  }
+  <div class="container-page bottom">
+    <a href="/" class="brand" aria-label="Octavo home"><Logo size={30} /></a>
+    <nav aria-label="Footer">
+      <ul>
+        <li><a href="/docs/">Docs</a></li>
+        <li><a href="/pricing/">Pricing</a></li>
+        <li><a href="/docs/security/overview/">Security</a></li>
+        <li><a href={SITE.repoUrl}>GitHub</a></li>
+        <li><a href={links.license}>License</a></li>
+        <li><a href={links.signIn}>Sign in</a></li>
+      </ul>
+    </nav>
+    <p class="fine">© {year} Octavo. Open source under the GPL-3.0.</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--dusk-ridge-6);
+  }
+
+  /* The entry sits on plain sky above the ridges, so it never meets a crest at any width. */
+  .band {
+    background: var(--dusk-sky-top);
+  }
+
+  .band-copy {
+    position: relative;
+    z-index: 1;
+    padding-top: clamp(40px, 7vw, 96px);
+  }
+
+  /*
+   * The art keeps the scene's own 1600:640 ratio, so its top edge is exactly the sky colour of the band.
+   * Crests start at 45% of its height; the negative margin tucks the copy into the sky above them.
+   */
+  .band-art {
+    width: 100%;
+    aspect-ratio: 1600 / 640;
+    min-height: 170px;
+    margin-top: -14vw;
+  }
+
+  .band-art :global(.landscape) {
+    height: 100%;
+  }
+
+  .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 40px;
+    padding-block: 28px 36px;
+    border-top: 1px solid var(--line);
+  }
+
+  .brand {
+    display: inline-flex;
+    text-decoration: none;
+    border-radius: var(--r-sm);
+  }
+
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  nav a {
+    color: var(--fg-muted);
+    text-decoration: none;
+    font-size: 0.9375rem;
+  }
+
+  nav a:hover {
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .fine {
+    margin: 0 0 0 auto;
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  @media (width < 720px) {
+    .fine {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+</style>

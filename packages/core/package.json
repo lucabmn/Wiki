@@ -1,0 +1,32 @@
+{
+  "name": "@octavo/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "seed": "node src/seed/run.ts"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@octavo/db": "workspace:*",
+    "@octavo/env": "workspace:*",
+    "@paralleldrive/cuid2": "catalog:",
+    "aws4fetch": "^1.0.20",
+    "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
+    "file-type": "^22.3.0",
+    "fractional-indexing": "^4.0.0",
+    "gpt-tokenizer": "^4.1.2",
+    "marked": "catalog:",
+    "nanoid": "^6.0.2",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "catalog:",
+    "@octavo/tsconfig": "workspace:*",
+    "@types/node": "catalog:"
+  }
+}

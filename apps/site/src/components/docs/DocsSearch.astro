@@ -1,0 +1,319 @@
+---
+/**
+ * Docs search: a native <dialog> over the Pagefind index (built after `astro build`).
+ * Opens with "/" or Ctrl/⌘ K. Matches in excerpts are marked in highlighter yellow.
+ */
+import Icon from "../Icon.astro";
+---
+
+<button class="search-trigger" type="button" data-search-open aria-keyshortcuts="Control+K Meta+K /">
+  <Icon name="magnifying-glass" size={16} />
+  <span class="label">Search docs</span>
+  <kbd class="kbd">Ctrl K</kbd>
+</button>
+
+<dialog class="search-dialog" aria-label="Search the documentation" closedby="any">
+  <div class="search-box">
+    <Icon name="magnifying-glass" size={18} />
+    <input
+      type="search"
+      placeholder="Search the docs"
+      aria-label="Search the docs"
+      autocomplete="off"
+      spellcheck="false"
+      role="combobox"
+      aria-expanded="false"
+      aria-controls="search-results"
+      aria-autocomplete="list"
+    />
+    <button type="button" class="search-close" data-search-close>Close</button>
+  </div>
+  <p class="search-status" role="status"></p>
+  <ul id="search-results" class="search-results" role="listbox" aria-label="Results"></ul>
+</dialog>
+
+<script>
+  interface PagefindResult {
+    data: () => Promise<{ url: string; excerpt: string; meta: { title?: string } }>;
+  }
+  interface Pagefind {
+    search: (q: string) => Promise<{ results: PagefindResult[] }>;
+    preload?: (q: string) => void;
+  }
+
+  const dialog = document.querySelector<HTMLDialogElement>(".search-dialog");
+  const input = dialog?.querySelector<HTMLInputElement>("input");
+  const list = dialog?.querySelector<HTMLUListElement>(".search-results");
+  const status = dialog?.querySelector<HTMLParagraphElement>(".search-status");
+
+  if (dialog && input && list && status) {
+    let pagefind: Pagefind | null = null;
+    let active = -1;
+    let seq = 0;
+
+    const load = async () => {
+      if (pagefind) return pagefind;
+      try {
+        const url = "/pagefind/pagefind.js";
+        pagefind = (await import(/* @vite-ignore */ url)) as Pagefind;
+      } catch {
+        status.textContent = "Search works in the built site. Run the build, then preview it.";
+      }
+      return pagefind;
+    };
+
+    const open = () => {
+      if (dialog.open) return;
+      dialog.showModal();
+      input.select();
+      void load();
+    };
+
+    const setActive = (i: number) => {
+      const options = [...list.querySelectorAll<HTMLAnchorElement>("[role=option]")];
+      if (!options.length) return;
+      active = (i + options.length) % options.length;
+      options.forEach((o, n) => o.setAttribute("aria-selected", String(n === active)));
+      const current = options[active]!;
+      input.setAttribute("aria-activedescendant", current.id);
+      current.scrollIntoView({ block: "nearest" });
+    };
+
+    const render = async (query: string) => {
+      const run = ++seq;
+      list.replaceChildren();
+      active = -1;
+      input.removeAttribute("aria-activedescendant");
+      input.setAttribute("aria-expanded", "false");
+      if (!query.trim()) {
+        status.textContent = "";
+        return;
+      }
+      const pf = await load();
+      if (!pf || run !== seq) return;
+      const { results } = await pf.search(query);
+      const top = await Promise.all(results.slice(0, 8).map((r) => r.data()));
+      if (run !== seq) return;
+      status.textContent = top.length ? `${results.length} result${results.length === 1 ? "" : "s"}` : `Nothing found for “${query}”.`;
+      top.forEach((r, i) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = r.url;
+        a.id = `search-option-${i}`;
+        a.setAttribute("role", "option");
+        a.setAttribute("aria-selected", "false");
+        const title = document.createElement("span");
+        title.className = "r-title";
+        title.textContent = r.meta.title ?? r.url;
+        const excerpt = document.createElement("span");
+        excerpt.className = "r-excerpt";
+        // Pagefind returns escaped text with <mark> around matches; keep only those marks.
+        const tmp = document.createElement("template");
+        tmp.innerHTML = r.excerpt;
+        tmp.content.querySelectorAll("*:not(mark)").forEach((el) => el.replaceWith(...el.childNodes));
+        excerpt.append(tmp.content);
+        a.append(title, excerpt);
+        li.append(a);
+        list.append(li);
+      });
+      input.setAttribute("aria-expanded", String(top.length > 0));
+    };
+
+    input.addEventListener("input", () => void render(input.value));
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActive(active + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActive(active - 1);
+      } else if (e.key === "Enter" && active >= 0) {
+        e.preventDefault();
+        list.querySelectorAll<HTMLAnchorElement>("[role=option]")[active]?.click();
+      }
+    });
+
+    document.querySelectorAll("[data-search-open]").forEach((b) => b.addEventListener("click", open));
+    dialog.querySelector("[data-search-close]")?.addEventListener("click", () => dialog.close());
+    // Light dismiss for browsers without `closedby`.
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const typing = (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
+      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        open();
+      } else if (e.key === "/" && !typing && !dialog.open) {
+        e.preventDefault();
+        open();
+      }
+    });
+
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+      document.querySelectorAll(".search-trigger kbd").forEach((k) => (k.textContent = "⌘ K"));
+    }
+  }
+</script>
+
+<style>
+  .search-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 8px 0 12px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+    color: var(--fg-muted);
+    font: 0.9rem var(--font-sans);
+    cursor: pointer;
+  }
+
+  .search-trigger:hover {
+    border-color: color-mix(in oklab, var(--fg) 28%, transparent);
+  }
+
+  .search-trigger .label {
+    flex: 1;
+    text-align: left;
+  }
+
+  .search-dialog {
+    width: min(640px, calc(100dvw - 24px));
+    max-height: min(72dvh, 620px);
+    margin: 12dvh auto auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-xl);
+    background: var(--bg-raised);
+    color: var(--fg);
+    box-shadow: var(--shadow-pop);
+    overflow: hidden;
+  }
+
+  .search-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .search-dialog::backdrop {
+    background: var(--bg-overlay);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .search-dialog {
+      transition:
+        opacity var(--dur-fast) var(--ease-out),
+        translate var(--dur-fast) var(--ease-out),
+        display var(--dur-fast),
+        overlay var(--dur-fast);
+      transition-behavior: allow-discrete;
+      opacity: 0;
+      translate: 0 -6px;
+    }
+
+    .search-dialog[open] {
+      opacity: 1;
+      translate: 0 0;
+    }
+
+    @starting-style {
+      .search-dialog[open] {
+        opacity: 0;
+        translate: 0 -6px;
+      }
+    }
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px 0 18px;
+    border-bottom: 1px solid var(--line);
+    color: var(--fg-muted);
+  }
+
+  .search-box input {
+    flex: 1;
+    min-width: 0;
+    height: 56px;
+    border: 0;
+    background: transparent;
+    font: 1.0625rem var(--font-sans);
+    color: var(--fg);
+    outline: none;
+  }
+
+  /* The browser's clear button clashes with the Close button beside it. */
+  .search-box input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .search-box:has(input:focus-visible) {
+    box-shadow: inset 0 -2px 0 var(--fg);
+  }
+
+  .search-close {
+    padding: 6px 10px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-panel);
+    font: 500 0.8125rem var(--font-sans);
+    color: var(--fg-muted);
+    cursor: pointer;
+  }
+
+  .search-status {
+    margin: 0;
+    padding: 10px 18px 0;
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .search-status:empty {
+    display: none;
+  }
+
+  .search-results {
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    overflow-y: auto;
+  }
+
+  .search-results :global(a) {
+    display: grid;
+    gap: 3px;
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    text-decoration: none;
+    color: var(--fg);
+  }
+
+  .search-results :global(a:hover),
+  .search-results :global(a[aria-selected="true"]) {
+    background: var(--bg-hover);
+  }
+
+  .search-results :global(.r-title) {
+    font-weight: 600;
+  }
+
+  .search-results :global(.r-excerpt) {
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+    line-height: 1.5;
+  }
+
+  .search-results :global(mark) {
+    background: var(--mark);
+    color: var(--on-mark);
+    border-radius: 2px;
+    padding: 0 2px;
+  }
+</style>

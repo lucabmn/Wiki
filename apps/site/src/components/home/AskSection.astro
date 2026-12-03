@@ -1,0 +1,447 @@
+---
+/**
+ * The page's one orchestrated moment: a question in Claude, the octavo search tool call, the cited answer,
+ * and the cited passage marked in the wiki page. Plays once when scrolled into view.
+ * Without script or with reduced motion, the final state is shown as-is.
+ */
+import Icon from "../Icon.astro";
+import AppWindow from "../app/AppWindow.astro";
+
+const clients = [
+  { icon: "chat-teardrop-text", name: "Claude" },
+  { icon: "chats", name: "Langdock" },
+  { icon: "plugs-connected", name: "Any MCP client" },
+  { icon: "brackets-curly", name: "REST API" },
+];
+---
+
+<section class="ask surface-dark" id="ask" aria-labelledby="ask-title">
+  <div class="container-page ask-inner">
+    <div class="ask-copy">
+      <h2 id="ask-title" class="section-title">Ask where you already work.</h2>
+      <p class="lede">Your AI searches the wiki, answers, and cites the page. It sees only what you can see, and is told when the wiki has no clear answer.</p>
+    </div>
+
+    <div class="ask-stage" data-ask>
+      <figure class="chat">
+        <figcaption class="chat-head">
+          <span class="chat-name">Claude</span>
+          <span class="chat-conn"><span class="chat-dot" aria-hidden="true"></span>Octavo connected</span>
+        </figcaption>
+
+        <div class="chat-body">
+          <p class="msg msg-user" data-step="1">What do I do when the conveyor API is down?</p>
+
+          <div class="tool" data-step="2">
+            <Icon name="magnifying-glass" size={14} />
+            <span class="tool-name">octavo · search</span>
+            <span class="tool-query">conveyor API down</span>
+            <span class="tool-state">
+              <span class="tool-spinner" aria-hidden="true"></span>
+              <span class="tool-done"><Icon name="check" size={13} weight="bold" />2 pages</span>
+            </span>
+          </div>
+
+          <div class="msg msg-ai" data-step="3">
+            <p>
+              Restart the gateway with <code>fernctl gateway restart</code> for each affected cell. If it is still down
+              after five minutes, page the on-call engineer. This week that is Ines.
+            </p>
+            <p class="cites" data-step="4">
+              <span class="cite"><Icon name="file-text" size={14} />Incident runbook</span>
+              <span class="cite"><Icon name="file-text" size={14} />On-call rota</span>
+            </p>
+          </div>
+        </div>
+        <div class="chat-input" aria-hidden="true">Reply to Claude…</div>
+      </figure>
+
+      <div class="ask-page">
+        <AppWindow
+          sidebar={false}
+          highlight
+          label="The cited page, Incident runbook, with the two sentences Claude used marked in yellow."
+        />
+      </div>
+
+      <button class="replay btn btn-secondary btn-sm" type="button" hidden>
+        <Icon name="arrow-counter-clockwise" size={15} />
+        Replay
+      </button>
+    </div>
+
+    <ul class="clients" aria-label="Connects to">
+      {
+        clients.map((c) => (
+          <li>
+            <Icon name={c.icon} size={18} />
+            {c.name}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  const stage = document.querySelector<HTMLElement>("[data-ask]");
+  const replay = stage?.querySelector<HTMLButtonElement>(".replay");
+  const motionOk = matchMedia("(prefers-reduced-motion: no-preference)").matches;
+
+  if (stage && replay && motionOk && "IntersectionObserver" in window) {
+    const play = () => {
+      stage.classList.remove("is-playing");
+      void stage.offsetWidth; // restart the CSS animations
+      stage.classList.add("is-playing");
+    };
+
+    stage.classList.add("is-armed");
+    replay.hidden = false;
+    replay.addEventListener("click", play);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          play();
+          io.disconnect();
+        }
+      },
+      { threshold: 0.45 },
+    );
+    io.observe(stage);
+  }
+</script>
+
+<style>
+  /* The band continues the hero's nearest ridge, so the hills run straight into the night valley. */
+  .ask {
+    background: var(--ridge-6);
+    padding-block: clamp(72px, 10vw, 136px) clamp(80px, 11vw, 150px);
+  }
+
+  .ask-inner {
+    display: grid;
+    gap: clamp(40px, 5vw, 64px);
+  }
+
+  .ask-copy {
+    display: grid;
+    gap: 16px;
+    max-width: 760px;
+  }
+
+  .ask-copy .lede {
+    margin: 0;
+  }
+
+  .clients {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .clients li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px 7px 12px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-strong);
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+
+  .clients :global(.icon) {
+    color: var(--fg);
+  }
+
+  .ask .lede {
+    color: color-mix(in oklab, var(--fg) 72%, var(--ridge-6));
+  }
+
+  .ask-stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(16px, 2.4vw, 28px);
+    align-items: start;
+  }
+
+  @media (width < 900px) {
+    .ask-stage {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Neutral assistant UI: no third-party artwork, just the name in text. */
+  .chat {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    min-height: 100%;
+    border-radius: var(--r-xl);
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-window);
+    overflow: clip;
+  }
+
+  .chat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.875rem;
+  }
+
+  .chat-name {
+    font-weight: 600;
+  }
+
+  .chat-conn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--fg-muted);
+  }
+
+  .chat-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+  }
+
+  .chat-body {
+    display: grid;
+    gap: 16px;
+    padding: 22px 18px 18px;
+    flex: 1;
+    align-content: start;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .msg {
+    margin: 0;
+  }
+
+  .msg-user {
+    justify-self: end;
+    max-width: 86%;
+    padding: 10px 14px;
+    border-radius: 16px 16px 4px 16px;
+    background: var(--bg-active);
+  }
+
+  .msg-ai p {
+    margin: 0;
+  }
+
+  .msg-ai code {
+    font-size: 0.85em;
+    padding: 1px 5px;
+    border-radius: var(--r-xs);
+    background: var(--bg-active);
+  }
+
+  .tool {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    justify-self: start;
+    padding: 7px 12px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .tool-name {
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  .tool-query {
+    color: var(--fg-subtle);
+  }
+
+  .tool-query::before {
+    content: "“";
+  }
+
+  .tool-query::after {
+    content: "”";
+  }
+
+  .tool-state {
+    display: inline-grid;
+  }
+
+  .tool-state > * {
+    grid-area: 1 / 1;
+  }
+
+  .tool-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--success);
+  }
+
+  .tool-spinner {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 2px solid var(--line-strong);
+    border-top-color: var(--fg-muted);
+    opacity: 0;
+  }
+
+  .cites {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px !important;
+  }
+
+  .cite {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 4px 8px;
+    border-radius: var(--r-sm);
+    background: var(--mark-soft);
+    color: var(--fg);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--mark) 55%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  .cite :global(.icon) {
+    color: var(--mark);
+  }
+
+  .chat-input {
+    margin: 0 14px 14px;
+    padding: 12px 14px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line);
+    color: var(--fg-subtle);
+    font-size: 0.875rem;
+  }
+
+  .ask-page :global(.appwin) {
+    --aw-height: 37em;
+  }
+
+  .ask-page :global(.aw-frame) {
+    container-type: inline-size;
+  }
+
+  .ask-page :global(.appwin.no-side) {
+    --aw-fs: max(10.5px, 2.05cqi);
+  }
+
+  .replay {
+    position: absolute;
+    right: 0;
+    bottom: -60px;
+  }
+
+  /* Armed: hidden start state, only when script has confirmed motion is welcome. */
+  :global(.is-armed) [data-step],
+  :global(.is-armed) .ask-page :global([data-hit]) {
+    opacity: 0;
+  }
+
+  :global(.is-armed) .ask-page :global([data-hit]),
+  :global(.is-armed) .ask-page :global([data-hit] code) {
+    opacity: 1;
+    background-size: 0% 100%;
+    color: inherit;
+  }
+
+  .ask-page :global([data-hit]) {
+    background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 0 / 100% 100%;
+    color: var(--on-mark);
+  }
+
+  :global(.is-armed) .tool-done {
+    opacity: 0;
+  }
+
+  :global(.is-playing) [data-step] {
+    animation: ask-in 360ms var(--ease-out) both;
+  }
+
+  :global(.is-playing) [data-step="1"] { animation-delay: 150ms; }
+  :global(.is-playing) [data-step="2"] { animation-delay: 750ms; }
+  :global(.is-playing) [data-step="3"] { animation-delay: 2300ms; }
+  :global(.is-playing) [data-step="4"] { animation-delay: 2900ms; }
+
+  :global(.is-playing) .tool-spinner {
+    animation:
+      spin 700ms linear 750ms 2,
+      fade-out 1ms linear 2150ms both;
+    opacity: 1;
+  }
+
+  :global(.is-playing) .tool-done {
+    animation: ask-in 240ms var(--ease-out) 2150ms both;
+  }
+
+  /* The marker stroke: the cited lines are highlighted left to right, one after the other. */
+  :global(.is-playing) .ask-page :global([data-hit]) {
+    animation: mark-sweep 520ms var(--ease-in-out) 3300ms both;
+  }
+
+  :global(.is-playing) .ask-page :global(li:last-child [data-hit]) {
+    animation-delay: 3750ms;
+  }
+
+  @keyframes ask-in {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes mark-sweep {
+    from {
+      background-size: 0% 100%;
+      color: inherit;
+    }
+    40% {
+      color: var(--on-mark);
+    }
+    to {
+      background-size: 100% 100%;
+      color: var(--on-mark);
+    }
+  }
+</style>

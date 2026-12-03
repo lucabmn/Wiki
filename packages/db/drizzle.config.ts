@@ -1,16 +1,9 @@
-import dotenv from "dotenv";
 import { defineConfig } from "drizzle-kit";
 
-dotenv.config({
-  path: "../../apps/server/.env",
-});
-
+// Generation only diffs the TypeScript schema against migrations/meta; no database connection is needed.
 export default defineConfig({
-  schema: "./src/schema",
-  out: "./src/migrations",
   dialect: "postgresql",
-  dbCredentials: {
-    url: process.env.DATABASE_URL || "",
-  },
-  schemaFilter: ["public", "auth", "wiki", "admin", "learn"],
+  schema: "./src/schema/index.ts",
+  out: "./migrations",
+  casing: "snake_case",
 });

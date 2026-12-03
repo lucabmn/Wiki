@@ -1,0 +1,141 @@
+---
+import Landscape from "../Landscape.astro";
+import AppWindow from "../app/AppWindow.astro";
+import { links } from "../../config";
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-scene" aria-hidden="true">
+    <div class="layer layer-far"><Landscape part="back" id="hero-back" /></div>
+  </div>
+
+  <div class="hero-copy container-page">
+    <p class="hero-pill">Works with Claude and Langdock</p>
+    <h1 id="hero-title" class="display hero-title">Your company’s memory.</h1>
+    <p class="hero-lede">One wiki for company knowledge and private notes. Your AI searches it and remembers into it.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-ink" href={links.getStarted}>Get started</a>
+      <a class="btn btn-secondary" href="/pricing/">See pricing</a>
+    </div>
+  </div>
+
+  <div class="hero-stage" id="product">
+    <div class="hero-window">
+      <AppWindow />
+    </div>
+    <div class="layer layer-front" aria-hidden="true"><Landscape part="front" id="hero-front" /></div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    background: var(--sky-top);
+    padding-top: calc(var(--header-h) + clamp(48px, 9vh, 104px));
+    overflow: clip;
+  }
+
+  .hero-scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .layer-far {
+    position: absolute;
+    inset: 0;
+  }
+
+  .hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .hero-pill {
+    margin: 0 0 28px;
+    padding: 6px 14px;
+    border-radius: var(--r-pill);
+    background: color-mix(in oklab, var(--bg-raised) 72%, transparent);
+    border: 1px solid var(--line);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--fg);
+  }
+
+  .hero-title {
+    max-width: 13ch;
+    margin: 0;
+    font-size: var(--text-hero);
+    font-weight: 330;
+    letter-spacing: -0.035em;
+    line-height: 1.01;
+  }
+
+  .hero-lede {
+    max-width: 44ch;
+    margin: 26px 0 0;
+    font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+    line-height: 1.55;
+    color: color-mix(in oklab, var(--fg) 78%, var(--sky-top));
+  }
+
+  .hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 34px;
+  }
+
+  .hero-stage {
+    position: relative;
+    margin-top: clamp(56px, 8vh, 88px);
+  }
+
+  .hero-window {
+    position: relative;
+    width: min(1040px, calc(100% - 2 * var(--gutter)));
+    margin-inline: auto;
+  }
+
+  /* On the pale sky the app's dark-surface shadow reads too heavy; a softer, green-tinted one sits in the scene. */
+  .hero-window :global(.appwin) {
+    box-shadow:
+      0 0 0 1px rgb(13 47 43 / 0.35),
+      0 40px 90px -40px rgb(13 47 43 / 0.55);
+  }
+
+  /* Near ridges overlap the bottom of the window: the product rises from behind the hills. */
+  .layer-front {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: clamp(220px, 31vw, 520px);
+    pointer-events: none;
+  }
+
+  .hero-stage {
+    padding-bottom: clamp(24px, 3vw, 48px);
+  }
+
+  /* Gentle parallax: far hills lag behind as the page scrolls. Decorative, so no script fallback. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .layer-far {
+        animation: hero-drift linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 900px;
+      }
+    }
+  }
+
+  @keyframes hero-drift {
+    to {
+      translate: 0 140px;
+    }
+  }
+</style>

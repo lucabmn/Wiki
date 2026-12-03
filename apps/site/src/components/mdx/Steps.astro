@@ -1,0 +1,56 @@
+---
+/** Wrap a Markdown ordered list. Use only for real sequences the reader follows in order. */
+---
+
+<div class="steps"><slot /></div>
+
+<style>
+  .steps {
+    margin: 1.6em 0;
+  }
+
+  .steps > :global(ol) {
+    list-style: none;
+    counter-reset: step;
+    padding: 0;
+    margin: 0;
+  }
+
+  .steps > :global(ol > li) {
+    position: relative;
+    counter-increment: step;
+    padding: 0 0 1.4em 3rem;
+    margin: 0;
+  }
+
+  .steps > :global(ol > li)::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .steps > :global(ol > li:not(:last-child))::after {
+    content: "";
+    position: absolute;
+    left: calc(0.95rem - 0.5px);
+    top: 2.3rem;
+    bottom: 0.4rem;
+    width: 1px;
+    background: var(--line-strong);
+  }
+
+  .steps > :global(ol > li > :first-child) {
+    margin-top: 0.2em;
+  }
+</style>

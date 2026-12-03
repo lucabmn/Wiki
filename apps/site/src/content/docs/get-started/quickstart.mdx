@@ -1,0 +1,95 @@
+---
+title: Quickstart
+description: From a new account to an assistant that cites your first page.
+---
+
+## 1. Get an Octavo
+
+<Tabs>
+<Tab label="Hosted">
+
+Sign up with your name, work email and a password of at least 10 characters. Name the workspace and give it a short name for links and single sign-on. You are its owner.
+
+</Tab>
+<Tab label="Docker on a server">
+
+Needs a Linux server with Docker, Docker Compose 2.24 or newer, and a domain pointing at it.
+
+```bash
+git clone https://github.com/lucabmn/Wiki.git octavo && cd octavo
+cp .env.example .env
+# set DOMAIN, ACME_EMAIL, POSTGRES_PASSWORD and BETTER_AUTH_SECRET in .env
+docker compose -f deploy/docker-compose.yml up -d
+```
+
+Open your domain and sign up. The first account owns the workspace; everyone else needs an invitation. Details: [Self-host with Docker](/docs/self-hosting/docker/).
+
+</Tab>
+<Tab label="Try it locally">
+
+Needs Node 24.11 or newer and pnpm. No Docker, no database server.
+
+```bash
+git clone https://github.com/lucabmn/Wiki.git octavo && cd octavo
+pnpm install
+pnpm db:seed
+pnpm dev
+```
+
+Open `http://localhost:3000` and sign in as `mara@fernhill.example` with `octavo-demo-2026` (demo workspace **Fernhill Robotics**, embedded Postgres under `.data/`). Emails are printed to the terminal. Not for production.
+
+</Tab>
+</Tabs>
+
+<Figure caption="Home after signing in.">
+  <Shot name="02-home" alt="Octavo's Home screen for Mara in the Fernhill Robotics workspace: a greeting, a large search field, a Continue reading list and a Recently updated list. The sidebar shows Search, Home, Favorites, Activity, My notes with AI memory and four notes, and five spaces with coloured icons." />
+</Figure>
+
+## 2. Create a space
+
+1. Choose **+** next to **Spaces** in the sidebar, or **Create space** on the Spaces page.
+2. Pick a name, an icon and a colour.
+3. Under **Who can see it**, choose **Everyone in the workspace** or **Private** (only the people you add, plus owners). You can change it later.
+
+## 3. Write a page
+
+1. In the space, choose **New page**. It opens in edit mode.
+2. Type <Kbd>/</Kbd> for blocks, or paste and drop images.
+3. Choose **Done**. Octavo saves as you type.
+
+[The editor](/docs/writing/editor/) lists every block and shortcut.
+
+## 4. Search for it
+
+Press <Kbd>Ctrl</Kbd> <Kbd>K</Kbd> (<Kbd>⌘</Kbd> <Kbd>K</Kbd> on a Mac) and type words from the page. <Kbd>Enter</Kbd> opens the search page. New pages are indexed within seconds.
+
+## 5. Invite your team
+
+1. Open **Settings › Members** and choose **Invite people**.
+2. Enter an email and a role: admin, editor or viewer (owners can also invite owners). The invitation is emailed, or copy its link. It is valid for seven days.
+
+Or set up single sign-on: [Microsoft Entra ID](/docs/security/sso-entra/), [OIDC and SAML](/docs/security/sso-oidc-saml/).
+
+## 6. Connect an assistant
+
+Your MCP address is your Octavo address plus `/mcp`. **Settings › Integrations** shows it with steps for each client.
+
+<CodeTabs labels={["Claude Code with OAuth", "Claude Code with an API key"]}>
+
+```bash
+claude mcp add --transport http octavo https://wiki.example.com/mcp
+# then run /mcp inside Claude Code and sign in to Octavo in the browser
+```
+
+```bash
+claude mcp add --transport http octavo https://wiki.example.com/mcp \
+  --header "Authorization: Bearer oct_your_key"
+```
+
+</CodeTabs>
+
+For Claude on the web and desktop, see [Connect Claude](/docs/connect-ai/claude/); for Langdock, [Connect Langdock](/docs/connect-ai/langdock/). Then ask: *"Search the wiki for how we handle on-call handovers and cite the page."*
+
+<Callout kind="info">
+Assistants can read by default. Writing stays off until an admin turns on **Allow AI to write** under **Settings › Integrations**.
+</Callout>

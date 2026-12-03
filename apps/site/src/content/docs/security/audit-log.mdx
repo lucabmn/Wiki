@@ -1,0 +1,74 @@
+---
+title: Audit log
+description: Who did what in the workspace, including every tool call an AI assistant made.
+---
+
+Owners and admins open it under **Settings › Audit log**, newest first; **Load more** fetches older entries. Nobody else can read it, and it is not available to assistants or API keys.
+
+<Figure caption="Search, filter by who and what, pick dates, export CSV.">
+  <Shot name="16-settings-audit-log" alt="Octavo's Audit log settings page with an Export CSV button, a search field, filters for Anyone, All events and two dates, and a table of events. Rows by Claude for Mara Lindqvist, marked AI client, show Remember with no target, and AI edited a page and AI read a page with the target On-call rotation. Other rows show sign-ins and changed workspace settings." />
+</Figure>
+
+| Control | Does |
+| --- | --- |
+| Search | Matches people, targets, actions and IP addresses |
+| Who | Person, API key, AI client or System |
+| Kind of event | Sign-ins, Account security, Members, Single sign-on, Pages and spaces, AI access, API keys and integrations, Workspace |
+| From, To | Date range |
+| Export CSV | Entries matching the filters, up to 50,000 rows per file |
+
+Select an entry for all its fields.
+
+## What is recorded
+
+| Area | Events |
+| --- | --- |
+| AI access | Every MCP tool call, successful or refused, with its outcome: searches, page reads, lists, recent changes, creates, updates, and `recall`, `remember`, `forget`. The search query is kept only for searches limited to the shared wiki. REST searches with a key. |
+| Changes by software | Pages created, edited, moved, published or trashed by an assistant or key, naming the client or key and the person |
+| Content | Pages created, published, moved, trashed, restored, deleted; versions restored; spaces created, changed, archived, visibility changed; space members; comments; uploads |
+| Sign-in and account | Sign-ins and sign-ups, bursts of failed sign-ins, password changes and resets, two-step verification on or off, new backup codes, passkeys, sessions signed out |
+| Administration | Members invited, joined, removed, role changed; SSO providers and domains; API keys created or revoked; AI clients disconnected; workspace settings such as **AI access** and **AI memory**; a person turning their own AI memory on or off; search index rebuilt; log exported |
+
+People's own edits in the app are not logged one by one; see the [version history](/docs/writing/version-history/) and **Activity**.
+
+## Private notes
+
+Changes in a person's [private notes](/docs/writing/private-notes/) are their own business, so the log leaves them out:
+
+- Changes to private notes are not recorded, whether made in the browser or with a key over the REST API: no creates, edits, comments, uploads or deletions.
+- An MCP tool call that read or wrote private notes is recorded with client, person, action, outcome and counts, but without page id, title or search words. Its details carry `"private": true`. REST searches that reach private notes also leave their words out.
+- Whether a person turned their AI memory off is recorded, as a setting, not content.
+
+Admins therefore see that Claude saved a memory for someone and when, never what it says.
+
+## An entry
+
+| Field | Example |
+| --- | --- |
+| When | `Dec 2, 2026, 10:14:07` |
+| Actor type | AI client (an assistant through OAuth) |
+| Actor | `Claude for Ines Duarte` |
+| What | AI searched the wiki (`ai.search`) |
+| Target | Page *VPN setup* |
+| Details | `{"query": "vpn certificate expired", "resultCount": 4, "outcome": "ok"}` |
+| IP address | `203.0.113.24` |
+| Device | `Claude-User`, as the client identified itself |
+
+Names are stored as they were at the time, so old entries stay readable after renames.
+
+<Callout kind="info" title="Behind a reverse proxy">
+Set `TRUST_PROXY=true`, or every entry shows the proxy's address. The bundled Docker Compose stack sets it.
+</Callout>
+
+## Append-only, kept forever
+
+The application never edits or deletes entries; there is no button or API for it. Entries are kept as long as the workspace exists. Whoever can access the database directly can change any table: protect it and include it in [backups](/docs/self-hosting/backups/).
+
+For a copy elsewhere, export CSV regularly, page through `GET /api/v1/audit-log` from an owner or admin browser session (`items` and `nextCursor`), or read the `audit_log` table when self-hosted.
+
+## Common questions
+
+- **What did an assistant read for someone?** Filter by **AI client** or **API key**, search the person's name.
+- **Who turned on AI writing?** Look for *Changed workspace settings*.
+- **When did someone join a private space?** *Changed space access* on that space.
+- **Is an old API key still used?** Search its name; **Settings › API keys** shows last use.

@@ -9,1032 +9,925 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AuthRouteRouteImport } from './routes/_auth/route'
-import { Route as AuthIndexRouteImport } from './routes/_auth/index'
-import { Route as CertificatesSerialRouteImport } from './routes/certificates/$serial'
-import { Route as AuthTwoFactorRouteImport } from './routes/auth/two-factor'
-import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password'
-import { Route as AuthRegisterRouteImport } from './routes/auth/register'
-import { Route as AuthOnboardingRouteImport } from './routes/auth/onboarding'
-import { Route as AuthLoginRouteImport } from './routes/auth/login'
-import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
-import { Route as AcceptInvitationIdRouteImport } from './routes/accept-invitation.$id'
-import { Route as AuthTagsRouteImport } from './routes/_auth/tags'
-import { Route as AuthSearchRouteImport } from './routes/_auth/search'
-import { Route as AuthInboxRouteImport } from './routes/_auth/inbox'
-import { Route as AuthSettingsRouteRouteImport } from './routes/_auth/settings/route'
-import { Route as AuthAdminRouteRouteImport } from './routes/_auth/admin/route'
-import { Route as AuthUsersIndexRouteImport } from './routes/_auth/users/index'
-import { Route as AuthSpacesIndexRouteImport } from './routes/_auth/spaces/index'
-import { Route as AuthSettingsIndexRouteImport } from './routes/_auth/settings/index'
-import { Route as AuthLearnIndexRouteImport } from './routes/_auth/learn/index'
-import { Route as AuthAdminIndexRouteImport } from './routes/_auth/admin/index'
-import { Route as AuthUsersIdRouteImport } from './routes/_auth/users/$id'
-import { Route as AuthSpacesSlugRouteImport } from './routes/_auth/spaces/$slug'
-import { Route as AuthSettingsWebhooksRouteImport } from './routes/_auth/settings/webhooks'
-import { Route as AuthSettingsTeamsRouteImport } from './routes/_auth/settings/teams'
-import { Route as AuthSettingsSsoRouteImport } from './routes/_auth/settings/sso'
-import { Route as AuthSettingsSecurityPolicyRouteImport } from './routes/_auth/settings/security-policy'
-import { Route as AuthSettingsSecurityRouteImport } from './routes/_auth/settings/security'
-import { Route as AuthSettingsProfileRouteImport } from './routes/_auth/settings/profile'
-import { Route as AuthSettingsOrganizationRouteImport } from './routes/_auth/settings/organization'
-import { Route as AuthSettingsNotificationsRouteImport } from './routes/_auth/settings/notifications'
-import { Route as AuthSettingsNotificationDefaultsRouteImport } from './routes/_auth/settings/notification-defaults'
-import { Route as AuthSettingsMembersRouteImport } from './routes/_auth/settings/members'
-import { Route as AuthSettingsGroupsRouteImport } from './routes/_auth/settings/groups'
-import { Route as AuthSettingsDataLifecycleRouteImport } from './routes/_auth/settings/data-lifecycle'
-import { Route as AuthSettingsAppearanceRouteImport } from './routes/_auth/settings/appearance'
-import { Route as AuthPagesIdRouteImport } from './routes/_auth/pages/$id'
-import { Route as AuthLearnCertificatesRouteImport } from './routes/_auth/learn/certificates'
-import { Route as AuthAdminAuditRouteImport } from './routes/_auth/admin/audit'
-import { Route as AuthAdminUsersIndexRouteImport } from './routes/_auth/admin/users/index'
-import { Route as AuthAdminOrganizationsIndexRouteImport } from './routes/_auth/admin/organizations/index'
-import { Route as AuthAdminUsersUserIdRouteImport } from './routes/_auth/admin/users/$userId'
-import { Route as AuthAdminOrganizationsOrganizationIdRouteImport } from './routes/_auth/admin/organizations/$organizationId'
-import { Route as AuthLearnCoursesSlugIndexRouteImport } from './routes/_auth/learn/courses/$slug/index'
-import { Route as AuthLearnCoursesSlugManageRouteImport } from './routes/_auth/learn/courses/$slug/manage'
-import { Route as AuthLearnCoursesSlugEditRouteImport } from './routes/_auth/learn/courses/$slug/edit'
-import { Route as AuthLearnCoursesSlugLessonsLessonIdRouteImport } from './routes/_auth/learn/courses/$slug/lessons/$lessonId'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as McpRouteImport } from './routes/mcp'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as TwoFactorRouteImport } from './routes/two-factor'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known/$'
+import { Route as AppActivityRouteImport } from './routes/_app/activity'
+import { Route as AppFavoritesRouteImport } from './routes/_app/favorites'
+import { Route as AppHomeRouteImport } from './routes/_app/home'
+import { Route as AppMemoryRouteImport } from './routes/_app/memory'
+import { Route as AppNotesRouteImport } from './routes/_app/notes'
+import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
+import { Route as AppSearchRouteImport } from './routes/_app/search'
+import { Route as AppSettingsRouteRouteImport } from './routes/_app/settings/route'
+import { Route as AppTrashRouteImport } from './routes/_app/trash'
+import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as InviteInvitationIdRouteImport } from './routes/invite/$invitationId'
+import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
+import { Route as AppPagesPageIdRouteImport } from './routes/_app/pages/$pageId'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
+import { Route as AppSettingsApiKeysRouteImport } from './routes/_app/settings/api-keys'
+import { Route as AppSettingsAppearanceRouteImport } from './routes/_app/settings/appearance'
+import { Route as AppSettingsAuditLogRouteImport } from './routes/_app/settings/audit-log'
+import { Route as AppSettingsIntegrationsRouteImport } from './routes/_app/settings/integrations'
+import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings/members'
+import { Route as AppSettingsProfileRouteImport } from './routes/_app/settings/profile'
+import { Route as AppSettingsSearchRouteImport } from './routes/_app/settings/search'
+import { Route as AppSettingsSecurityRouteImport } from './routes/_app/settings/security'
+import { Route as AppSettingsSsoRouteImport } from './routes/_app/settings/sso'
+import { Route as AppSettingsWorkspaceRouteImport } from './routes/_app/settings/workspace'
+import { Route as AppSpacesIndexRouteImport } from './routes/_app/spaces/index'
+import { Route as AppSpacesSpaceSlugRouteImport } from './routes/_app/spaces/$spaceSlug'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiFilesIndexRouteImport } from './routes/api/files/index'
+import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
+import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc/$'
+import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
+import { Route as ApiV1OpenapiDotjsonRouteImport } from './routes/api/v1/openapi[.]json'
 
-const AuthRouteRoute = AuthRouteRouteImport.update({
-  id: '/_auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthIndexRoute = AuthIndexRouteImport.update({
+const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const CertificatesSerialRoute = CertificatesSerialRouteImport.update({
-  id: '/certificates/$serial',
-  path: '/certificates/$serial',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthTwoFactorRoute = AuthTwoFactorRouteImport.update({
-  id: '/auth/two-factor',
-  path: '/auth/two-factor',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
-  id: '/auth/reset-password',
-  path: '/auth/reset-password',
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthRegisterRoute = AuthRegisterRouteImport.update({
-  id: '/auth/register',
-  path: '/auth/register',
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthOnboardingRoute = AuthOnboardingRouteImport.update({
-  id: '/auth/onboarding',
-  path: '/auth/onboarding',
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthLoginRoute = AuthLoginRouteImport.update({
-  id: '/auth/login',
-  path: '/auth/login',
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
-  id: '/auth/forgot-password',
-  path: '/auth/forgot-password',
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AcceptInvitationIdRoute = AcceptInvitationIdRouteImport.update({
-  id: '/accept-invitation/$id',
-  path: '/accept-invitation/$id',
+const TwoFactorRoute = TwoFactorRouteImport.update({
+  id: '/two-factor',
+  path: '/two-factor',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthTagsRoute = AuthTagsRouteImport.update({
-  id: '/tags',
-  path: '/tags',
-  getParentRoute: () => AuthRouteRoute,
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthSearchRoute = AuthSearchRouteImport.update({
+const DotwellKnownSplatRoute = DotwellKnownSplatRouteImport.update({
+  id: '/.well-known/$',
+  path: '/.well-known/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppActivityRoute = AppActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFavoritesRoute = AppFavoritesRouteImport.update({
+  id: '/favorites',
+  path: '/favorites',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHomeRoute = AppHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMemoryRoute = AppMemoryRouteImport.update({
+  id: '/memory',
+  path: '/memory',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotesRoute = AppNotesRouteImport.update({
+  id: '/notes',
+  path: '/notes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOnboardingRoute = AppOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSearchRoute = AppSearchRouteImport.update({
   id: '/search',
   path: '/search',
-  getParentRoute: () => AuthRouteRoute,
+  getParentRoute: () => AppRoute,
 } as any)
-const AuthInboxRoute = AuthInboxRouteImport.update({
-  id: '/inbox',
-  path: '/inbox',
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const AuthSettingsRouteRoute = AuthSettingsRouteRouteImport.update({
+const AppSettingsRouteRoute = AppSettingsRouteRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => AuthRouteRoute,
+  getParentRoute: () => AppRoute,
 } as any)
-const AuthAdminRouteRoute = AuthAdminRouteRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => AuthRouteRoute,
+const AppTrashRoute = AppTrashRouteImport.update({
+  id: '/trash',
+  path: '/trash',
+  getParentRoute: () => AppRoute,
 } as any)
-const AuthUsersIndexRoute = AuthUsersIndexRouteImport.update({
-  id: '/users/',
-  path: '/users/',
-  getParentRoute: () => AuthRouteRoute,
+const ApiHealthRoute = ApiHealthRouteImport.update({
+  id: '/api/health',
+  path: '/api/health',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthSpacesIndexRoute = AuthSpacesIndexRouteImport.update({
-  id: '/spaces/',
-  path: '/spaces/',
-  getParentRoute: () => AuthRouteRoute,
+const InviteInvitationIdRoute = InviteInvitationIdRouteImport.update({
+  id: '/invite/$invitationId',
+  path: '/invite/$invitationId',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthSettingsIndexRoute = AuthSettingsIndexRouteImport.update({
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppPagesPageIdRoute = AppPagesPageIdRouteImport.update({
+  id: '/pages/$pageId',
+  path: '/pages/$pageId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AuthSettingsRouteRoute,
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any)
-const AuthLearnIndexRoute = AuthLearnIndexRouteImport.update({
-  id: '/learn/',
-  path: '/learn/',
-  getParentRoute: () => AuthRouteRoute,
+const AppSettingsApiKeysRoute = AppSettingsApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any)
-const AuthAdminIndexRoute = AuthAdminIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthAdminRouteRoute,
-} as any)
-const AuthUsersIdRoute = AuthUsersIdRouteImport.update({
-  id: '/users/$id',
-  path: '/users/$id',
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const AuthSpacesSlugRoute = AuthSpacesSlugRouteImport.update({
-  id: '/spaces/$slug',
-  path: '/spaces/$slug',
-  getParentRoute: () => AuthRouteRoute,
-} as any)
-const AuthSettingsWebhooksRoute = AuthSettingsWebhooksRouteImport.update({
-  id: '/webhooks',
-  path: '/webhooks',
-  getParentRoute: () => AuthSettingsRouteRoute,
-} as any)
-const AuthSettingsTeamsRoute = AuthSettingsTeamsRouteImport.update({
-  id: '/teams',
-  path: '/teams',
-  getParentRoute: () => AuthSettingsRouteRoute,
-} as any)
-const AuthSettingsSsoRoute = AuthSettingsSsoRouteImport.update({
-  id: '/sso',
-  path: '/sso',
-  getParentRoute: () => AuthSettingsRouteRoute,
-} as any)
-const AuthSettingsSecurityPolicyRoute =
-  AuthSettingsSecurityPolicyRouteImport.update({
-    id: '/security-policy',
-    path: '/security-policy',
-    getParentRoute: () => AuthSettingsRouteRoute,
-  } as any)
-const AuthSettingsSecurityRoute = AuthSettingsSecurityRouteImport.update({
-  id: '/security',
-  path: '/security',
-  getParentRoute: () => AuthSettingsRouteRoute,
-} as any)
-const AuthSettingsProfileRoute = AuthSettingsProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AuthSettingsRouteRoute,
-} as any)
-const AuthSettingsOrganizationRoute =
-  AuthSettingsOrganizationRouteImport.update({
-    id: '/organization',
-    path: '/organization',
-    getParentRoute: () => AuthSettingsRouteRoute,
-  } as any)
-const AuthSettingsNotificationsRoute =
-  AuthSettingsNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => AuthSettingsRouteRoute,
-  } as any)
-const AuthSettingsNotificationDefaultsRoute =
-  AuthSettingsNotificationDefaultsRouteImport.update({
-    id: '/notification-defaults',
-    path: '/notification-defaults',
-    getParentRoute: () => AuthSettingsRouteRoute,
-  } as any)
-const AuthSettingsMembersRoute = AuthSettingsMembersRouteImport.update({
-  id: '/members',
-  path: '/members',
-  getParentRoute: () => AuthSettingsRouteRoute,
-} as any)
-const AuthSettingsGroupsRoute = AuthSettingsGroupsRouteImport.update({
-  id: '/groups',
-  path: '/groups',
-  getParentRoute: () => AuthSettingsRouteRoute,
-} as any)
-const AuthSettingsDataLifecycleRoute =
-  AuthSettingsDataLifecycleRouteImport.update({
-    id: '/data-lifecycle',
-    path: '/data-lifecycle',
-    getParentRoute: () => AuthSettingsRouteRoute,
-  } as any)
-const AuthSettingsAppearanceRoute = AuthSettingsAppearanceRouteImport.update({
+const AppSettingsAppearanceRoute = AppSettingsAppearanceRouteImport.update({
   id: '/appearance',
   path: '/appearance',
-  getParentRoute: () => AuthSettingsRouteRoute,
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any)
-const AuthPagesIdRoute = AuthPagesIdRouteImport.update({
-  id: '/pages/$id',
-  path: '/pages/$id',
-  getParentRoute: () => AuthRouteRoute,
+const AppSettingsAuditLogRoute = AppSettingsAuditLogRouteImport.update({
+  id: '/audit-log',
+  path: '/audit-log',
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any)
-const AuthLearnCertificatesRoute = AuthLearnCertificatesRouteImport.update({
-  id: '/learn/certificates',
-  path: '/learn/certificates',
-  getParentRoute: () => AuthRouteRoute,
+const AppSettingsIntegrationsRoute = AppSettingsIntegrationsRouteImport.update({
+  id: '/integrations',
+  path: '/integrations',
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any)
-const AuthAdminAuditRoute = AuthAdminAuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
-  getParentRoute: () => AuthAdminRouteRoute,
+const AppSettingsMembersRoute = AppSettingsMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any)
-const AuthAdminUsersIndexRoute = AuthAdminUsersIndexRouteImport.update({
-  id: '/users/',
-  path: '/users/',
-  getParentRoute: () => AuthAdminRouteRoute,
+const AppSettingsProfileRoute = AppSettingsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any)
-const AuthAdminOrganizationsIndexRoute =
-  AuthAdminOrganizationsIndexRouteImport.update({
-    id: '/organizations/',
-    path: '/organizations/',
-    getParentRoute: () => AuthAdminRouteRoute,
-  } as any)
-const AuthAdminUsersUserIdRoute = AuthAdminUsersUserIdRouteImport.update({
-  id: '/users/$userId',
-  path: '/users/$userId',
-  getParentRoute: () => AuthAdminRouteRoute,
+const AppSettingsSearchRoute = AppSettingsSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any)
-const AuthAdminOrganizationsOrganizationIdRoute =
-  AuthAdminOrganizationsOrganizationIdRouteImport.update({
-    id: '/organizations/$organizationId',
-    path: '/organizations/$organizationId',
-    getParentRoute: () => AuthAdminRouteRoute,
-  } as any)
-const AuthLearnCoursesSlugIndexRoute =
-  AuthLearnCoursesSlugIndexRouteImport.update({
-    id: '/learn/courses/$slug/',
-    path: '/learn/courses/$slug/',
-    getParentRoute: () => AuthRouteRoute,
-  } as any)
-const AuthLearnCoursesSlugManageRoute =
-  AuthLearnCoursesSlugManageRouteImport.update({
-    id: '/learn/courses/$slug/manage',
-    path: '/learn/courses/$slug/manage',
-    getParentRoute: () => AuthRouteRoute,
-  } as any)
-const AuthLearnCoursesSlugEditRoute =
-  AuthLearnCoursesSlugEditRouteImport.update({
-    id: '/learn/courses/$slug/edit',
-    path: '/learn/courses/$slug/edit',
-    getParentRoute: () => AuthRouteRoute,
-  } as any)
-const AuthLearnCoursesSlugLessonsLessonIdRoute =
-  AuthLearnCoursesSlugLessonsLessonIdRouteImport.update({
-    id: '/learn/courses/$slug/lessons/$lessonId',
-    path: '/learn/courses/$slug/lessons/$lessonId',
-    getParentRoute: () => AuthRouteRoute,
-  } as any)
+const AppSettingsSecurityRoute = AppSettingsSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsSsoRoute = AppSettingsSsoRouteImport.update({
+  id: '/sso',
+  path: '/sso',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsWorkspaceRoute = AppSettingsWorkspaceRouteImport.update({
+  id: '/workspace',
+  path: '/workspace',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSpacesIndexRoute = AppSpacesIndexRouteImport.update({
+  id: '/spaces/',
+  path: '/spaces/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSpacesSpaceSlugRoute = AppSpacesSpaceSlugRouteImport.update({
+  id: '/spaces/$spaceSlug',
+  path: '/spaces/$spaceSlug',
+  getParentRoute: () => AppRoute,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesIndexRoute = ApiFilesIndexRouteImport.update({
+  id: '/api/files/',
+  path: '/api/files/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesIdRoute = ApiFilesIdRouteImport.update({
+  id: '/api/files/$id',
+  path: '/api/files/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRpcSplatRoute = ApiRpcSplatRouteImport.update({
+  id: '/api/rpc/$',
+  path: '/api/rpc/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1SplatRoute = ApiV1SplatRouteImport.update({
+  id: '/api/v1/$',
+  path: '/api/v1/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1OpenapiDotjsonRoute = ApiV1OpenapiDotjsonRouteImport.update({
+  id: '/api/v1/openapi.json',
+  path: '/api/v1/openapi.json',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AuthIndexRoute
-  '/admin': typeof AuthAdminRouteRouteWithChildren
-  '/settings': typeof AuthSettingsRouteRouteWithChildren
-  '/inbox': typeof AuthInboxRoute
-  '/search': typeof AuthSearchRoute
-  '/tags': typeof AuthTagsRoute
-  '/accept-invitation/$id': typeof AcceptInvitationIdRoute
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute
-  '/auth/login': typeof AuthLoginRoute
-  '/auth/onboarding': typeof AuthOnboardingRoute
-  '/auth/register': typeof AuthRegisterRoute
-  '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/auth/two-factor': typeof AuthTwoFactorRoute
-  '/certificates/$serial': typeof CertificatesSerialRoute
-  '/admin/audit': typeof AuthAdminAuditRoute
-  '/learn/certificates': typeof AuthLearnCertificatesRoute
-  '/pages/$id': typeof AuthPagesIdRoute
-  '/settings/appearance': typeof AuthSettingsAppearanceRoute
-  '/settings/data-lifecycle': typeof AuthSettingsDataLifecycleRoute
-  '/settings/groups': typeof AuthSettingsGroupsRoute
-  '/settings/members': typeof AuthSettingsMembersRoute
-  '/settings/notification-defaults': typeof AuthSettingsNotificationDefaultsRoute
-  '/settings/notifications': typeof AuthSettingsNotificationsRoute
-  '/settings/organization': typeof AuthSettingsOrganizationRoute
-  '/settings/profile': typeof AuthSettingsProfileRoute
-  '/settings/security': typeof AuthSettingsSecurityRoute
-  '/settings/security-policy': typeof AuthSettingsSecurityPolicyRoute
-  '/settings/sso': typeof AuthSettingsSsoRoute
-  '/settings/teams': typeof AuthSettingsTeamsRoute
-  '/settings/webhooks': typeof AuthSettingsWebhooksRoute
-  '/spaces/$slug': typeof AuthSpacesSlugRoute
-  '/users/$id': typeof AuthUsersIdRoute
-  '/admin/': typeof AuthAdminIndexRoute
-  '/learn/': typeof AuthLearnIndexRoute
-  '/settings/': typeof AuthSettingsIndexRoute
-  '/spaces/': typeof AuthSpacesIndexRoute
-  '/users/': typeof AuthUsersIndexRoute
-  '/admin/organizations/$organizationId': typeof AuthAdminOrganizationsOrganizationIdRoute
-  '/admin/users/$userId': typeof AuthAdminUsersUserIdRoute
-  '/admin/organizations/': typeof AuthAdminOrganizationsIndexRoute
-  '/admin/users/': typeof AuthAdminUsersIndexRoute
-  '/learn/courses/$slug/edit': typeof AuthLearnCoursesSlugEditRoute
-  '/learn/courses/$slug/manage': typeof AuthLearnCoursesSlugManageRoute
-  '/learn/courses/$slug/': typeof AuthLearnCoursesSlugIndexRoute
-  '/learn/courses/$slug/lessons/$lessonId': typeof AuthLearnCoursesSlugLessonsLessonIdRoute
+  '/': typeof IndexRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/two-factor': typeof TwoFactorRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/settings': typeof AppSettingsRouteRouteWithChildren
+  '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/activity': typeof AppActivityRoute
+  '/favorites': typeof AppFavoritesRoute
+  '/home': typeof AppHomeRoute
+  '/memory': typeof AppMemoryRoute
+  '/notes': typeof AppNotesRoute
+  '/onboarding': typeof AppOnboardingRoute
+  '/search': typeof AppSearchRoute
+  '/trash': typeof AppTrashRoute
+  '/api/health': typeof ApiHealthRoute
+  '/invite/$invitationId': typeof InviteInvitationIdRoute
+  '/oauth/consent': typeof OauthConsentRoute
+  '/pages/$pageId': typeof AppPagesPageIdRoute
+  '/settings/api-keys': typeof AppSettingsApiKeysRoute
+  '/settings/appearance': typeof AppSettingsAppearanceRoute
+  '/settings/audit-log': typeof AppSettingsAuditLogRoute
+  '/settings/integrations': typeof AppSettingsIntegrationsRoute
+  '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/profile': typeof AppSettingsProfileRoute
+  '/settings/search': typeof AppSettingsSearchRoute
+  '/settings/security': typeof AppSettingsSecurityRoute
+  '/settings/sso': typeof AppSettingsSsoRoute
+  '/settings/workspace': typeof AppSettingsWorkspaceRoute
+  '/spaces/$spaceSlug': typeof AppSpacesSpaceSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$id': typeof ApiFilesIdRoute
+  '/api/rpc/$': typeof ApiRpcSplatRoute
+  '/api/v1/$': typeof ApiV1SplatRoute
+  '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/settings/': typeof AppSettingsIndexRoute
+  '/spaces/': typeof AppSpacesIndexRoute
+  '/api/files/': typeof ApiFilesIndexRoute
 }
 export interface FileRoutesByTo {
-  '/inbox': typeof AuthInboxRoute
-  '/search': typeof AuthSearchRoute
-  '/tags': typeof AuthTagsRoute
-  '/accept-invitation/$id': typeof AcceptInvitationIdRoute
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute
-  '/auth/login': typeof AuthLoginRoute
-  '/auth/onboarding': typeof AuthOnboardingRoute
-  '/auth/register': typeof AuthRegisterRoute
-  '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/auth/two-factor': typeof AuthTwoFactorRoute
-  '/certificates/$serial': typeof CertificatesSerialRoute
-  '/': typeof AuthIndexRoute
-  '/admin/audit': typeof AuthAdminAuditRoute
-  '/learn/certificates': typeof AuthLearnCertificatesRoute
-  '/pages/$id': typeof AuthPagesIdRoute
-  '/settings/appearance': typeof AuthSettingsAppearanceRoute
-  '/settings/data-lifecycle': typeof AuthSettingsDataLifecycleRoute
-  '/settings/groups': typeof AuthSettingsGroupsRoute
-  '/settings/members': typeof AuthSettingsMembersRoute
-  '/settings/notification-defaults': typeof AuthSettingsNotificationDefaultsRoute
-  '/settings/notifications': typeof AuthSettingsNotificationsRoute
-  '/settings/organization': typeof AuthSettingsOrganizationRoute
-  '/settings/profile': typeof AuthSettingsProfileRoute
-  '/settings/security': typeof AuthSettingsSecurityRoute
-  '/settings/security-policy': typeof AuthSettingsSecurityPolicyRoute
-  '/settings/sso': typeof AuthSettingsSsoRoute
-  '/settings/teams': typeof AuthSettingsTeamsRoute
-  '/settings/webhooks': typeof AuthSettingsWebhooksRoute
-  '/spaces/$slug': typeof AuthSpacesSlugRoute
-  '/users/$id': typeof AuthUsersIdRoute
-  '/admin': typeof AuthAdminIndexRoute
-  '/learn': typeof AuthLearnIndexRoute
-  '/settings': typeof AuthSettingsIndexRoute
-  '/spaces': typeof AuthSpacesIndexRoute
-  '/users': typeof AuthUsersIndexRoute
-  '/admin/organizations/$organizationId': typeof AuthAdminOrganizationsOrganizationIdRoute
-  '/admin/users/$userId': typeof AuthAdminUsersUserIdRoute
-  '/admin/organizations': typeof AuthAdminOrganizationsIndexRoute
-  '/admin/users': typeof AuthAdminUsersIndexRoute
-  '/learn/courses/$slug/edit': typeof AuthLearnCoursesSlugEditRoute
-  '/learn/courses/$slug/manage': typeof AuthLearnCoursesSlugManageRoute
-  '/learn/courses/$slug': typeof AuthLearnCoursesSlugIndexRoute
-  '/learn/courses/$slug/lessons/$lessonId': typeof AuthLearnCoursesSlugLessonsLessonIdRoute
+  '/': typeof IndexRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/two-factor': typeof TwoFactorRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/activity': typeof AppActivityRoute
+  '/favorites': typeof AppFavoritesRoute
+  '/home': typeof AppHomeRoute
+  '/memory': typeof AppMemoryRoute
+  '/notes': typeof AppNotesRoute
+  '/onboarding': typeof AppOnboardingRoute
+  '/search': typeof AppSearchRoute
+  '/trash': typeof AppTrashRoute
+  '/api/health': typeof ApiHealthRoute
+  '/invite/$invitationId': typeof InviteInvitationIdRoute
+  '/oauth/consent': typeof OauthConsentRoute
+  '/pages/$pageId': typeof AppPagesPageIdRoute
+  '/settings/api-keys': typeof AppSettingsApiKeysRoute
+  '/settings/appearance': typeof AppSettingsAppearanceRoute
+  '/settings/audit-log': typeof AppSettingsAuditLogRoute
+  '/settings/integrations': typeof AppSettingsIntegrationsRoute
+  '/settings/members': typeof AppSettingsMembersRoute
+  '/settings/profile': typeof AppSettingsProfileRoute
+  '/settings/search': typeof AppSettingsSearchRoute
+  '/settings/security': typeof AppSettingsSecurityRoute
+  '/settings/sso': typeof AppSettingsSsoRoute
+  '/settings/workspace': typeof AppSettingsWorkspaceRoute
+  '/spaces/$spaceSlug': typeof AppSpacesSpaceSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$id': typeof ApiFilesIdRoute
+  '/api/rpc/$': typeof ApiRpcSplatRoute
+  '/api/v1/$': typeof ApiV1SplatRoute
+  '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/settings': typeof AppSettingsIndexRoute
+  '/spaces': typeof AppSpacesIndexRoute
+  '/api/files': typeof ApiFilesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_auth': typeof AuthRouteRouteWithChildren
-  '/_auth/admin': typeof AuthAdminRouteRouteWithChildren
-  '/_auth/settings': typeof AuthSettingsRouteRouteWithChildren
-  '/_auth/inbox': typeof AuthInboxRoute
-  '/_auth/search': typeof AuthSearchRoute
-  '/_auth/tags': typeof AuthTagsRoute
-  '/accept-invitation/$id': typeof AcceptInvitationIdRoute
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute
-  '/auth/login': typeof AuthLoginRoute
-  '/auth/onboarding': typeof AuthOnboardingRoute
-  '/auth/register': typeof AuthRegisterRoute
-  '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/auth/two-factor': typeof AuthTwoFactorRoute
-  '/certificates/$serial': typeof CertificatesSerialRoute
-  '/_auth/': typeof AuthIndexRoute
-  '/_auth/admin/audit': typeof AuthAdminAuditRoute
-  '/_auth/learn/certificates': typeof AuthLearnCertificatesRoute
-  '/_auth/pages/$id': typeof AuthPagesIdRoute
-  '/_auth/settings/appearance': typeof AuthSettingsAppearanceRoute
-  '/_auth/settings/data-lifecycle': typeof AuthSettingsDataLifecycleRoute
-  '/_auth/settings/groups': typeof AuthSettingsGroupsRoute
-  '/_auth/settings/members': typeof AuthSettingsMembersRoute
-  '/_auth/settings/notification-defaults': typeof AuthSettingsNotificationDefaultsRoute
-  '/_auth/settings/notifications': typeof AuthSettingsNotificationsRoute
-  '/_auth/settings/organization': typeof AuthSettingsOrganizationRoute
-  '/_auth/settings/profile': typeof AuthSettingsProfileRoute
-  '/_auth/settings/security': typeof AuthSettingsSecurityRoute
-  '/_auth/settings/security-policy': typeof AuthSettingsSecurityPolicyRoute
-  '/_auth/settings/sso': typeof AuthSettingsSsoRoute
-  '/_auth/settings/teams': typeof AuthSettingsTeamsRoute
-  '/_auth/settings/webhooks': typeof AuthSettingsWebhooksRoute
-  '/_auth/spaces/$slug': typeof AuthSpacesSlugRoute
-  '/_auth/users/$id': typeof AuthUsersIdRoute
-  '/_auth/admin/': typeof AuthAdminIndexRoute
-  '/_auth/learn/': typeof AuthLearnIndexRoute
-  '/_auth/settings/': typeof AuthSettingsIndexRoute
-  '/_auth/spaces/': typeof AuthSpacesIndexRoute
-  '/_auth/users/': typeof AuthUsersIndexRoute
-  '/_auth/admin/organizations/$organizationId': typeof AuthAdminOrganizationsOrganizationIdRoute
-  '/_auth/admin/users/$userId': typeof AuthAdminUsersUserIdRoute
-  '/_auth/admin/organizations/': typeof AuthAdminOrganizationsIndexRoute
-  '/_auth/admin/users/': typeof AuthAdminUsersIndexRoute
-  '/_auth/learn/courses/$slug/edit': typeof AuthLearnCoursesSlugEditRoute
-  '/_auth/learn/courses/$slug/manage': typeof AuthLearnCoursesSlugManageRoute
-  '/_auth/learn/courses/$slug/': typeof AuthLearnCoursesSlugIndexRoute
-  '/_auth/learn/courses/$slug/lessons/$lessonId': typeof AuthLearnCoursesSlugLessonsLessonIdRoute
+  '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/two-factor': typeof TwoFactorRoute
+  '/verify-email': typeof VerifyEmailRoute
+  '/_app/settings': typeof AppSettingsRouteRouteWithChildren
+  '/.well-known/$': typeof DotwellKnownSplatRoute
+  '/_app/activity': typeof AppActivityRoute
+  '/_app/favorites': typeof AppFavoritesRoute
+  '/_app/home': typeof AppHomeRoute
+  '/_app/memory': typeof AppMemoryRoute
+  '/_app/notes': typeof AppNotesRoute
+  '/_app/onboarding': typeof AppOnboardingRoute
+  '/_app/search': typeof AppSearchRoute
+  '/_app/trash': typeof AppTrashRoute
+  '/api/health': typeof ApiHealthRoute
+  '/invite/$invitationId': typeof InviteInvitationIdRoute
+  '/oauth/consent': typeof OauthConsentRoute
+  '/_app/pages/$pageId': typeof AppPagesPageIdRoute
+  '/_app/settings/api-keys': typeof AppSettingsApiKeysRoute
+  '/_app/settings/appearance': typeof AppSettingsAppearanceRoute
+  '/_app/settings/audit-log': typeof AppSettingsAuditLogRoute
+  '/_app/settings/integrations': typeof AppSettingsIntegrationsRoute
+  '/_app/settings/members': typeof AppSettingsMembersRoute
+  '/_app/settings/profile': typeof AppSettingsProfileRoute
+  '/_app/settings/search': typeof AppSettingsSearchRoute
+  '/_app/settings/security': typeof AppSettingsSecurityRoute
+  '/_app/settings/sso': typeof AppSettingsSsoRoute
+  '/_app/settings/workspace': typeof AppSettingsWorkspaceRoute
+  '/_app/spaces/$spaceSlug': typeof AppSpacesSpaceSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/files/$id': typeof ApiFilesIdRoute
+  '/api/rpc/$': typeof ApiRpcSplatRoute
+  '/api/v1/$': typeof ApiV1SplatRoute
+  '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_app/spaces/': typeof AppSpacesIndexRoute
+  '/api/files/': typeof ApiFilesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/admin'
+    | '/forgot-password'
+    | '/login'
+    | '/mcp'
+    | '/reset-password'
+    | '/signup'
+    | '/two-factor'
+    | '/verify-email'
     | '/settings'
-    | '/inbox'
+    | '/.well-known/$'
+    | '/activity'
+    | '/favorites'
+    | '/home'
+    | '/memory'
+    | '/notes'
+    | '/onboarding'
     | '/search'
-    | '/tags'
-    | '/accept-invitation/$id'
-    | '/auth/forgot-password'
-    | '/auth/login'
-    | '/auth/onboarding'
-    | '/auth/register'
-    | '/auth/reset-password'
-    | '/auth/two-factor'
-    | '/certificates/$serial'
-    | '/admin/audit'
-    | '/learn/certificates'
-    | '/pages/$id'
+    | '/trash'
+    | '/api/health'
+    | '/invite/$invitationId'
+    | '/oauth/consent'
+    | '/pages/$pageId'
+    | '/settings/api-keys'
     | '/settings/appearance'
-    | '/settings/data-lifecycle'
-    | '/settings/groups'
+    | '/settings/audit-log'
+    | '/settings/integrations'
     | '/settings/members'
-    | '/settings/notification-defaults'
-    | '/settings/notifications'
-    | '/settings/organization'
     | '/settings/profile'
+    | '/settings/search'
     | '/settings/security'
-    | '/settings/security-policy'
     | '/settings/sso'
-    | '/settings/teams'
-    | '/settings/webhooks'
-    | '/spaces/$slug'
-    | '/users/$id'
-    | '/admin/'
-    | '/learn/'
+    | '/settings/workspace'
+    | '/spaces/$spaceSlug'
+    | '/api/auth/$'
+    | '/api/files/$id'
+    | '/api/rpc/$'
+    | '/api/v1/$'
+    | '/api/v1/openapi.json'
     | '/settings/'
     | '/spaces/'
-    | '/users/'
-    | '/admin/organizations/$organizationId'
-    | '/admin/users/$userId'
-    | '/admin/organizations/'
-    | '/admin/users/'
-    | '/learn/courses/$slug/edit'
-    | '/learn/courses/$slug/manage'
-    | '/learn/courses/$slug/'
-    | '/learn/courses/$slug/lessons/$lessonId'
+    | '/api/files/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/inbox'
-    | '/search'
-    | '/tags'
-    | '/accept-invitation/$id'
-    | '/auth/forgot-password'
-    | '/auth/login'
-    | '/auth/onboarding'
-    | '/auth/register'
-    | '/auth/reset-password'
-    | '/auth/two-factor'
-    | '/certificates/$serial'
     | '/'
-    | '/admin/audit'
-    | '/learn/certificates'
-    | '/pages/$id'
+    | '/forgot-password'
+    | '/login'
+    | '/mcp'
+    | '/reset-password'
+    | '/signup'
+    | '/two-factor'
+    | '/verify-email'
+    | '/.well-known/$'
+    | '/activity'
+    | '/favorites'
+    | '/home'
+    | '/memory'
+    | '/notes'
+    | '/onboarding'
+    | '/search'
+    | '/trash'
+    | '/api/health'
+    | '/invite/$invitationId'
+    | '/oauth/consent'
+    | '/pages/$pageId'
+    | '/settings/api-keys'
     | '/settings/appearance'
-    | '/settings/data-lifecycle'
-    | '/settings/groups'
+    | '/settings/audit-log'
+    | '/settings/integrations'
     | '/settings/members'
-    | '/settings/notification-defaults'
-    | '/settings/notifications'
-    | '/settings/organization'
     | '/settings/profile'
+    | '/settings/search'
     | '/settings/security'
-    | '/settings/security-policy'
     | '/settings/sso'
-    | '/settings/teams'
-    | '/settings/webhooks'
-    | '/spaces/$slug'
-    | '/users/$id'
-    | '/admin'
-    | '/learn'
+    | '/settings/workspace'
+    | '/spaces/$spaceSlug'
+    | '/api/auth/$'
+    | '/api/files/$id'
+    | '/api/rpc/$'
+    | '/api/v1/$'
+    | '/api/v1/openapi.json'
     | '/settings'
     | '/spaces'
-    | '/users'
-    | '/admin/organizations/$organizationId'
-    | '/admin/users/$userId'
-    | '/admin/organizations'
-    | '/admin/users'
-    | '/learn/courses/$slug/edit'
-    | '/learn/courses/$slug/manage'
-    | '/learn/courses/$slug'
-    | '/learn/courses/$slug/lessons/$lessonId'
+    | '/api/files'
   id:
     | '__root__'
-    | '/_auth'
-    | '/_auth/admin'
-    | '/_auth/settings'
-    | '/_auth/inbox'
-    | '/_auth/search'
-    | '/_auth/tags'
-    | '/accept-invitation/$id'
-    | '/auth/forgot-password'
-    | '/auth/login'
-    | '/auth/onboarding'
-    | '/auth/register'
-    | '/auth/reset-password'
-    | '/auth/two-factor'
-    | '/certificates/$serial'
-    | '/_auth/'
-    | '/_auth/admin/audit'
-    | '/_auth/learn/certificates'
-    | '/_auth/pages/$id'
-    | '/_auth/settings/appearance'
-    | '/_auth/settings/data-lifecycle'
-    | '/_auth/settings/groups'
-    | '/_auth/settings/members'
-    | '/_auth/settings/notification-defaults'
-    | '/_auth/settings/notifications'
-    | '/_auth/settings/organization'
-    | '/_auth/settings/profile'
-    | '/_auth/settings/security'
-    | '/_auth/settings/security-policy'
-    | '/_auth/settings/sso'
-    | '/_auth/settings/teams'
-    | '/_auth/settings/webhooks'
-    | '/_auth/spaces/$slug'
-    | '/_auth/users/$id'
-    | '/_auth/admin/'
-    | '/_auth/learn/'
-    | '/_auth/settings/'
-    | '/_auth/spaces/'
-    | '/_auth/users/'
-    | '/_auth/admin/organizations/$organizationId'
-    | '/_auth/admin/users/$userId'
-    | '/_auth/admin/organizations/'
-    | '/_auth/admin/users/'
-    | '/_auth/learn/courses/$slug/edit'
-    | '/_auth/learn/courses/$slug/manage'
-    | '/_auth/learn/courses/$slug/'
-    | '/_auth/learn/courses/$slug/lessons/$lessonId'
+    | '/'
+    | '/_app'
+    | '/forgot-password'
+    | '/login'
+    | '/mcp'
+    | '/reset-password'
+    | '/signup'
+    | '/two-factor'
+    | '/verify-email'
+    | '/_app/settings'
+    | '/.well-known/$'
+    | '/_app/activity'
+    | '/_app/favorites'
+    | '/_app/home'
+    | '/_app/memory'
+    | '/_app/notes'
+    | '/_app/onboarding'
+    | '/_app/search'
+    | '/_app/trash'
+    | '/api/health'
+    | '/invite/$invitationId'
+    | '/oauth/consent'
+    | '/_app/pages/$pageId'
+    | '/_app/settings/api-keys'
+    | '/_app/settings/appearance'
+    | '/_app/settings/audit-log'
+    | '/_app/settings/integrations'
+    | '/_app/settings/members'
+    | '/_app/settings/profile'
+    | '/_app/settings/search'
+    | '/_app/settings/security'
+    | '/_app/settings/sso'
+    | '/_app/settings/workspace'
+    | '/_app/spaces/$spaceSlug'
+    | '/api/auth/$'
+    | '/api/files/$id'
+    | '/api/rpc/$'
+    | '/api/v1/$'
+    | '/api/v1/openapi.json'
+    | '/_app/settings/'
+    | '/_app/spaces/'
+    | '/api/files/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AuthRouteRoute: typeof AuthRouteRouteWithChildren
-  AcceptInvitationIdRoute: typeof AcceptInvitationIdRoute
-  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
-  AuthLoginRoute: typeof AuthLoginRoute
-  AuthOnboardingRoute: typeof AuthOnboardingRoute
-  AuthRegisterRoute: typeof AuthRegisterRoute
-  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
-  AuthTwoFactorRoute: typeof AuthTwoFactorRoute
-  CertificatesSerialRoute: typeof CertificatesSerialRoute
+  IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LoginRoute: typeof LoginRoute
+  McpRoute: typeof McpRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SignupRoute: typeof SignupRoute
+  TwoFactorRoute: typeof TwoFactorRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
+  DotwellKnownSplatRoute: typeof DotwellKnownSplatRoute
+  ApiHealthRoute: typeof ApiHealthRoute
+  InviteInvitationIdRoute: typeof InviteInvitationIdRoute
+  OauthConsentRoute: typeof OauthConsentRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiFilesIdRoute: typeof ApiFilesIdRoute
+  ApiRpcSplatRoute: typeof ApiRpcSplatRoute
+  ApiV1SplatRoute: typeof ApiV1SplatRoute
+  ApiV1OpenapiDotjsonRoute: typeof ApiV1OpenapiDotjsonRoute
+  ApiFilesIndexRoute: typeof ApiFilesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_auth': {
-      id: '/_auth'
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app': {
+      id: '/_app'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof AuthRouteRouteImport
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_auth/': {
-      id: '/_auth/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AuthIndexRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    '/certificates/$serial': {
-      id: '/certificates/$serial'
-      path: '/certificates/$serial'
-      fullPath: '/certificates/$serial'
-      preLoaderRoute: typeof CertificatesSerialRouteImport
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/two-factor': {
-      id: '/auth/two-factor'
-      path: '/auth/two-factor'
-      fullPath: '/auth/two-factor'
-      preLoaderRoute: typeof AuthTwoFactorRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/reset-password': {
-      id: '/auth/reset-password'
-      path: '/auth/reset-password'
-      fullPath: '/auth/reset-password'
-      preLoaderRoute: typeof AuthResetPasswordRouteImport
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/register': {
-      id: '/auth/register'
-      path: '/auth/register'
-      fullPath: '/auth/register'
-      preLoaderRoute: typeof AuthRegisterRouteImport
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/onboarding': {
-      id: '/auth/onboarding'
-      path: '/auth/onboarding'
-      fullPath: '/auth/onboarding'
-      preLoaderRoute: typeof AuthOnboardingRouteImport
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/login': {
-      id: '/auth/login'
-      path: '/auth/login'
-      fullPath: '/auth/login'
-      preLoaderRoute: typeof AuthLoginRouteImport
+    '/two-factor': {
+      id: '/two-factor'
+      path: '/two-factor'
+      fullPath: '/two-factor'
+      preLoaderRoute: typeof TwoFactorRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/forgot-password': {
-      id: '/auth/forgot-password'
-      path: '/auth/forgot-password'
-      fullPath: '/auth/forgot-password'
-      preLoaderRoute: typeof AuthForgotPasswordRouteImport
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/accept-invitation/$id': {
-      id: '/accept-invitation/$id'
-      path: '/accept-invitation/$id'
-      fullPath: '/accept-invitation/$id'
-      preLoaderRoute: typeof AcceptInvitationIdRouteImport
+    '/.well-known/$': {
+      id: '/.well-known/$'
+      path: '/.well-known/$'
+      fullPath: '/.well-known/$'
+      preLoaderRoute: typeof DotwellKnownSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_auth/tags': {
-      id: '/_auth/tags'
-      path: '/tags'
-      fullPath: '/tags'
-      preLoaderRoute: typeof AuthTagsRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/_app/activity': {
+      id: '/_app/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof AppActivityRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/_auth/search': {
-      id: '/_auth/search'
+    '/_app/favorites': {
+      id: '/_app/favorites'
+      path: '/favorites'
+      fullPath: '/favorites'
+      preLoaderRoute: typeof AppFavoritesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/home': {
+      id: '/_app/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/memory': {
+      id: '/_app/memory'
+      path: '/memory'
+      fullPath: '/memory'
+      preLoaderRoute: typeof AppMemoryRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/notes': {
+      id: '/_app/notes'
+      path: '/notes'
+      fullPath: '/notes'
+      preLoaderRoute: typeof AppNotesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/onboarding': {
+      id: '/_app/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof AppOnboardingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/search': {
+      id: '/_app/search'
       path: '/search'
       fullPath: '/search'
-      preLoaderRoute: typeof AuthSearchRouteImport
-      parentRoute: typeof AuthRouteRoute
+      preLoaderRoute: typeof AppSearchRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/_auth/inbox': {
-      id: '/_auth/inbox'
-      path: '/inbox'
-      fullPath: '/inbox'
-      preLoaderRoute: typeof AuthInboxRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    '/_auth/settings': {
-      id: '/_auth/settings'
+    '/_app/settings': {
+      id: '/_app/settings'
       path: '/settings'
       fullPath: '/settings'
-      preLoaderRoute: typeof AuthSettingsRouteRouteImport
-      parentRoute: typeof AuthRouteRoute
+      preLoaderRoute: typeof AppSettingsRouteRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/_auth/admin': {
-      id: '/_auth/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthAdminRouteRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/_app/trash': {
+      id: '/_app/trash'
+      path: '/trash'
+      fullPath: '/trash'
+      preLoaderRoute: typeof AppTrashRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/_auth/users/': {
-      id: '/_auth/users/'
-      path: '/users'
-      fullPath: '/users/'
-      preLoaderRoute: typeof AuthUsersIndexRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/api/health': {
+      id: '/api/health'
+      path: '/api/health'
+      fullPath: '/api/health'
+      preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_auth/spaces/': {
-      id: '/_auth/spaces/'
-      path: '/spaces'
-      fullPath: '/spaces/'
-      preLoaderRoute: typeof AuthSpacesIndexRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/invite/$invitationId': {
+      id: '/invite/$invitationId'
+      path: '/invite/$invitationId'
+      fullPath: '/invite/$invitationId'
+      preLoaderRoute: typeof InviteInvitationIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_auth/settings/': {
-      id: '/_auth/settings/'
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/pages/$pageId': {
+      id: '/_app/pages/$pageId'
+      path: '/pages/$pageId'
+      fullPath: '/pages/$pageId'
+      preLoaderRoute: typeof AppPagesPageIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings/': {
+      id: '/_app/settings/'
       path: '/'
       fullPath: '/settings/'
-      preLoaderRoute: typeof AuthSettingsIndexRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/learn/': {
-      id: '/_auth/learn/'
-      path: '/learn'
-      fullPath: '/learn/'
-      preLoaderRoute: typeof AuthLearnIndexRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/_app/settings/api-keys': {
+      id: '/_app/settings/api-keys'
+      path: '/api-keys'
+      fullPath: '/settings/api-keys'
+      preLoaderRoute: typeof AppSettingsApiKeysRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/admin/': {
-      id: '/_auth/admin/'
-      path: '/'
-      fullPath: '/admin/'
-      preLoaderRoute: typeof AuthAdminIndexRouteImport
-      parentRoute: typeof AuthAdminRouteRoute
-    }
-    '/_auth/users/$id': {
-      id: '/_auth/users/$id'
-      path: '/users/$id'
-      fullPath: '/users/$id'
-      preLoaderRoute: typeof AuthUsersIdRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    '/_auth/spaces/$slug': {
-      id: '/_auth/spaces/$slug'
-      path: '/spaces/$slug'
-      fullPath: '/spaces/$slug'
-      preLoaderRoute: typeof AuthSpacesSlugRouteImport
-      parentRoute: typeof AuthRouteRoute
-    }
-    '/_auth/settings/webhooks': {
-      id: '/_auth/settings/webhooks'
-      path: '/webhooks'
-      fullPath: '/settings/webhooks'
-      preLoaderRoute: typeof AuthSettingsWebhooksRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/teams': {
-      id: '/_auth/settings/teams'
-      path: '/teams'
-      fullPath: '/settings/teams'
-      preLoaderRoute: typeof AuthSettingsTeamsRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/sso': {
-      id: '/_auth/settings/sso'
-      path: '/sso'
-      fullPath: '/settings/sso'
-      preLoaderRoute: typeof AuthSettingsSsoRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/security-policy': {
-      id: '/_auth/settings/security-policy'
-      path: '/security-policy'
-      fullPath: '/settings/security-policy'
-      preLoaderRoute: typeof AuthSettingsSecurityPolicyRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/security': {
-      id: '/_auth/settings/security'
-      path: '/security'
-      fullPath: '/settings/security'
-      preLoaderRoute: typeof AuthSettingsSecurityRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/profile': {
-      id: '/_auth/settings/profile'
-      path: '/profile'
-      fullPath: '/settings/profile'
-      preLoaderRoute: typeof AuthSettingsProfileRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/organization': {
-      id: '/_auth/settings/organization'
-      path: '/organization'
-      fullPath: '/settings/organization'
-      preLoaderRoute: typeof AuthSettingsOrganizationRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/notifications': {
-      id: '/_auth/settings/notifications'
-      path: '/notifications'
-      fullPath: '/settings/notifications'
-      preLoaderRoute: typeof AuthSettingsNotificationsRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/notification-defaults': {
-      id: '/_auth/settings/notification-defaults'
-      path: '/notification-defaults'
-      fullPath: '/settings/notification-defaults'
-      preLoaderRoute: typeof AuthSettingsNotificationDefaultsRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/members': {
-      id: '/_auth/settings/members'
-      path: '/members'
-      fullPath: '/settings/members'
-      preLoaderRoute: typeof AuthSettingsMembersRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/groups': {
-      id: '/_auth/settings/groups'
-      path: '/groups'
-      fullPath: '/settings/groups'
-      preLoaderRoute: typeof AuthSettingsGroupsRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/data-lifecycle': {
-      id: '/_auth/settings/data-lifecycle'
-      path: '/data-lifecycle'
-      fullPath: '/settings/data-lifecycle'
-      preLoaderRoute: typeof AuthSettingsDataLifecycleRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
-    }
-    '/_auth/settings/appearance': {
-      id: '/_auth/settings/appearance'
+    '/_app/settings/appearance': {
+      id: '/_app/settings/appearance'
       path: '/appearance'
       fullPath: '/settings/appearance'
-      preLoaderRoute: typeof AuthSettingsAppearanceRouteImport
-      parentRoute: typeof AuthSettingsRouteRoute
+      preLoaderRoute: typeof AppSettingsAppearanceRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/pages/$id': {
-      id: '/_auth/pages/$id'
-      path: '/pages/$id'
-      fullPath: '/pages/$id'
-      preLoaderRoute: typeof AuthPagesIdRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/_app/settings/audit-log': {
+      id: '/_app/settings/audit-log'
+      path: '/audit-log'
+      fullPath: '/settings/audit-log'
+      preLoaderRoute: typeof AppSettingsAuditLogRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/learn/certificates': {
-      id: '/_auth/learn/certificates'
-      path: '/learn/certificates'
-      fullPath: '/learn/certificates'
-      preLoaderRoute: typeof AuthLearnCertificatesRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/_app/settings/integrations': {
+      id: '/_app/settings/integrations'
+      path: '/integrations'
+      fullPath: '/settings/integrations'
+      preLoaderRoute: typeof AppSettingsIntegrationsRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/admin/audit': {
-      id: '/_auth/admin/audit'
-      path: '/audit'
-      fullPath: '/admin/audit'
-      preLoaderRoute: typeof AuthAdminAuditRouteImport
-      parentRoute: typeof AuthAdminRouteRoute
+    '/_app/settings/members': {
+      id: '/_app/settings/members'
+      path: '/members'
+      fullPath: '/settings/members'
+      preLoaderRoute: typeof AppSettingsMembersRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/admin/users/': {
-      id: '/_auth/admin/users/'
-      path: '/users'
-      fullPath: '/admin/users/'
-      preLoaderRoute: typeof AuthAdminUsersIndexRouteImport
-      parentRoute: typeof AuthAdminRouteRoute
+    '/_app/settings/profile': {
+      id: '/_app/settings/profile'
+      path: '/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof AppSettingsProfileRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/admin/organizations/': {
-      id: '/_auth/admin/organizations/'
-      path: '/organizations'
-      fullPath: '/admin/organizations/'
-      preLoaderRoute: typeof AuthAdminOrganizationsIndexRouteImport
-      parentRoute: typeof AuthAdminRouteRoute
+    '/_app/settings/search': {
+      id: '/_app/settings/search'
+      path: '/search'
+      fullPath: '/settings/search'
+      preLoaderRoute: typeof AppSettingsSearchRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/admin/users/$userId': {
-      id: '/_auth/admin/users/$userId'
-      path: '/users/$userId'
-      fullPath: '/admin/users/$userId'
-      preLoaderRoute: typeof AuthAdminUsersUserIdRouteImport
-      parentRoute: typeof AuthAdminRouteRoute
+    '/_app/settings/security': {
+      id: '/_app/settings/security'
+      path: '/security'
+      fullPath: '/settings/security'
+      preLoaderRoute: typeof AppSettingsSecurityRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/admin/organizations/$organizationId': {
-      id: '/_auth/admin/organizations/$organizationId'
-      path: '/organizations/$organizationId'
-      fullPath: '/admin/organizations/$organizationId'
-      preLoaderRoute: typeof AuthAdminOrganizationsOrganizationIdRouteImport
-      parentRoute: typeof AuthAdminRouteRoute
+    '/_app/settings/sso': {
+      id: '/_app/settings/sso'
+      path: '/sso'
+      fullPath: '/settings/sso'
+      preLoaderRoute: typeof AppSettingsSsoRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/learn/courses/$slug/': {
-      id: '/_auth/learn/courses/$slug/'
-      path: '/learn/courses/$slug'
-      fullPath: '/learn/courses/$slug/'
-      preLoaderRoute: typeof AuthLearnCoursesSlugIndexRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/_app/settings/workspace': {
+      id: '/_app/settings/workspace'
+      path: '/workspace'
+      fullPath: '/settings/workspace'
+      preLoaderRoute: typeof AppSettingsWorkspaceRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
-    '/_auth/learn/courses/$slug/manage': {
-      id: '/_auth/learn/courses/$slug/manage'
-      path: '/learn/courses/$slug/manage'
-      fullPath: '/learn/courses/$slug/manage'
-      preLoaderRoute: typeof AuthLearnCoursesSlugManageRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/_app/spaces/': {
+      id: '/_app/spaces/'
+      path: '/spaces'
+      fullPath: '/spaces/'
+      preLoaderRoute: typeof AppSpacesIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/_auth/learn/courses/$slug/edit': {
-      id: '/_auth/learn/courses/$slug/edit'
-      path: '/learn/courses/$slug/edit'
-      fullPath: '/learn/courses/$slug/edit'
-      preLoaderRoute: typeof AuthLearnCoursesSlugEditRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/_app/spaces/$spaceSlug': {
+      id: '/_app/spaces/$spaceSlug'
+      path: '/spaces/$spaceSlug'
+      fullPath: '/spaces/$spaceSlug'
+      preLoaderRoute: typeof AppSpacesSpaceSlugRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/_auth/learn/courses/$slug/lessons/$lessonId': {
-      id: '/_auth/learn/courses/$slug/lessons/$lessonId'
-      path: '/learn/courses/$slug/lessons/$lessonId'
-      fullPath: '/learn/courses/$slug/lessons/$lessonId'
-      preLoaderRoute: typeof AuthLearnCoursesSlugLessonsLessonIdRouteImport
-      parentRoute: typeof AuthRouteRoute
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/': {
+      id: '/api/files/'
+      path: '/api/files'
+      fullPath: '/api/files/'
+      preLoaderRoute: typeof ApiFilesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/$id': {
+      id: '/api/files/$id'
+      path: '/api/files/$id'
+      fullPath: '/api/files/$id'
+      preLoaderRoute: typeof ApiFilesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/rpc/$': {
+      id: '/api/rpc/$'
+      path: '/api/rpc/$'
+      fullPath: '/api/rpc/$'
+      preLoaderRoute: typeof ApiRpcSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/$': {
+      id: '/api/v1/$'
+      path: '/api/v1/$'
+      fullPath: '/api/v1/$'
+      preLoaderRoute: typeof ApiV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/openapi.json': {
+      id: '/api/v1/openapi.json'
+      path: '/api/v1/openapi.json'
+      fullPath: '/api/v1/openapi.json'
+      preLoaderRoute: typeof ApiV1OpenapiDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
 
-interface AuthAdminRouteRouteChildren {
-  AuthAdminAuditRoute: typeof AuthAdminAuditRoute
-  AuthAdminIndexRoute: typeof AuthAdminIndexRoute
-  AuthAdminOrganizationsOrganizationIdRoute: typeof AuthAdminOrganizationsOrganizationIdRoute
-  AuthAdminUsersUserIdRoute: typeof AuthAdminUsersUserIdRoute
-  AuthAdminOrganizationsIndexRoute: typeof AuthAdminOrganizationsIndexRoute
-  AuthAdminUsersIndexRoute: typeof AuthAdminUsersIndexRoute
+interface AppSettingsRouteRouteChildren {
+  AppSettingsApiKeysRoute: typeof AppSettingsApiKeysRoute
+  AppSettingsAppearanceRoute: typeof AppSettingsAppearanceRoute
+  AppSettingsAuditLogRoute: typeof AppSettingsAuditLogRoute
+  AppSettingsIntegrationsRoute: typeof AppSettingsIntegrationsRoute
+  AppSettingsMembersRoute: typeof AppSettingsMembersRoute
+  AppSettingsProfileRoute: typeof AppSettingsProfileRoute
+  AppSettingsSearchRoute: typeof AppSettingsSearchRoute
+  AppSettingsSecurityRoute: typeof AppSettingsSecurityRoute
+  AppSettingsSsoRoute: typeof AppSettingsSsoRoute
+  AppSettingsWorkspaceRoute: typeof AppSettingsWorkspaceRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
-const AuthAdminRouteRouteChildren: AuthAdminRouteRouteChildren = {
-  AuthAdminAuditRoute: AuthAdminAuditRoute,
-  AuthAdminIndexRoute: AuthAdminIndexRoute,
-  AuthAdminOrganizationsOrganizationIdRoute:
-    AuthAdminOrganizationsOrganizationIdRoute,
-  AuthAdminUsersUserIdRoute: AuthAdminUsersUserIdRoute,
-  AuthAdminOrganizationsIndexRoute: AuthAdminOrganizationsIndexRoute,
-  AuthAdminUsersIndexRoute: AuthAdminUsersIndexRoute,
+const AppSettingsRouteRouteChildren: AppSettingsRouteRouteChildren = {
+  AppSettingsApiKeysRoute: AppSettingsApiKeysRoute,
+  AppSettingsAppearanceRoute: AppSettingsAppearanceRoute,
+  AppSettingsAuditLogRoute: AppSettingsAuditLogRoute,
+  AppSettingsIntegrationsRoute: AppSettingsIntegrationsRoute,
+  AppSettingsMembersRoute: AppSettingsMembersRoute,
+  AppSettingsProfileRoute: AppSettingsProfileRoute,
+  AppSettingsSearchRoute: AppSettingsSearchRoute,
+  AppSettingsSecurityRoute: AppSettingsSecurityRoute,
+  AppSettingsSsoRoute: AppSettingsSsoRoute,
+  AppSettingsWorkspaceRoute: AppSettingsWorkspaceRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 
-const AuthAdminRouteRouteWithChildren = AuthAdminRouteRoute._addFileChildren(
-  AuthAdminRouteRouteChildren,
-)
+const AppSettingsRouteRouteWithChildren =
+  AppSettingsRouteRoute._addFileChildren(AppSettingsRouteRouteChildren)
 
-interface AuthSettingsRouteRouteChildren {
-  AuthSettingsAppearanceRoute: typeof AuthSettingsAppearanceRoute
-  AuthSettingsDataLifecycleRoute: typeof AuthSettingsDataLifecycleRoute
-  AuthSettingsGroupsRoute: typeof AuthSettingsGroupsRoute
-  AuthSettingsMembersRoute: typeof AuthSettingsMembersRoute
-  AuthSettingsNotificationDefaultsRoute: typeof AuthSettingsNotificationDefaultsRoute
-  AuthSettingsNotificationsRoute: typeof AuthSettingsNotificationsRoute
-  AuthSettingsOrganizationRoute: typeof AuthSettingsOrganizationRoute
-  AuthSettingsProfileRoute: typeof AuthSettingsProfileRoute
-  AuthSettingsSecurityRoute: typeof AuthSettingsSecurityRoute
-  AuthSettingsSecurityPolicyRoute: typeof AuthSettingsSecurityPolicyRoute
-  AuthSettingsSsoRoute: typeof AuthSettingsSsoRoute
-  AuthSettingsTeamsRoute: typeof AuthSettingsTeamsRoute
-  AuthSettingsWebhooksRoute: typeof AuthSettingsWebhooksRoute
-  AuthSettingsIndexRoute: typeof AuthSettingsIndexRoute
+interface AppRouteChildren {
+  AppSettingsRouteRoute: typeof AppSettingsRouteRouteWithChildren
+  AppActivityRoute: typeof AppActivityRoute
+  AppFavoritesRoute: typeof AppFavoritesRoute
+  AppHomeRoute: typeof AppHomeRoute
+  AppMemoryRoute: typeof AppMemoryRoute
+  AppNotesRoute: typeof AppNotesRoute
+  AppOnboardingRoute: typeof AppOnboardingRoute
+  AppSearchRoute: typeof AppSearchRoute
+  AppTrashRoute: typeof AppTrashRoute
+  AppPagesPageIdRoute: typeof AppPagesPageIdRoute
+  AppSpacesSpaceSlugRoute: typeof AppSpacesSpaceSlugRoute
+  AppSpacesIndexRoute: typeof AppSpacesIndexRoute
 }
 
-const AuthSettingsRouteRouteChildren: AuthSettingsRouteRouteChildren = {
-  AuthSettingsAppearanceRoute: AuthSettingsAppearanceRoute,
-  AuthSettingsDataLifecycleRoute: AuthSettingsDataLifecycleRoute,
-  AuthSettingsGroupsRoute: AuthSettingsGroupsRoute,
-  AuthSettingsMembersRoute: AuthSettingsMembersRoute,
-  AuthSettingsNotificationDefaultsRoute: AuthSettingsNotificationDefaultsRoute,
-  AuthSettingsNotificationsRoute: AuthSettingsNotificationsRoute,
-  AuthSettingsOrganizationRoute: AuthSettingsOrganizationRoute,
-  AuthSettingsProfileRoute: AuthSettingsProfileRoute,
-  AuthSettingsSecurityRoute: AuthSettingsSecurityRoute,
-  AuthSettingsSecurityPolicyRoute: AuthSettingsSecurityPolicyRoute,
-  AuthSettingsSsoRoute: AuthSettingsSsoRoute,
-  AuthSettingsTeamsRoute: AuthSettingsTeamsRoute,
-  AuthSettingsWebhooksRoute: AuthSettingsWebhooksRoute,
-  AuthSettingsIndexRoute: AuthSettingsIndexRoute,
+const AppRouteChildren: AppRouteChildren = {
+  AppSettingsRouteRoute: AppSettingsRouteRouteWithChildren,
+  AppActivityRoute: AppActivityRoute,
+  AppFavoritesRoute: AppFavoritesRoute,
+  AppHomeRoute: AppHomeRoute,
+  AppMemoryRoute: AppMemoryRoute,
+  AppNotesRoute: AppNotesRoute,
+  AppOnboardingRoute: AppOnboardingRoute,
+  AppSearchRoute: AppSearchRoute,
+  AppTrashRoute: AppTrashRoute,
+  AppPagesPageIdRoute: AppPagesPageIdRoute,
+  AppSpacesSpaceSlugRoute: AppSpacesSpaceSlugRoute,
+  AppSpacesIndexRoute: AppSpacesIndexRoute,
 }
 
-const AuthSettingsRouteRouteWithChildren =
-  AuthSettingsRouteRoute._addFileChildren(AuthSettingsRouteRouteChildren)
-
-interface AuthRouteRouteChildren {
-  AuthAdminRouteRoute: typeof AuthAdminRouteRouteWithChildren
-  AuthSettingsRouteRoute: typeof AuthSettingsRouteRouteWithChildren
-  AuthInboxRoute: typeof AuthInboxRoute
-  AuthSearchRoute: typeof AuthSearchRoute
-  AuthTagsRoute: typeof AuthTagsRoute
-  AuthIndexRoute: typeof AuthIndexRoute
-  AuthLearnCertificatesRoute: typeof AuthLearnCertificatesRoute
-  AuthPagesIdRoute: typeof AuthPagesIdRoute
-  AuthSpacesSlugRoute: typeof AuthSpacesSlugRoute
-  AuthUsersIdRoute: typeof AuthUsersIdRoute
-  AuthLearnIndexRoute: typeof AuthLearnIndexRoute
-  AuthSpacesIndexRoute: typeof AuthSpacesIndexRoute
-  AuthUsersIndexRoute: typeof AuthUsersIndexRoute
-  AuthLearnCoursesSlugEditRoute: typeof AuthLearnCoursesSlugEditRoute
-  AuthLearnCoursesSlugManageRoute: typeof AuthLearnCoursesSlugManageRoute
-  AuthLearnCoursesSlugIndexRoute: typeof AuthLearnCoursesSlugIndexRoute
-  AuthLearnCoursesSlugLessonsLessonIdRoute: typeof AuthLearnCoursesSlugLessonsLessonIdRoute
-}
-
-const AuthRouteRouteChildren: AuthRouteRouteChildren = {
-  AuthAdminRouteRoute: AuthAdminRouteRouteWithChildren,
-  AuthSettingsRouteRoute: AuthSettingsRouteRouteWithChildren,
-  AuthInboxRoute: AuthInboxRoute,
-  AuthSearchRoute: AuthSearchRoute,
-  AuthTagsRoute: AuthTagsRoute,
-  AuthIndexRoute: AuthIndexRoute,
-  AuthLearnCertificatesRoute: AuthLearnCertificatesRoute,
-  AuthPagesIdRoute: AuthPagesIdRoute,
-  AuthSpacesSlugRoute: AuthSpacesSlugRoute,
-  AuthUsersIdRoute: AuthUsersIdRoute,
-  AuthLearnIndexRoute: AuthLearnIndexRoute,
-  AuthSpacesIndexRoute: AuthSpacesIndexRoute,
-  AuthUsersIndexRoute: AuthUsersIndexRoute,
-  AuthLearnCoursesSlugEditRoute: AuthLearnCoursesSlugEditRoute,
-  AuthLearnCoursesSlugManageRoute: AuthLearnCoursesSlugManageRoute,
-  AuthLearnCoursesSlugIndexRoute: AuthLearnCoursesSlugIndexRoute,
-  AuthLearnCoursesSlugLessonsLessonIdRoute:
-    AuthLearnCoursesSlugLessonsLessonIdRoute,
-}
-
-const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
-  AuthRouteRouteChildren,
-)
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  AuthRouteRoute: AuthRouteRouteWithChildren,
-  AcceptInvitationIdRoute: AcceptInvitationIdRoute,
-  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
-  AuthLoginRoute: AuthLoginRoute,
-  AuthOnboardingRoute: AuthOnboardingRoute,
-  AuthRegisterRoute: AuthRegisterRoute,
-  AuthResetPasswordRoute: AuthResetPasswordRoute,
-  AuthTwoFactorRoute: AuthTwoFactorRoute,
-  CertificatesSerialRoute: CertificatesSerialRoute,
+  IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  LoginRoute: LoginRoute,
+  McpRoute: McpRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  SignupRoute: SignupRoute,
+  TwoFactorRoute: TwoFactorRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
+  DotwellKnownSplatRoute: DotwellKnownSplatRoute,
+  ApiHealthRoute: ApiHealthRoute,
+  InviteInvitationIdRoute: InviteInvitationIdRoute,
+  OauthConsentRoute: OauthConsentRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiFilesIdRoute: ApiFilesIdRoute,
+  ApiRpcSplatRoute: ApiRpcSplatRoute,
+  ApiV1SplatRoute: ApiV1SplatRoute,
+  ApiV1OpenapiDotjsonRoute: ApiV1OpenapiDotjsonRoute,
+  ApiFilesIndexRoute: ApiFilesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

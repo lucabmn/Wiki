@@ -1,0 +1,176 @@
+---
+/**
+ * The Octavo landscape: layered ridgelines, haze between them, a low sun and film grain.
+ * `part="back"` draws the sun and the four far ridges, `part="front"` the two near ridges that overlap
+ * the product window, `part="full"` all six in one picture (footer band, 404, auth-style panels).
+ * Palette comes from tokens (--sky-*, --ridge-*) or the site's dusk variant.
+ */
+import { ridge, type RidgeSpec } from "../lib/ridges";
+
+interface Props {
+  part: "back" | "front" | "full";
+  variant?: "daybreak" | "dusk";
+  id: string;
+  class?: string;
+}
+
+const { part, variant = "daybreak", id, class: className } = Astro.props;
+
+const W = 1600;
+const H = part === "back" ? 1330 : part === "front" ? 560 : 640;
+
+const backSpecs: RidgeSpec[] = [
+  { seed: 11, base: 742, amplitude: 150, forms: 5, sharpness: 0.75, detail: 0.16, bumps: [[0.1, 0.07, 120], [0.93, 0.05, 70]] },
+  { seed: 27, base: 818, amplitude: 104, forms: 6, sharpness: 0.5, detail: 0.12, tilt: -40 },
+  { seed: 5, base: 900, amplitude: 86, forms: 5, sharpness: 0.3, detail: 0.08, bumps: [[0.86, 0.1, 50]] },
+  { seed: 91, base: 990, amplitude: 70, forms: 4, sharpness: 0.12, detail: 0.05, tilt: 30 },
+];
+const frontSpecs: RidgeSpec[] = [
+  { seed: 8, base: 300, amplitude: 46, forms: 3, sharpness: 0, detail: 0.04, bumps: [[0.13, 0.2, 140], [0.97, 0.12, 40]] },
+  { seed: 64, base: 440, amplitude: 40, forms: 3, sharpness: 0, detail: 0.03, bumps: [[0.8, 0.26, 150], [0.36, 0.14, 30]] },
+];
+const fullSpecs: RidgeSpec[] = [
+  { seed: 11, base: 430, amplitude: 80, forms: 5, sharpness: 0.75, detail: 0.16, bumps: [[0.14, 0.07, 60]] },
+  { seed: 27, base: 470, amplitude: 56, forms: 6, sharpness: 0.5, detail: 0.12, tilt: -26 },
+  { seed: 5, base: 510, amplitude: 44, forms: 5, sharpness: 0.3, detail: 0.08 },
+  { seed: 91, base: 550, amplitude: 36, forms: 4, sharpness: 0.12, detail: 0.05, tilt: 20 },
+  { seed: 8, base: 588, amplitude: 26, forms: 3, sharpness: 0, detail: 0.04, bumps: [[0.18, 0.2, 40]] },
+  { seed: 64, base: 618, amplitude: 18, forms: 3, sharpness: 0, detail: 0.03, bumps: [[0.82, 0.24, 44]] },
+];
+
+const specs = part === "back" ? backSpecs : part === "front" ? frontSpecs : fullSpecs;
+const firstRidge = part === "front" ? 5 : 1;
+const ridges = specs.map((s, i) => ({ ...ridge(s, W, H), n: firstRidge + i }));
+
+// Haze: a vertical fade drawn over each ridge just above the next one's crest, so valleys fill with mist.
+const hazes = ridges.slice(1).map((next, i) => {
+  const top = next.top - 90;
+  const bottom = next.bottom + 4;
+  return { key: i, y: top, h: bottom - top };
+});
+
+// At dusk the sun has already set. By day it sits low behind the farthest ridge (drawn after it):
+// its centre goes just above the lowest crest point under it, so the ridge covers its lower part.
+const sunAt =
+  part === "back" ? { cx: 1412, r: 22 } : part === "full" && variant === "daybreak" ? { cx: 1180, r: 20 } : null;
+const sun = sunAt && {
+  ...sunAt,
+  cy: Math.max(...[-1, 0, 1].map((k) => ridges[0]!.yAt(sunAt.cx + k * sunAt.r * 0.6))) - sunAt.r * 0.3,
+};
+const grain = variant === "dusk" ? 0.12 : 0.08;
+const showSky = part !== "front";
+const viewBox = `0 0 ${W} ${H}`;
+const ratio = part === "front" ? "xMidYMin slice" : "xMidYMax slice";
+---
+
+<svg
+  class:list={["landscape", `landscape-${variant}`, `landscape-${part}`, className]}
+  viewBox={viewBox}
+  preserveAspectRatio={ratio}
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color: var(--l-sky-top)" />
+      <stop offset="0.62" style="stop-color: var(--l-sky-mid)" />
+      <stop offset="0.9" style="stop-color: var(--l-sky-low)" />
+    </linearGradient>
+    <linearGradient id={`${id}-haze`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color: var(--l-haze); stop-opacity: 0" />
+      <stop offset="0.75" style="stop-color: var(--l-haze); stop-opacity: var(--l-haze-strength)" />
+      <stop offset="1" style="stop-color: var(--l-haze); stop-opacity: var(--l-haze-strength)" />
+    </linearGradient>
+    <filter id={`${id}-grain`} x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" stitchTiles="stitch" result="noise" />
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.05" result="speckle" />
+      <feComposite in="speckle" in2="SourceAlpha" operator="in" result="grain" />
+      <feComponentTransfer in="grain" result="grainSoft">
+        <feFuncA type="linear" slope={grain} />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="SourceGraphic" />
+        <feMergeNode in="grainSoft" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g filter={`url(#${id}-grain)`}>
+    {showSky && <rect width={W} height={H} fill={`url(#${id}-sky)`} />}
+    {
+      sun && (
+        <g class="sun">
+          <circle cx={sun.cx} cy={sun.cy} r={sun.r} style="fill: var(--l-sun)" />
+        </g>
+      )
+    }
+    {
+      ridges.map((r, i) => (
+        <>
+          <clipPath id={`${id}-clip-${r.n}`}>
+            <path d={r.d} />
+          </clipPath>
+          <path d={r.d} style={`fill: var(--l-ridge-${r.n})`} />
+          {part === "back" && i < 4 && <path d={r.crest} class="rim" style={`stroke-opacity: ${0.42 - i * 0.1}`} />}
+          {hazes[i] && (
+            <rect
+              x="0"
+              y={hazes[i].y}
+              width={W}
+              height={hazes[i].h}
+              fill={`url(#${id}-haze)`}
+              clip-path={`url(#${id}-clip-${r.n})`}
+            />
+          )}
+        </>
+      ))
+    }
+  </g>
+</svg>
+
+<style>
+  /* Low sun catches the crests: a thin warm line along each ridge, fading toward the viewer. */
+  .rim {
+    fill: none;
+    stroke: var(--l-rim);
+    stroke-width: 1.6;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .landscape {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .landscape-daybreak {
+    --l-sky-top: var(--sky-top);
+    --l-sky-mid: color-mix(in oklab, var(--sky-top) 55%, var(--sky-low));
+    --l-sky-low: var(--sky-low);
+    --l-sun: var(--mark);
+    --l-haze: color-mix(in oklab, var(--sky-low) 45%, var(--sky-top));
+    --l-haze-strength: 0.62;
+    --l-rim: color-mix(in oklab, var(--sky-low) 70%, white);
+    --l-ridge-1: var(--ridge-1);
+    --l-ridge-2: var(--ridge-2);
+    --l-ridge-3: var(--ridge-3);
+    --l-ridge-4: var(--ridge-4);
+    --l-ridge-5: var(--ridge-5);
+    --l-ridge-6: var(--ridge-6);
+  }
+
+  .landscape-dusk {
+    --l-sky-top: var(--dusk-sky-top);
+    --l-sky-mid: color-mix(in oklab, var(--dusk-sky-top) 86%, var(--dusk-sky-low));
+    --l-sky-low: var(--dusk-sky-low);
+    --l-haze: color-mix(in oklab, var(--dusk-sky-low) 55%, var(--dusk-sky-top));
+    --l-haze-strength: 0.32;
+    --l-rim: var(--dusk-sky-low);
+    --l-ridge-1: var(--dusk-ridge-1);
+    --l-ridge-2: var(--dusk-ridge-2);
+    --l-ridge-3: var(--dusk-ridge-3);
+    --l-ridge-4: var(--dusk-ridge-4);
+    --l-ridge-5: var(--dusk-ridge-5);
+    --l-ridge-6: var(--dusk-ridge-6);
+  }
+</style>

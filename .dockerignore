@@ -1,28 +1,28 @@
+# Keep the build context to what `deploy/Dockerfile` needs: the pnpm workspace sources.
 **/node_modules
-.git
-
-**/dist
-**/build
-**/.next
-**/.nuxt
 **/.output
-**/.svelte-kit
-**/.astro
-**/.turbo
-.turbo
+**/.nitro
+**/.tanstack
+**/.vinxi
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/*.log
 
-**/.wrangler
-**/.alchemy
-**/.expo
-**/.vercel
-*.log
+# Local state and secrets never enter an image.
+.data
+.env
+.env.*
+!.env.example
 
-Dockerfile
-**/Dockerfile
-docker-compose.yml
-
-# Secrets stay out of image layers; runtime env comes from compose env_file,
-# build-time public values come from compose build args
-**/.env
-**/.env.*
-!**/.env.example
+# Not part of the server build.
+.git
+.github
+.claude
+.vscode
+.idea
+apps/site
+docs
+tickets
+deploy/*
+!deploy/start.mjs

@@ -1,0 +1,46 @@
+---
+title: Connect Langdock
+description: Add Octavo to Langdock as a remote MCP integration.
+navLabel: Langdock
+---
+
+You need the MCP address, for example `https://wiki.example.com/mcp`, on a public HTTPS address (Langdock cannot reach `localhost` or internal hosts), and the "Create integrations" permission in Langdock.
+
+<Callout kind="info" title="Not yet tested against Langdock itself">
+These are the steps from the Langdock tab under **Settings › Integrations**, not yet run end to end. If a menu name differs, look for the option to connect a remote MCP server.
+</Callout>
+
+<Steps>
+
+1. In Langdock, go to **Integrations** and choose **Create › Integration › Connect remote MCP**.
+2. Paste the MCP address; keep the transport on **Streamable HTTP**.
+3. Choose how Langdock signs in:
+   - **OAuth 2.0 (Dynamic Client Registration)**: choose **Connect**, sign in to Octavo, choose **Allow**. Each person connects their own account.
+   - **API Key**, header type **Authorization: Bearer**: paste a key from **Settings › API keys**. Everyone using the integration acts as the key's owner.
+4. Choose **List Server Features**, select tools and **Save**.
+
+</Steps>
+
+<Figure caption="The Langdock tab under Settings › Integrations, with your MCP address filled in.">
+  <Shot name="11-settings-integrations" alt="Octavo's Integrations settings page with the tabs Claude, Langdock and Other clients above numbered setup steps and the MCP address with a Copy button." />
+</Figure>
+
+For read-only, select only `search`, `fetch`, `list_spaces`, `list_pages` and `recent_changes`, not `create_page` and `update_page`. Writes also need **Allow AI to write** on and write access on the connection. See [MCP tools](/docs/connect-ai/mcp-tools/) and the [consent screen](/docs/connect-ai/claude/#the-consent-screen).
+
+`recall`, `remember` and `forget` appear only when the connection has the `notes` scope: allowed on the consent screen with OAuth, or a key with **Private notes and AI memory**. They reach the [private notes and AI memory](/docs/connect-ai/ai-memory/) of the person who connected, or of the key's owner.
+
+<Callout kind="warning" title="A shared key shares access">
+With an API key, every user of the integration reads what the key's owner can read, private spaces included, and with the `notes` scope also the owner's private notes and memory. Never share a key with that scope. Prefer OAuth. Otherwise use a **Read only** key from an account that belongs only to the spaces the integration should know.
+</Callout>
+
+Tools without MCP can use the [REST API](/docs/connect-ai/rest-api/) at `/api/v1` with the same key.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| Listing server features fails | The URL must end in `/mcp`, be public and use HTTPS. |
+| "AI access is turned off" | An Octavo admin switched off **AI access** under **Settings › Integrations**. |
+| Answers without the wiki | Enable the integration and its tools where you ask, and check that the connecting person (or key owner) can read the space. |
+| 401 with an API key | Header type must be `Authorization: Bearer`, the key must start with `oct_` and not be expired or revoked. |
+| 429 Too Many Requests | 120 MCP requests per minute per connection. A shared key reaches it sooner; with OAuth each person has their own. |

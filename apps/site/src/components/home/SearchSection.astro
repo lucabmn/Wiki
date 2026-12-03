@@ -1,0 +1,191 @@
+---
+/**
+ * Company knowledge and private notes in one search: a search panel whose results mix a company page
+ * and a private note, each marked with where it lives.
+ */
+import Icon from "../Icon.astro";
+import SpaceTile from "../app/SpaceTile.astro";
+---
+
+<section class="search-sec" id="knowledge" aria-labelledby="search-title">
+  <div class="container-page grid">
+    <div class="copy">
+      <h2 id="search-title" class="section-title"><span>What the company knows.</span> <span>What you know.</span></h2>
+      <p class="lede">Company spaces and private notes in one search. Private notes stay private, even from admins.</p>
+    </div>
+
+    <div
+      class="panel surface-dark"
+      role="img"
+      aria-label="A search for laptop stolen. Results come from the IT & Security space, from the searcher's own notes in My notes, marked Only you, and from the People space, with the word laptop highlighted."
+    >
+      <div class="query">
+        <Icon name="magnifying-glass" size={18} />
+        <span>laptop stolen</span>
+        <span class="key">Enter</span>
+      </div>
+      <ul class="results">
+        <li>
+          <SpaceTile color="iris" icon="shield-check" size="2.1em" />
+          <div class="hit">
+            <p class="title">Laptop lost or stolen</p>
+            <p class="passage">Report a lost <mark>laptop</mark> to IT within an hour, then lock it from the device portal.</p>
+          </div>
+          <span class="where">IT & Security</span>
+        </li>
+        <li class="is-private">
+          <SpaceTile color="plum" icon="lock-key" size="2.1em" />
+          <div class="hit">
+            <p class="title">Handover checklist</p>
+            <p class="passage">The old <mark>laptop</mark> goes back to Theo on Friday, wiped.</p>
+          </div>
+          <span class="where where-private"><Icon name="lock-key" weight="bold" size={13} />Only you</span>
+        </li>
+        <li>
+          <SpaceTile color="rose" icon="heart" size="2.1em" />
+          <div class="hit">
+            <p class="title">Equipment policy</p>
+            <p class="passage">Every <mark>laptop</mark> is insured. Theft needs a police report.</p>
+          </div>
+          <span class="where">People</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .search-sec {
+    padding-block: clamp(80px, 11vw, 150px);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(36px, 6vw, 88px);
+    align-items: center;
+  }
+
+  @media (width < 960px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .copy {
+    display: grid;
+    gap: 16px;
+  }
+
+  .copy h2 span {
+    display: block;
+  }
+
+  .lede {
+    margin: 0;
+  }
+
+  .panel {
+    border-radius: var(--r-xl);
+    background: var(--bg-panel);
+    box-shadow: var(--shadow-window);
+    overflow: clip;
+    font-size: clamp(0.8125rem, 0.75rem + 0.3vw, 0.9375rem);
+  }
+
+  .query {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--line);
+    font-size: 1.1em;
+    color: var(--fg);
+  }
+
+  .query :global(.icon) {
+    color: var(--fg-subtle);
+  }
+
+  .key {
+    margin-left: auto;
+    padding: 2px 8px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--line-strong);
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+
+  .results {
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+  }
+
+  .results li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: start;
+    padding: 14px 12px;
+    border-radius: var(--r-lg);
+  }
+
+  .results li + li {
+    border-top: 1px solid var(--line);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+
+  .hit p {
+    margin: 0;
+  }
+
+  .title {
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .passage {
+    margin-top: 3px !important;
+    color: var(--fg-muted);
+    line-height: 1.55;
+  }
+
+  mark {
+    background: var(--mark);
+    color: var(--on-mark);
+    border-radius: 2px;
+    padding: 0 0.12em;
+  }
+
+  .where {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-strong);
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+    white-space: nowrap;
+  }
+
+  /* Plum is the app's colour for what only its owner can see. */
+  .where-private {
+    border-color: color-mix(in oklab, var(--space-plum) 45%, transparent);
+    color: var(--space-plum);
+    font-weight: 500;
+  }
+
+  @media (width < 560px) {
+    .results li {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .where {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+</style>

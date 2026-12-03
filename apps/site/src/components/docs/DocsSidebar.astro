@@ -1,0 +1,90 @@
+---
+import type { NavItem } from "../../lib/docs";
+
+interface Props {
+  groups: Array<{ label: string; items: NavItem[] }>;
+  current: string;
+}
+
+const { groups, current } = Astro.props;
+---
+
+<nav class="docs-nav" aria-label="Documentation">
+  {
+    groups.map((group) => (
+      <div class="group">
+        <p class="group-label">{group.label}</p>
+        <ul>
+          {group.items.map((item) => (
+            <li>
+              <a href={item.href} aria-current={item.slug === current ? "page" : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</nav>
+
+<style>
+  .docs-nav {
+    display: grid;
+    gap: 22px;
+    font-size: 0.9rem;
+  }
+
+  .group-label {
+    margin: 0 0 6px;
+    padding-left: 12px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  a {
+    position: relative;
+    display: block;
+    padding: 5px 12px;
+    border-radius: var(--r-md);
+    color: var(--fg-muted);
+    text-decoration: none;
+    line-height: 1.4;
+  }
+
+  a:hover {
+    color: var(--fg);
+    background: var(--bg-hover);
+  }
+
+  /* Current page: raised row and the mark-yellow bar, never colour alone. */
+  a[aria-current="page"] {
+    color: var(--fg);
+    background: var(--bg-active);
+    font-weight: 500;
+  }
+
+  a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--mark-strong);
+  }
+
+  @media (forced-colors: active) {
+    a[aria-current="page"]::before {
+      background: CanvasText;
+    }
+  }
+</style>

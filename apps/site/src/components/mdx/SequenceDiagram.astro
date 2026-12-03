@@ -1,0 +1,307 @@
+---
+/**
+ * A message sequence between two to four parties (lanes), one row per message.
+ * Wide: lanes with lifelines and arrows between them. Narrow (< 560px): a numbered list that names sender and receiver.
+ * A step with `to` equal to `from` is an action inside one party. `mark` highlights the one step the diagram is about.
+ * Arrows run a short dash flow three times, in order, then rest (none under reduced motion).
+ */
+import "../../styles/diagrams.css";
+
+export interface SequenceStep {
+  from: number;
+  to: number;
+  label: string;
+  mark?: boolean | undefined;
+}
+
+interface Props {
+  lanes: string[];
+  steps: SequenceStep[];
+  caption?: string | undefined;
+  label: string;
+}
+
+const { lanes, steps, caption, label } = Astro.props;
+const n = lanes.length;
+---
+
+<figure class="dg seq" data-pagefind-ignore style={`--lanes:${n}`}>
+  <div class="lanes" aria-hidden="true">
+    {lanes.map((lane) => <span class="lane-head">{lane}</span>)}
+  </div>
+  <ol class="msgs" aria-label={label}>
+    {
+      steps.map((s, i) => {
+        const a = Math.min(s.from, s.to);
+        const b = Math.max(s.from, s.to);
+        const self = s.from === s.to;
+        const dir = s.to > s.from ? "right" : "left";
+        return (
+          <li class:list={["msg", { "is-mark": s.mark, "is-self": self }]} style={`--i:${i}`}>
+            {lanes.map((_, col) => (
+              <span class="life" style={`grid-column:${col + 1}`} aria-hidden="true" />
+            ))}
+            <span class="who">
+              {self ? lanes[s.from] : `${lanes[s.from]} to ${lanes[s.to]}`}
+            </span>
+            {self ? (
+              <span class="note" style={`grid-column:${a + 1}`}>
+                <span class="txt">{s.label}</span>
+              </span>
+            ) : (
+              <span class:list={["arrow", dir]} style={`grid-column:${a + 1} / ${b + 2};--k:${b - a + 1}`}>
+                <span class="txt">{s.label}</span>
+                <span class="line" aria-hidden="true">
+                  <svg viewBox="0 0 10 10" class="head" aria-hidden="true">
+                    <path d="M1 1 L9 5 L1 9" />
+                  </svg>
+                </span>
+              </span>
+            )}
+          </li>
+        );
+      })
+    }
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .seq {
+    --lanes: 3;
+  }
+
+  .lanes,
+  .msg {
+    display: grid;
+    grid-template-columns: repeat(var(--lanes), minmax(0, 1fr));
+  }
+
+  .lanes {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .lane-head {
+    justify-self: center;
+    padding: 4px 12px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+    font-weight: 600;
+    color: var(--fg);
+    text-align: center;
+  }
+
+  .msgs {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0 0;
+    counter-reset: msg;
+  }
+
+  .msg {
+    counter-increment: msg;
+    align-items: end;
+    min-height: 52px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .life {
+    grid-row: 1;
+    justify-self: center;
+    align-self: stretch;
+    width: 1px;
+    background: var(--line-strong);
+  }
+
+  .who {
+    display: none;
+  }
+
+  .arrow,
+  .note {
+    grid-row: 1;
+    position: relative;
+    display: grid;
+    gap: 4px;
+    padding-bottom: 8px;
+  }
+
+  /* Span from the centre of the first lane to the centre of the last one. */
+  .arrow {
+    margin-inline: calc(100% / var(--k) / 2);
+  }
+
+  .txt {
+    justify-self: center;
+    max-width: 100%;
+    padding: 1px 8px;
+    border-radius: var(--r-xs);
+    background: var(--bg-base);
+    color: var(--fg-muted);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .txt::before {
+    content: counter(msg) "  ";
+    color: var(--fg-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .is-mark .txt {
+    background: var(--mark);
+    color: var(--on-mark);
+  }
+
+  .is-mark .txt::before {
+    color: color-mix(in oklab, var(--on-mark) 60%, var(--mark));
+  }
+
+  .line {
+    position: relative;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--fg-subtle) 0 4px, transparent 4px 9px);
+  }
+
+  .is-mark .line {
+    background: var(--fg);
+  }
+
+  .head {
+    position: absolute;
+    top: -4px;
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: var(--fg-muted);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .right .head {
+    right: -2px;
+  }
+
+  .left .head {
+    left: -2px;
+    rotate: 180deg;
+  }
+
+  .note {
+    justify-self: center;
+    width: min(100%, 220px);
+  }
+
+  .note .txt {
+    padding: 6px 10px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+  }
+
+  .is-mark .note .txt {
+    border-color: var(--mark);
+    background: var(--mark);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .line {
+      animation: seq-right 1.2s linear 3;
+      animation-delay: calc(var(--i) * 0.18s);
+    }
+
+    .left .line {
+      animation-name: seq-left;
+    }
+  }
+
+  @keyframes seq-right {
+    to {
+      background-position: 9px 0;
+    }
+  }
+
+  @keyframes seq-left {
+    to {
+      background-position: -9px 0;
+    }
+  }
+
+  /* Narrow: a numbered list, sender and receiver named in words. */
+  @container (width < 560px) {
+    .lanes {
+      display: none;
+    }
+
+    .msgs {
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .msg {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2px;
+      min-height: 0;
+      padding: 8px 12px 10px;
+      border-left: 2px solid var(--line-strong);
+    }
+
+    .msg.is-mark {
+      border-left-color: var(--mark);
+    }
+
+    .life,
+    .line {
+      display: none;
+    }
+
+    .who {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--fg-subtle);
+    }
+
+    .who::before {
+      content: counter(msg) "  ";
+      font-variant-numeric: tabular-nums;
+    }
+
+    .arrow,
+    .note {
+      grid-column: 1 !important;
+      grid-row: auto;
+      margin: 0;
+      padding: 0;
+      width: auto;
+      justify-self: start;
+    }
+
+    .txt,
+    .note .txt {
+      justify-self: start;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--fg);
+      font-size: 0.875rem;
+      text-align: left;
+    }
+
+    .is-mark .txt,
+    .is-mark .note .txt {
+      padding: 0 4px;
+      background: var(--mark);
+    }
+
+    .txt::before {
+      content: none;
+    }
+  }
+</style>

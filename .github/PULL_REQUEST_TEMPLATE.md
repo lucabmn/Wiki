@@ -1,5 +1,5 @@
 <!--
-  Thanks for contributing to Wiki!
+  Thanks for contributing to Octavo!
   Keep PRs focused — one logical change per PR. See CONTRIBUTING.md.
 -->
 
@@ -23,12 +23,14 @@
 ## Affected areas
 
 - [ ] Web app (`apps/web`)
-- [ ] Server (`apps/server`)
-- [ ] Terminal UI (`apps/tui`)
-- [ ] API / business logic (`packages/api`)
+- [ ] Docs site (`apps/site`)
+- [ ] API / REST (`packages/api`)
+- [ ] MCP / AI access (`packages/mcp`)
+- [ ] Domain logic or search (`packages/core`)
 - [ ] Auth / permissions (`packages/auth`)
 - [ ] Database / schema (`packages/db`)
 - [ ] UI components (`packages/ui`)
+- [ ] Self-hosting / Docker (`deploy/`)
 
 ## How was this tested?
 
@@ -36,11 +38,10 @@
 
 ## Checklist
 
-- [ ] `pnpm check-types` passes
+- [ ] `pnpm check` passes (format, lint, type check)
 - [ ] `pnpm test` passes
-- [ ] `pnpm check` (Oxlint + Oxfmt) passes
 - [ ] I added or updated tests for behavior changes where practical
-- [ ] I updated relevant documentation (README, `docs/`, code comments)
+- [ ] I updated relevant documentation (README, docs in `apps/site`, `.env.example`)
 - [ ] Database schema changes include a generated migration (`pnpm db:generate`)
 
 ## Screenshots / notes

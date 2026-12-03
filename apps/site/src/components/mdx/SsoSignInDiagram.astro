@@ -1,0 +1,23 @@
+---
+/** Sign-in through a workspace's identity provider (OIDC), from work email to an Octavo session. */
+import SequenceDiagram from "./SequenceDiagram.astro";
+
+interface Props {
+  caption?: string;
+  provider?: string;
+}
+
+const { caption, provider = "Entra ID" } = Astro.props;
+const steps = [
+  { from: 0, to: 1, label: "Enters a work email" },
+  { from: 1, to: 1, label: "Finds the SSO provider for that domain" },
+  { from: 1, to: 2, label: "Redirects to the provider" },
+  { from: 0, to: 2, label: "Signs in, with MFA if the provider requires it" },
+  { from: 2, to: 1, label: "Returns to the callback URL with a code", mark: true },
+  { from: 1, to: 2, label: "Exchanges the code, checks the ID token" },
+  { from: 1, to: 1, label: "Creates or links the account" },
+  { from: 1, to: 0, label: "Signed in to the workspace" },
+];
+---
+
+<SequenceDiagram lanes={["Person", "Octavo", provider]} steps={steps} caption={caption} label={`Single sign-on through ${provider}`} />

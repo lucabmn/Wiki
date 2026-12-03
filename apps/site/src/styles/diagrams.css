@@ -1,0 +1,119 @@
+/* Shared vocabulary for the HTML diagrams: sheets (nodes), wires (connectors) with a slow dash flow. */
+.dg {
+  margin: 2em 0;
+  container-type: inline-size;
+  font-size: 0.875rem;
+}
+
+.dg-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px 14px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  color: var(--fg-muted);
+  line-height: 1.45;
+}
+
+.dg-node strong {
+  color: var(--fg);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.dg-node .icon {
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+
+.dg-node.is-mark {
+  background: var(--mark);
+  border-color: var(--mark);
+  color: color-mix(in oklab, var(--on-mark) 78%, var(--mark));
+}
+
+.dg-node.is-mark strong,
+.dg-node.is-mark .icon {
+  color: var(--on-mark);
+}
+
+.dg-wire {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 40px;
+  font-size: 0.75rem;
+  color: var(--fg-muted);
+  text-align: center;
+}
+
+.dg-wire::before {
+  content: "";
+  width: 100%;
+  min-width: 40px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--fg-subtle) 0 4px, transparent 4px 9px);
+}
+
+.dg-wire.is-both::before {
+  background:
+    repeating-linear-gradient(90deg, var(--fg-subtle) 0 4px, transparent 4px 9px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dg-wire::before {
+    animation: dg-flow 1.6s linear infinite;
+  }
+
+  .dg-wire.is-both::before {
+    animation-name: dg-flow, dg-pulse;
+    animation-duration: 1.6s, 3.2s;
+  }
+}
+
+@keyframes dg-flow {
+  to {
+    background-position: 9px 0;
+  }
+}
+
+@keyframes dg-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.dg figcaption,
+.dg-caption {
+  margin-top: 12px;
+  font-size: 0.875rem;
+  color: var(--fg-muted);
+}
+
+@container (width < 640px) {
+  .dg-wire::before {
+    width: 2px;
+    min-width: 2px;
+    height: 26px;
+    background: repeating-linear-gradient(180deg, var(--fg-subtle) 0 4px, transparent 4px 9px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dg-wire::before {
+      animation-name: dg-flow-down;
+    }
+  }
+}
+
+@keyframes dg-flow-down {
+  to {
+    background-position: 0 9px;
+  }
+}

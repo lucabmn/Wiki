@@ -1,0 +1,216 @@
+/*
+ * Page content added on top of `.prose-octavo` (packages/ui base.css): colours, alignment, files,
+ * collapsible sections, image alignment and table column widths. Shared by the read view and the editor.
+ */
+
+.prose-octavo,
+.color-scope {
+  --c-gray: var(--fg-muted);
+  --c-red: color-mix(in oklab, var(--danger) 85%, var(--fg));
+  --c-orange: color-mix(in oklab, var(--space-coral) 80%, var(--fg));
+  --c-green: color-mix(in oklab, var(--success) 82%, var(--fg));
+  --c-blue: color-mix(in oklab, var(--info) 82%, var(--fg));
+  --c-purple: color-mix(in oklab, var(--space-plum) 82%, var(--fg));
+}
+
+/* Text colours are names; the theme decides the shade. */
+:is(.prose-octavo, .color-scope) :not(mark)[data-color="gray"] {
+  color: var(--c-gray);
+}
+:is(.prose-octavo, .color-scope) :not(mark)[data-color="red"] {
+  color: var(--c-red);
+}
+:is(.prose-octavo, .color-scope) :not(mark)[data-color="orange"] {
+  color: var(--c-orange);
+}
+:is(.prose-octavo, .color-scope) :not(mark)[data-color="green"] {
+  color: var(--c-green);
+}
+:is(.prose-octavo, .color-scope) :not(mark)[data-color="blue"] {
+  color: var(--c-blue);
+}
+:is(.prose-octavo, .color-scope) :not(mark)[data-color="purple"] {
+  color: var(--c-purple);
+}
+
+/* Coloured highlights: the same marker stroke as the yellow default, other ink. */
+:is(.prose-octavo, .color-scope) mark[data-color="green"] {
+  background: color-mix(in srgb, var(--success) 30%, transparent);
+}
+:is(.prose-octavo, .color-scope) mark[data-color="blue"] {
+  background: color-mix(in srgb, var(--info) 30%, transparent);
+}
+:is(.prose-octavo, .color-scope) mark[data-color="purple"] {
+  background: color-mix(in srgb, var(--space-plum) 30%, transparent);
+}
+:is(.prose-octavo, .color-scope) mark[data-color="red"] {
+  background: color-mix(in srgb, var(--danger) 28%, transparent);
+}
+:is(.prose-octavo, .color-scope) mark[data-color="gray"] {
+  background: color-mix(in srgb, var(--fg-muted) 26%, transparent);
+}
+
+.prose-octavo :is(p, h1, h2, h3)[style*="text-align"] {
+  text-wrap: balance;
+}
+
+/* Images narrower than the column can sit at either edge. */
+.prose-octavo figure[data-image][data-align="left"] {
+  margin-left: 0;
+}
+.prose-octavo figure[data-image][data-align="right"] {
+  margin-right: 0;
+}
+.prose-octavo figure[data-image][data-align="left"] img,
+.prose-octavo figure[data-image][data-align="left"] .image-zoom {
+  margin-left: 0;
+}
+.prose-octavo figure[data-image][data-align="right"] img,
+.prose-octavo figure[data-image][data-align="right"] .image-zoom {
+  margin-right: 0;
+}
+.prose-octavo figure[data-image][data-align="left"] figcaption {
+  text-align: left;
+}
+.prose-octavo figure[data-image][data-align="right"] figcaption {
+  text-align: right;
+}
+
+/* Files: one row with type, name, size and download. */
+.attachment-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 30rem;
+  padding: 0.55rem 0.55rem 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-raised);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.attachment-card:hover {
+  border-color: var(--line-strong);
+}
+.attachment-card.is-selected {
+  outline: 2px solid var(--mark);
+  outline-offset: 2px;
+}
+:root[data-theme="light"] .attachment-card.is-selected {
+  outline-color: var(--fg);
+}
+.attachment-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--r-sm);
+  background: var(--bg-active);
+  color: var(--fg-muted);
+}
+.attachment-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.prose-octavo .attachment-name,
+.attachment-name {
+  overflow: hidden;
+  color: var(--fg);
+  font-weight: 500;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prose-octavo a.attachment-name:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--mark);
+}
+.attachment-meta {
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+}
+.prose-octavo .attachment-action,
+.attachment-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-md);
+  color: var(--fg-muted);
+  text-decoration: none;
+}
+.attachment-action:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+/* Collapsible sections (read view: <details>; editor: Tiptap's details node). */
+.prose-octavo details.section-block,
+.prose-octavo [data-type="details"] {
+  border-radius: var(--r-md);
+}
+.prose-octavo details.section-block > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-left: -0.15rem;
+  padding: 0.1rem 0.15rem;
+  border-radius: var(--r-sm);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.prose-octavo details.section-block > summary::-webkit-details-marker {
+  display: none;
+}
+.prose-octavo details.section-block > summary::before,
+.prose-octavo [data-type="details"] > button::before {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.2rem;
+  border-right: 1.5px solid var(--fg-muted);
+  border-bottom: 1.5px solid var(--fg-muted);
+  transform: translateY(-0.12rem) rotate(-45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.prose-octavo details.section-block[open] > summary::before,
+.prose-octavo [data-type="details"].is-open > button::before {
+  transform: translateY(-0.2rem) rotate(45deg);
+}
+.prose-octavo details.section-block > summary:hover {
+  background: var(--bg-hover);
+}
+.prose-octavo .section-body {
+  margin-top: 0.5em;
+  padding-left: 1.05rem;
+}
+.prose-octavo .section-body > * + * {
+  margin-top: 0.6em;
+}
+
+/* A checklist item's text sits on the checkbox's line (the generic `li > * + *` gap would push it down). */
+.prose-octavo ul[data-type="taskList"] > li > div {
+  margin-top: 0;
+}
+
+/* Tables with stored column widths keep them (and scroll sideways when wider than the column). */
+.prose-octavo table.has-widths {
+  table-layout: fixed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prose-octavo details.section-block > summary::before,
+  .prose-octavo [data-type="details"] > button::before {
+    transition: none;
+  }
+}

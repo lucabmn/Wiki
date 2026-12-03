@@ -54,12 +54,15 @@ body:
       multiple: true
       options:
         - Web app (apps/web)
-        - Server (apps/server)
-        - Terminal UI (apps/tui)
-        - API / business logic (packages/api)
+        - Docs site (apps/site)
+        - API / REST (packages/api)
+        - MCP / AI access (packages/mcp)
+        - Search
+        - Domain logic (packages/core)
         - Auth / permissions (packages/auth)
         - Database / schema (packages/db)
         - UI components (packages/ui)
+        - Self-hosting / Docker (deploy)
         - Build / tooling / CI
         - Not sure
     validations:
@@ -71,11 +74,11 @@ body:
       label: Environment
       description: Relevant versions and platform.
       placeholder: |
-        - OS: macOS 15.4
-        - Node: 22.x
-        - pnpm: 10.32.1
-        - Browser (if web): Chrome 130
-        - Deployment: local dev / Docker Compose / other
+        - Octavo version or commit: v0.1.0 / abc1234
+        - Deployment: Docker Compose (deploy/) / local dev (PGlite) / other
+        - Database: bundled Postgres / external Postgres / PGlite
+        - OS and browser (if web): Ubuntu 24.04, Firefox 146
+        - Node (if not Docker): 26.x
     validations:
       required: false
 

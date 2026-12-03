@@ -1,39 +1,73 @@
+# apps/site is intentionally not part of the workspace yet (built standalone).
 packages:
-  - apps/*
+  - apps/web
   - packages/*
+  - tooling/*
+
+catalogMode: prefer
+
+catalog:
+  # Toolchain
+  vite-plus: 1.8.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  typescript: ^7.0.2
+  "@types/node": ^26.6.11
+  playwright-core: ^1.65.2
+  # Shared runtime
+  zod: ^4.6.7
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  "@types/react": ^19.3.3
+  "@types/react-dom": ^19.3.0
+  "@paralleldrive/cuid2": ^3.3.0
+  # Data
+  drizzle-orm: ^0.45.4
+  drizzle-kit: ^0.31.11
+  "@electric-sql/pglite": ^0.6.1
+  "@electric-sql/pglite-pgvector": ^0.1.1
+  pg: ^8.23.1
+  "@types/pg": ^8.23.1
+  # Auth (Better Auth moves as one set)
+  better-auth: 1.7.29
+  "@better-auth/api-key": 1.7.29
+  "@better-auth/cimd": 1.7.29
+  "@better-auth/mcp": 1.7.29
+  "@better-auth/oauth-provider": 1.7.29
+  "@better-auth/passkey": 1.7.29
+  "@better-auth/sso": 1.7.29
+  # API
+  "@orpc/client": ^1.17.3
+  "@orpc/openapi": ^1.17.3
+  "@orpc/server": ^1.17.3
+  "@orpc/tanstack-query": ^1.17.3
+  "@orpc/zod": ^1.17.3
+  # Editor
+  "@tiptap/core": ^3.35.1
+  "@tiptap/pm": ^3.35.1
+  marked: ^18.4.0
+  # MCP
+  "@modelcontextprotocol/server": ^2.4.0
+  "@modelcontextprotocol/client": ^2.4.0
+  "@huggingface/transformers": ^4.3.2
+  onnxruntime-node: 1.30.0
+  happy-dom: ^21.0.4
+  "@base-ui/react": ^1.9.0
+
+overrides:
+  vite@*: "catalog:"
+
 allowBuilds:
   esbuild: true
   sharp: true
-  lefthook: true
-overrides:
-  # Better Auth moves as one set. From 1.7.0-rc the plugins need new columns
-  # (sso: account.issuer, scim: scimProvider.providerKey) and scim ships a
-  # rewritten API this app is not migrated to — an upgrade is a migration, not
-  # a bump. Pinning core keeps a plugin from dragging it forward on its own.
-  "@better-auth/core": 1.7.0-beta.10
-  brace-expansion: 5.0.8
-  fast-uri: 3.1.4
-  "@hocuspocus/extension-redis>ioredis": 6.0.0
-  js-yaml: 5.2.2
-  postcss: 8.5.18
-catalog:
-  dotenv: ^17.4.2
-  zod: ^4.6.7
-  typescript: ^7
-  "@types/bun": ^1.4.4
-  hono: ^4.13.16
-  "@orpc/server": ^1.16.1
-  "@orpc/openapi": ^1.16.1
-  "@orpc/zod": ^1.16.1
-  better-auth: 1.7.18
-  evlog: ^2.35.1
-  lucide-react: ^1.69.0
-  next-themes: ^0.4.6
-  react: ^19.3.1
-  react-dom: ^19.3.1
-  sonner: ^2.0.8
-  tailwindcss: ^4.3.4
-  "@orpc/client": ^1.16.1
-  "@types/react": ^19.3.0
-  "@types/react-dom": ^19.3.0
-  vitest: ^3.2.4
+  onnxruntime-node: true
+  protobufjs: true
+
+minimumReleaseAgeExclude:
+  - "@vitejs/plugin-react@6.3.1"
+  - nodemailer@10.6.3
+
+permissions:
+  "@tanstack/react-router":
+    skills: false
+  "@tanstack/react-start":
+    skills: false

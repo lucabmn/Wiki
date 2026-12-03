@@ -1,0 +1,106 @@
+---
+title: How search works
+description: Pages are split at their headings and indexed by meaning and by exact words. Each result says how clearly it matches, and search covers only what the person may read.
+---
+
+The search page, the command palette, the assistants' `search` and `recall` tools and the REST API use the same search. The palette (<Kbd>Ctrl</Kbd> <Kbd>K</Kbd>) jumps to pages by title as you type; <Kbd>Enter</Kbd> opens the search page. There you choose what to search (**Everything**, **Shared wiki**, **My notes** or **AI memory**), a space, and the last update (past week, month or year).
+
+<Figure caption="A German question finds an English page by meaning. Matched words are marked in yellow.">
+  <Shot name="09-search" alt="Octavo's search page with the German query Was tun, wenn mein Laptop gestohlen wurde. One result, Laptop lost or stolen in IT & Security, shows passages under What you do and Introduction with the word laptop highlighted. Filters on the left: Show with Everything, Shared wiki, My notes and AI memory; Space with All spaces and each space; Updated with Any time, Past week, Past month and Past year." />
+</Figure>
+
+<Figure caption="Indexing happens on save. Ranking happens per query, only over pages the person may read.">
+  <SearchPipelineDiagram />
+</Figure>
+
+## On save
+
+A save puts the page on an index queue in the database (nothing is lost on restart). A worker in the Octavo process handles it, so a slow model never holds up typing.
+
+<Steps>
+
+1. The page is converted to Markdown, the text assistants read.
+2. It is split along headings into passages of about 350 tokens (at most 400), with a short overlap inside a section. List items, table rows and code lines are never cut. Each passage keeps its heading path, such as *What you do › Report the loss*, and its language: German, English or other. A passage too short to tell takes the page's language. After an upgrade, the background sweep adds the language to older passages without re-embedding them.
+3. Passages are hashed; unchanged ones keep their embedding.
+4. Changed passages are embedded with the page title and heading path. Every passage also gets a full-text entry.
+
+</Steps>
+
+Search does not wait for the worker: before it runs, it indexes pages saved a moment ago in the spaces it searches (up to five). A page saved, or a memory an assistant stored with `remember`, is found by the next search.
+
+## On search
+
+Three lookups run in the same PostgreSQL database:
+
+| Lookup | Method | Finds |
+| --- | --- | --- |
+| Meaning | Cosine distance on a pgvector HNSW index | "time off" finds the holiday policy. Passages in the question's language and in the other language are compared separately, and the model's preference for its own language is corrected, so a German question finds an English page and the other way round |
+| Keyword | Postgres full-text on words and their beginnings. Rare words count more than common ones; a word found in a fifth of all passages or more never matches on its own | Names and words as typed. Error codes, commands and file names such as `E122` or `wg-quick` count as a signal of their own |
+| Title | Share of the question's words in a page title, tolerating small typos, and how close the title is in meaning | Pages by name or topic |
+
+The lists are merged with Reciprocal Rank Fusion: a result scores `1 / (60 + rank)` in each list, summed, with title matches weighted a little higher.
+
+**Other phrasings.** People ask in everyday words; pages use official terms, often in another language. Assistants and API clients can send up to three alternatives with a question, for example its translation and the likely page title. Each one is searched like the question, and the lists are merged. An alternative can lift a page by one strength level at most, so more phrasings cannot turn a loose match into a clear one. The search page sends the question as typed.
+
+**Permissions first.** The filter is part of every lookup: only spaces the person can open, no trashed pages, drafts only where they can edit. A passage from a private space never reaches a non-member, not even as a count. The same applies to assistants and API keys.
+
+**Results** are grouped by page, up to three passages each, with title, space, link, last update, heading path and marked matches. Assistants get the same passages with links to cite.
+
+## How clear a match is
+
+Every result has a strength, and results are ordered by it first:
+
+| Strength | When |
+| --- | --- |
+| `strong` | An identifier from the question, a title that covers it, most of its words in one passage, or very close meaning |
+| `partial` | Related: half of the words, part of the title, or close meaning. May not answer the question |
+| `weak` | Only loosely similar |
+
+When every result is weak, the wiki probably does not cover the question. The search page then heads the results with **No clear match. Loosely related**, and `search` and `recall` tell the assistant that nothing matches clearly and to say the wiki does not cover it instead of guessing.
+
+<Figure caption="A question the wiki does not answer.">
+  <Shot name="09b-search-no-clear-match" alt="Octavo's search page with the query Who maintains the company sailboat. Above the only result, Who's who in People, the line No clear match. Loosely related." />
+</Figure>
+
+The meaning part of the strength is calibrated for the default model family (e5). With another model, a match by meaning alone counts as `partial`.
+
+## Optional reranker
+
+With `SEARCH_RERANK=local`, a second local model re-reads the best passages of each search together with the question and reorders them. Ranking improves, but a search takes about nine times as long, so it is off by default. It needs about 120 MB more in the model cache. Searches never wait for it to load, and keep their order if it fails. See [Configuration](/docs/self-hosting/configuration/#search-embeddings).
+
+## Without a model
+
+While the model loads, or if it cannot load, search runs on keywords and titles alone. The search page shows **Keyword matches only right now**, results carry `mode: "keyword"`, and assistants are told that pages using other words or another language may be missing. With fewer than three pages found, the keyword match is loosened.
+
+`EMBEDDING_PROVIDER` picks the model: `local` (default, `Xenova/multilingual-e5-small` on the CPU inside Octavo), `openai` (any OpenAI-compatible endpoint) or `none` (keywords only). See [Embedding providers](/docs/search/embedding-providers/). Admins see the state under **Settings › Search index**.
+
+## Measured quality and speed
+
+Measured on one machine, with the default local model and no reranker, on the demo workspace and a synthetic one. Not measured on a PostgreSQL server with pgvector.
+
+The demo workspace has 67 pages and 287 test questions in German and English. The 70 held-out questions, 9 of them without an answer in the wiki, were never used for tuning, so their numbers are the ones to trust.
+
+| Held-out questions | As asked | With two alternatives |
+| --- | --- | --- |
+| Right page first | 77 % | 84 % |
+| Right page in the first three | 90 % | 97 % |
+| Short everyday questions only (16): right page first | 63 % | 69 % |
+| Short everyday questions only: in the first three | 81 % | 94 % |
+| Question in one language, page in the other (25): right page first | 68 % | 84 % |
+| Not answered by the wiki, recognised as not covered (9) | 7 of 9 | 7 of 9 |
+
+Short everyday questions are the hardest and the closest to real use. The alternatives in this test were written by us from the question, not by a live assistant, so the right column is an upper estimate.
+
+On a synthetic workspace with 5,200 pages (29,654 passages) in embedded PGlite:
+
+| Search | Median | 95th percentile |
+| --- | --- | --- |
+| Everything | 62 to 67 ms | 149 to 174 ms |
+| One space | 45 ms | 67 ms |
+| `recall` | 24 ms | 55 ms |
+| Everything, with two alternatives | 175 to 181 ms | 414 to 420 ms |
+| Everything, with three alternatives | 209 to 214 ms | 536 to 545 ms |
+
+`packages/core/src/search/eval.ts` and `bench.ts` in the repository run both measurements.
+
+Assistants call `search` and, with the `notes` scope, `recall`; then `fetch` with a page id for the whole page. All are permission-checked and audited. See [MCP tools](/docs/connect-ai/mcp-tools/#search).

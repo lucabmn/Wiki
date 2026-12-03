@@ -1,0 +1,73 @@
+---
+/** Assistant ⇄ MCP server ⇄ permission check ⇄ wiki, with what travels on each wire. */
+import "../../styles/diagrams.css";
+import Icon from "../Icon.astro";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="dg mcp" data-pagefind-ignore>
+  <div class="row">
+    <div class="dg-node">
+      <Icon name="chat-teardrop-text" size={18} />
+      <strong>Assistant</strong>
+      <span>Claude, Langdock or any MCP client</span>
+    </div>
+    <div class="dg-wire is-both"><span>Tool call with an OAuth token or API key</span></div>
+    <div class="dg-node">
+      <Icon name="plugs-connected" size={18} />
+      <strong>MCP server</strong>
+      <span><code>/mcp</code> on your Octavo, Streamable HTTP</span>
+    </div>
+    <div class="dg-wire is-both"><span>Acts as the person who connected it</span></div>
+    <div class="dg-node">
+      <Icon name="lock-key" size={18} />
+      <strong>Permission check</strong>
+      <span>Role, space access, scopes, AI access on</span>
+    </div>
+    <div class="dg-wire is-both"><span>Only readable spaces</span></div>
+    <div class="dg-node is-mark">
+      <Icon name="book-open-text" size={18} />
+      <strong>Wiki</strong>
+      <span>Passages and pages, each call written to the audit log</span>
+    </div>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 0.8fr minmax(0, 1fr) 0.8fr minmax(0, 1fr) 0.8fr minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .dg-wire {
+    padding: 0 6px;
+    width: 100%;
+  }
+
+  code {
+    font-size: 0.85em;
+  }
+
+  @container (width < 640px) {
+    .row {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .dg-wire {
+      grid-template-columns: auto 1fr;
+      justify-items: start;
+      align-items: center;
+      gap: 12px;
+      padding: 0 0 0 26px;
+      text-align: left;
+    }
+  }
+</style>

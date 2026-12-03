@@ -1,34 +1,30 @@
 {
-  "name": "@nilovon-wiki/db",
+  "name": "@octavo/db",
+  "version": "0.0.0",
+  "private": true,
   "type": "module",
   "exports": {
-    ".": {
-      "default": "./src/index.ts"
-    },
-    "./*": {
-      "default": "./src/*.ts"
-    }
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts",
+    "./schema/*": "./src/schema/*.ts",
+    "./*": "./src/*.ts"
   },
   "scripts": {
-    "db:push": "drizzle-kit push",
-    "db:generate": "drizzle-kit generate",
-    "db:studio": "drizzle-kit studio",
-    "db:migrate": "drizzle-kit migrate",
-    "check-types": "tsc --noEmit"
+    "generate": "drizzle-kit generate",
+    "reset": "node src/reset.ts"
   },
   "dependencies": {
-    "@nilovon-wiki/env": "workspace:*",
-    "@paralleldrive/cuid2": "^3.3.0",
-    "dotenv": "catalog:",
-    "drizzle-orm": "^0.45.4",
-    "pg": "^8.23.1",
-    "zod": "catalog:"
+    "@electric-sql/pglite": "catalog:",
+    "@electric-sql/pglite-pgvector": "catalog:",
+    "@octavo/env": "workspace:*",
+    "@paralleldrive/cuid2": "catalog:",
+    "drizzle-orm": "catalog:",
+    "pg": "catalog:"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.4",
-    "@nilovon-wiki/config": "workspace:*",
-    "@types/pg": "^8.23.1",
-    "drizzle-kit": "^0.31.10",
-    "typescript": "catalog:"
+    "@octavo/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "drizzle-kit": "catalog:"
   }
 }

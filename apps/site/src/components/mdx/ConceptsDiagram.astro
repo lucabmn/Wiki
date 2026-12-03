@@ -1,0 +1,174 @@
+---
+/** Workspace → spaces → nested pages, with who can see which space. */
+import "../../styles/diagrams.css";
+import SpaceTile from "../app/SpaceTile.astro";
+import Icon from "../Icon.astro";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="dg concepts" data-pagefind-ignore>
+  <div class="ws">
+    <p class="ws-head">
+      <span class="ws-tile">F</span>
+      <span><strong>Fernhill Robotics</strong> <span class="muted">workspace</span></span>
+      <span class="roles">Owner, admin, editor, viewer</span>
+    </p>
+    <div class="spaces">
+      <div class="space">
+        <p class="space-head">
+          <SpaceTile color="sky" icon="cpu" size="1.6em" />
+          <strong>Engineering</strong>
+          <span class="badge">Every member</span>
+        </p>
+        <ul class="tree">
+          <li>Architecture overview</li>
+          <li>
+            Operations
+            <ul>
+              <li class="hit">Incident runbook</li>
+              <li>On-call rota</li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      <div class="space">
+        <p class="space-head">
+          <SpaceTile color="rose" icon="users-three" size="1.6em" />
+          <strong>People</strong>
+          <span class="badge">Every member</span>
+        </p>
+        <ul class="tree">
+          <li>Time-off policy</li>
+          <li>Onboarding checklist</li>
+        </ul>
+      </div>
+      <div class="space is-private">
+        <p class="space-head">
+          <SpaceTile color="iris" icon="shield-check" size="1.6em" />
+          <strong>IT & Security</strong>
+          <span class="badge"><Icon name="lock-simple" size={12} />Members only</span>
+        </p>
+        <ul class="tree">
+          <li>VPN setup</li>
+          <li>Access reviews</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .ws {
+    padding: 16px;
+    border-radius: var(--r-xl);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-base);
+  }
+
+  .ws-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+  }
+
+  .ws-tile {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--space-moss);
+    color: #0c1a12;
+    font-weight: 700;
+    font-size: 0.8125rem;
+  }
+
+  .muted {
+    color: var(--fg-muted);
+  }
+
+  .roles {
+    margin-left: auto;
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .spaces {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @container (width < 640px) {
+    .spaces {
+      grid-template-columns: 1fr;
+    }
+
+    .roles {
+      margin-left: 0;
+      width: 100%;
+    }
+  }
+
+  .space {
+    padding: 12px 14px 14px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+  }
+
+  .space.is-private {
+    border-style: dashed;
+  }
+
+  .space-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-strong);
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+
+  .tree,
+  .tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .tree ul {
+    margin-left: 7px;
+    padding-left: 12px;
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .tree li {
+    padding: 3px 0;
+    color: var(--fg-muted);
+  }
+
+  .tree li.hit {
+    color: var(--fg);
+    font-weight: 500;
+  }
+</style>

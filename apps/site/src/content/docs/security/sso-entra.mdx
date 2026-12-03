@@ -1,0 +1,106 @@
+---
+title: Single sign-on with Microsoft Entra ID
+description: Sign in with Microsoft work accounts, instance-wide or per workspace. Your Entra policies, such as MFA, apply.
+navLabel: Microsoft Entra ID
+---
+
+<Callout kind="info" title="Not yet tested against a real Entra tenant">
+Try it with a test account first, and keep password or passkey sign-in for at least one owner.
+</Callout>
+
+## Choose a path
+
+| | A: Continue with Microsoft | B: Workspace single sign-on |
+| --- | --- | --- |
+| Available on | Self-hosted | Any Octavo |
+| Set up by | Server admin, in `.env` | Owner or admin, **Settings › Single sign-on** |
+| Sign-in | **Continue with Microsoft** button | **Sign in with SSO**, then the work email |
+| New people | Need an invitation, unless sign-up is open | Join automatically with the role you choose |
+| Redirect URI | `https://wiki.example.com/api/auth/callback/microsoft` | `https://wiki.example.com/api/auth/sso/callback/{connection-id}` |
+
+A suits one company where admins invite people. B suits letting everyone on your domain in without an invitation.
+
+## Register the app in Entra ID
+
+Needs at least the Application Developer role.
+
+<Steps>
+
+1. In [entra.microsoft.com](https://entra.microsoft.com), open **App registrations › New registration**.
+2. Name it *Octavo*; under **Supported account types**, choose single tenant.
+3. **Redirect URI**: platform **Web**, the URI for your path from the table. **Register**.
+4. On **Overview**, copy the **Application (client) ID** and **Directory (tenant) ID**.
+5. **Certificates & secrets**: create a client secret and copy its **Value** (not the Secret ID) at once.
+6. **Token configuration**: add the optional claim **email** to the ID token if your tenant does not send it.
+
+</Steps>
+
+Menu names change; Microsoft's app registration docs have the current path.
+
+<Callout kind="warning" title="Client secrets expire">
+Replace the secret before its expiry date, or sign-in stops that day.
+</Callout>
+
+## Path A: instance-wide
+
+```dotenv
+ENTRA_CLIENT_ID=00000000-0000-0000-0000-000000000000
+ENTRA_CLIENT_SECRET=your-client-secret-value
+ENTRA_TENANT_ID=00000000-0000-0000-0000-000000000000
+```
+
+Set all three or none (Octavo will not start with some), then run `docker compose -f deploy/docker-compose.yml up -d`. The registered URI must be exactly `{APP_URL}/api/auth/callback/microsoft`.
+
+A first Microsoft sign-in creates an account only with a pending invitation, for the very first user, or with `AUTH_ALLOW_SIGNUP=true`. Invite people under **Settings › Members** with their Entra address.
+
+## Path B: workspace single sign-on
+
+<Figure caption="Octavo finds the provider from the email domain; Entra ID authenticates; Octavo checks the ID token.">
+  <SsoSignInDiagram />
+</Figure>
+
+<Steps>
+
+1. Pick a **connection ID**, such as `entra`, and register `https://wiki.example.com/api/auth/sso/callback/entra` in the Entra app.
+2. In Octavo: **Settings › Single sign-on › Add provider › Microsoft Entra ID**.
+3. Enter the tenant ID, client ID, secret Value, **Email domains** (comma-separated, no public mail domains like gmail.com), the **Connection ID** and **Role for new people** (Viewer, Editor or Admin).
+4. Save. Compare the URI under **Values for your identity provider** with Entra.
+5. If it shows **Domain not verified**, verify the domain (below).
+6. Choose **Test sign-in**.
+
+</Steps>
+
+<Figure caption="Add provider offers Microsoft Entra ID, OpenID Connect and SAML 2.0.">
+  <Shot name="13-settings-sso" alt="Octavo's Single sign-on settings page with a yellow Add provider button, an empty Providers section, and a How it works list: people choose Sign in with SSO and enter their work email, first-time users join with the chosen role, passwords and passkeys keep working." />
+</Figure>
+
+Octavo requests `openid`, `email` and `profile`, and uses the `email` claim (address and domain match) and `name` (display name). Entra sends `email` only if the user has one in Entra. Admins can change roles later under **Settings › Members**.
+
+### Domain verification
+
+With `AUTH_SSO_DOMAIN_VERIFICATION` on (default in cloud mode, off self-hosted), a provider works only after you prove its domains:
+
+1. On the provider, choose **Get the DNS record**.
+2. Add the TXT record (`_octavo-{connection-id}.{domain}`) with the value shown.
+3. Choose **Check record**; retry later if DNS is slow.
+
+Verified providers show **Active**. Changing domains requires verifying again.
+
+## Test it
+
+1. In a private window, open `https://wiki.example.com/login`.
+2. Sign in with a test account: **Continue with Microsoft** (A) or **Sign in with SSO** (B), including MFA.
+3. Check **Settings › Members** for the account and its role.
+
+Passwords and passkeys keep working alongside single sign-on; keep one for an owner.
+
+## Troubleshooting
+
+| Error | Fix |
+| --- | --- |
+| AADSTS50011, redirect URI mismatch | Copy the URI from **Values for your identity provider** (B) or use `{APP_URL}/api/auth/callback/microsoft` (A); check scheme, host, path, connection ID, and that `APP_URL` is the address people use. |
+| AADSTS700016, application not found | Wrong client or tenant ID, or another tenant. |
+| AADSTS7000215, invalid client secret | You copied the Secret ID, or it expired. Enter a new Value in `.env` (A) or with **Edit** (B). |
+| "Sign-in with Microsoft did not complete." | A: no pending invitation and sign-up closed. Invite their exact Entra address. |
+| "No single sign-on is set up for that email domain." | Domain mismatch. Subdomains differ: `mail.fernhill.example` is not `fernhill.example`. |
+| **Test sign-in** greyed out | Domain not verified yet. |

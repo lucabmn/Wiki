@@ -1,0 +1,64 @@
+---
+title: Connect AI assistants
+description: How assistants reach the wiki and your private notes, what they may do, and the switches that control it.
+navLabel: Overview
+---
+
+| Client | Guide |
+| --- | --- |
+| Claude on the web, desktop, Claude Code | [Connect Claude](/docs/connect-ai/claude/) |
+| Langdock | [Connect Langdock](/docs/connect-ai/langdock/) |
+| Other MCP clients | [MCP tools](/docs/connect-ai/mcp-tools/): `https://wiki.example.com/mcp`, Streamable HTTP |
+| Scripts and tools without MCP | [REST API](/docs/connect-ai/rest-api/): `https://wiki.example.com/api/v1` |
+
+MCP and the REST API run the same code as the app. There is no copy of the wiki for AI: an assistant sees a page as soon as it is saved and loses it as soon as access is removed.
+
+<McpFlowDiagram caption="Each call carries one person's credential. Octavo checks that person's access, answers from what they can read and logs the call." />
+
+## An assistant acts as a person
+
+There is no "AI user". Each credential belongs to one person, and the assistant gets exactly their spaces and role. If they leave or lose access, so does the assistant. Scopes narrow it further:
+
+| Scope | Gives | Granted by |
+| --- | --- | --- |
+| `wiki:read` | Search and read the shared wiki | Every credential |
+| `wiki:write` | Create and edit shared pages. A read-only credential cannot write, even an owner's | **Allow this** on the consent screen, or a **Read and write** key |
+| `notes` | The person's [private notes](/docs/writing/private-notes/) and [AI memory](/docs/connect-ai/ai-memory/). Without it they do not exist for the client | **Allow this** on the consent screen, or the **Private notes and AI memory** box on a key |
+
+Credentials made before `notes` existed do not have it. Members, single sign-on, integrations and the audit log are never reachable with an assistant or an API key.
+
+## Workspace switches
+
+Owners and admins set these under **Settings › Integrations › Permissions**:
+
+| Setting | Default | When off |
+| --- | --- | --- |
+| **AI access** | On | Every call with an OAuth token or API key is refused, over MCP and REST. The app is unaffected. |
+| **Allow AI to write** | Off | Writes to the shared wiki over MCP and REST are refused for tokens and keys, even with `wiki:write`. |
+| **AI memory** | On | Assistants cannot write to anyone's private notes or memory. Each person also has their own switch. |
+
+<Figure caption="The checks every assistant call passes. Writes also need a switch.">
+  <AiGateDiagram />
+</Figure>
+
+<Figure caption="The three switches in Settings › Integrations.">
+  <Shot name="11b-integrations-permissions" alt="The Integrations settings page scrolled to Connected clients, listing Claude with the badges Read and write and My notes, then Permissions with three switches turned on: AI access, Allow AI to write and AI memory, then Recent AI activity with rows such as Claude for Mara Lindqvist edited On-call rotation." />
+</Figure>
+
+Every change an assistant makes appears in the page's version history, marked "via" the client. Every MCP tool call, successful or refused, goes to the [audit log](/docs/security/audit-log/) with client, person, action and target, except that calls touching private notes name no page; REST searches and changes to shared pages made with a key are logged too. **Settings › Integrations** lists connected clients and their recent activity.
+
+## OAuth or API key
+
+| | OAuth | API key |
+| --- | --- | --- |
+| For | Claude on the web and desktop, Langdock | Claude Code, scripts, clients without OAuth |
+| Created by | Each person, in their assistant | Each person, under **Settings › API keys** |
+| Access | Approved on the consent screen | **Read only** or **Read and write**, optionally with private notes |
+| Expiry | Short-lived tokens, refreshed by the client; disconnect in **Settings › Integrations** | 30, 90 or 365 days, or never; revoke in **Settings › API keys** |
+| HTTPS | Required, except on `localhost` | Not required, but recommended |
+
+Prefer OAuth where the client supports it: no secret is copied and each person approves what the assistant gets.
+
+<Callout kind="warning" title="OAuth needs HTTPS">
+Octavo offers OAuth only when `APP_URL` starts with `https://` or on `localhost`. On plain HTTP, use API keys.
+</Callout>

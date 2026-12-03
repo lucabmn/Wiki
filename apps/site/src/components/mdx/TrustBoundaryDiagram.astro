@@ -1,0 +1,138 @@
+---
+/**
+ * Trust boundaries: callers outside, one checked entry point inside, and the only outbound connections
+ * Octavo makes (each one opt-in through configuration).
+ */
+import "../../styles/diagrams.css";
+import Icon from "../Icon.astro";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+const checks = ["Session, OAuth token or API key", "Origin check on cookie requests", "Rate limits", "Role, space access and scopes", "AI access switches", "Audit log entry"];
+---
+
+<figure class="dg trust" data-pagefind-ignore>
+  <div class="layout">
+    <div class="zone callers">
+      <p class="zone-label">Outside</p>
+      <div class="dg-node"><Icon name="browser" size={18} /><strong>Browsers</strong><span>Cookie session</span></div>
+      <div class="dg-node"><Icon name="chat-teardrop-text" size={18} /><strong>Assistants</strong><span>OAuth token or API key</span></div>
+      <div class="dg-node"><Icon name="terminal-window" size={18} /><strong>Scripts</strong><span>API key</span></div>
+    </div>
+
+    <div class="cross" aria-hidden="true"><span class="dg-wire"><span>HTTPS only</span></span></div>
+
+    <div class="zone boundary">
+      <p class="zone-label">Your server, or a hosted Octavo</p>
+      <div class="dg-node"><Icon name="lock" size={18} /><strong>Caddy</strong><span>TLS, reverse proxy</span></div>
+      <div class="dg-node is-mark gate">
+        <Icon name="book-open-text" size={18} />
+        <strong>Octavo: every request checked</strong>
+        <ul>{checks.map((c) => <li>{c}</li>)}</ul>
+      </div>
+      <div class="pair">
+        <div class="dg-node"><Icon name="database" size={18} /><strong>Postgres</strong><span>Not reachable from outside</span></div>
+        <div class="dg-node"><Icon name="hard-drives" size={18} /><strong>Files</strong><span>Random keys, served after a check</span></div>
+      </div>
+    </div>
+
+    <div class="cross" aria-hidden="true"><span class="dg-wire"><span>Only if configured</span></span></div>
+
+    <div class="zone outbound">
+      <p class="zone-label">Outbound, opt-in</p>
+      <div class="dg-node"><Icon name="identification-badge" size={18} /><strong>Identity provider</strong><span>Entra ID, OIDC, SAML</span></div>
+      <div class="dg-node"><Icon name="envelope-simple" size={18} /><strong>SMTP</strong><span>Invitations, password resets</span></div>
+      <div class="dg-node"><Icon name="cloud" size={18} /><strong>S3 or embedding API</strong><span>When you choose them</span></div>
+    </div>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1.35fr) 64px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .zone {
+    display: grid;
+    gap: 8px;
+  }
+
+  .zone-label {
+    margin: 0 0 2px;
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+
+  .boundary {
+    padding: 12px;
+    border: 1.5px solid var(--fg-subtle);
+    border-radius: var(--r-xl);
+    background: var(--bg-panel);
+  }
+
+  .outbound .dg-node {
+    border-style: dashed;
+  }
+
+  .dg-node {
+    font-size: 0.8125rem;
+    padding: 10px 12px 12px;
+  }
+
+  .gate ul {
+    margin: 4px 0 0;
+    padding: 0 0 0 1.1em;
+    display: grid;
+    gap: 1px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .cross {
+    display: grid;
+  }
+
+  .cross .dg-wire {
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cross .dg-wire::before {
+      animation-iteration-count: 3;
+    }
+  }
+
+  @container (width < 640px) {
+    .layout {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .callers,
+    .outbound {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    }
+
+    .zone-label {
+      grid-column: 1 / -1;
+    }
+
+    .cross .dg-wire {
+      grid-template-columns: auto 1fr;
+      justify-items: start;
+      align-items: center;
+      gap: 12px;
+      padding-left: 26px;
+    }
+  }
+</style>

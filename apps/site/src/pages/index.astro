@@ -1,0 +1,26 @@
+---
+import Base from "../layouts/Base.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import Hero from "../components/home/Hero.astro";
+import AskSection from "../components/home/AskSection.astro";
+import SearchSection from "../components/home/SearchSection.astro";
+import MemorySection from "../components/home/MemorySection.astro";
+import WritingSection from "../components/home/WritingSection.astro";
+import SelfHostSection from "../components/home/SelfHostSection.astro";
+import PricingSection from "../components/home/PricingSection.astro";
+---
+
+<Base>
+  <SiteHeader variant="overlay" />
+  <main id="main">
+    <Hero />
+    <AskSection />
+    <SearchSection />
+    <MemorySection />
+    <WritingSection />
+    <SelfHostSection />
+    <PricingSection />
+  </main>
+  <SiteFooter scene />
+</Base>

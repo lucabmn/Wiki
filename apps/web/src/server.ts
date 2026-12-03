@@ -1,0 +1,31 @@
+import { env } from "@octavo/env";
+import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
+import { getServerContext } from "./server/context.ts";
+import { runWithNonce } from "./server/nonce.ts";
+import { limitApiRequest } from "./server/rate-limit.ts";
+import { applySecurityHeaders, originRejected, withClientIp } from "./server/security.ts";
+
+// Production: validate configuration, open the database and run migrations when the process starts,
+// so a bad deployment exits with a clear message instead of failing on its first request.
+if (env.isProduction) {
+  getServerContext().catch((error: unknown) => {
+    console.error("[octavo] startup failed:", error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}
+
+export default createServerEntry({
+  async fetch(incoming) {
+    await getServerContext();
+    const path = new URL(incoming.url).pathname;
+    if (originRejected(incoming)) {
+      return applySecurityHeaders(new Response("Cross-origin request rejected.", { status: 403 }), "", path);
+    }
+    const request = withClientIp(incoming);
+    const limited = await limitApiRequest(request, path);
+    if (limited) return applySecurityHeaders(limited, "", path);
+    const nonce = crypto.randomUUID().replace(/-/g, "");
+    const response = await runWithNonce(nonce, () => handler.fetch(request));
+    return applySecurityHeaders(response, nonce, path);
+  },
+});

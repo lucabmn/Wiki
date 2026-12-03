@@ -1,0 +1,92 @@
+---
+title: Single sign-on with OIDC and SAML
+description: Connect a workspace to Okta, Google Workspace, Keycloak, Authentik or any OIDC or SAML 2.0 provider.
+navLabel: OIDC and SAML
+---
+
+Owners and admins set this up under **Settings › Single sign-on**. For Entra ID, see [Microsoft Entra ID](/docs/security/sso-entra/). Prefer OIDC: Octavo reads the provider's discovery document, with no certificates to copy. Use SAML when required.
+
+<Callout kind="info" title="Not yet tested against a real identity provider">
+OIDC, SAML and DNS domain verification have not been run end to end. Use **Test sign-in** with a test account first, and keep password or passkey sign-in for an owner.
+</Callout>
+
+People choose **Sign in with SSO** and enter their work email; Octavo finds the provider by email domain. On first sign-in they join with the provider's **Role for new people** (viewer by default). People on other domains keep using password, passkey or the Microsoft button.
+
+## Addresses for your provider
+
+Pick a **connection ID** first, such as `okta`. After saving, Octavo shows these under **Values for your identity provider**.
+
+| | |
+| --- | --- |
+| OIDC redirect URI | `https://wiki.example.com/api/auth/sso/callback/{connection-id}` |
+| SAML ACS URL (reply URL) | `https://wiki.example.com/api/auth/sso/saml2/sp/acs/{connection-id}` |
+| SAML SP entity ID (audience), SP metadata URL | `https://wiki.example.com/api/auth/sso/saml2/sp/metadata?providerId={connection-id}` |
+
+## OIDC
+
+In your provider:
+
+1. Create a *web application* (also *OIDC*, *confidential client*, *regular web app*).
+2. Set the redirect URI and allow the authorization code grant.
+3. Include `email` and `name` in the ID token (usually the `email` and `profile` scopes).
+4. Assign people or groups; copy the **client ID**, **client secret** and **issuer URL**.
+
+In Octavo, **Add provider › OpenID Connect**:
+
+| Field | Example | Notes |
+| --- | --- | --- |
+| Email domains | `fernhill.example` | Comma-separated; no public mail domains |
+| Connection ID | `okta` | Must match the redirect URI |
+| Role for new people | Viewer | Viewer, Editor or Admin |
+| Issuer URL | `https://fernhill.okta.com` | HTTPS; Octavo reads `/.well-known/openid-configuration` |
+| Discovery URL | | Only if not under the issuer |
+| Client ID, Client secret | | The secret cannot be read back |
+| Scopes | `openid email profile` | Default |
+| Email claim, Name claim | `email`, `name` | Only if your provider differs |
+
+| Provider | Issuer |
+| --- | --- |
+| Okta | `https://{your-org}.okta.com` (or a custom authorization server URL) |
+| Google Workspace | `https://accounts.google.com` |
+| Keycloak | `https://{host}/realms/{realm}` |
+| Authentik | `https://{host}/application/o/{app-slug}/` |
+
+Octavo contacts only identity providers on public HTTPS hosts. Self-hosted, allow internal ones in `AUTH_TRUSTED_IDP_ORIGINS` (comma-separated origins, such as `https://sso.intranet.example`).
+
+## SAML
+
+In your provider:
+
+1. Create a SAML 2.0 application.
+2. Set the **ACS URL** and the **Audience** (**SP Entity ID**) from the table. Providers that import SP metadata can use the metadata URL.
+3. Send email and name as attributes; assign people or groups.
+4. Copy the **SSO URL**, **entity ID** (issuer) and **signing certificate**.
+
+In Octavo, **Add provider › SAML 2.0**:
+
+| Field | Example | Notes |
+| --- | --- | --- |
+| Email domains, Connection ID, Role for new people | | As for OIDC; the ID must match the ACS URL |
+| Sign-in URL (SSO URL) | `https://sso.fernhill.example/saml/sso` | |
+| Identity provider entity ID (issuer) | `https://sso.fernhill.example/realms/fernhill` | From the provider's metadata |
+| Signing certificate | `-----BEGIN CERTIFICATE-----…` | PEM or base64; assertions must be signed with it |
+| Email attribute, Name attribute | `email`, `displayName` | As your provider sends them |
+
+## Domains and testing
+
+A provider can serve several domains; the list shows which. With `AUTH_SSO_DOMAIN_VERIFICATION` on (default in cloud mode, off self-hosted), new providers need a DNS TXT record: see [Domain verification](/docs/security/sso-entra/#domain-verification).
+
+1. Stay signed in as an owner in one browser.
+2. Choose **Test sign-in**, or in a private window choose **Sign in with SSO** with a test account's email.
+3. Sign in at the provider and land in the workspace.
+4. As the owner, check the new member's role in **Settings › Members**.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| Redirect URI or ACS URL invalid | Copy it from **Values for your identity provider**; check scheme, host, path, connection ID and `APP_URL`. |
+| "No single sign-on is set up for that email domain." | No provider has that domain. Subdomains differ. |
+| OIDC provider will not save | Issuer must be HTTPS and its discovery document reachable from the server, or listed in `AUTH_TRUSTED_IDP_ORIGINS`. |
+| SAML signature or certificate error | The provider rotated its certificate: **Edit**, paste it under **New signing certificate**. |
+| Name or email missing | Add the claims or attributes at the provider, or set their names in Octavo. |

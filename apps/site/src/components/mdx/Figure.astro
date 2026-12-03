@@ -1,0 +1,46 @@
+---
+/** A diagram or image with a caption. Put an inline SVG, an image or a diagram component inside. */
+interface Props {
+  caption: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="figure">
+  <div class="figure-art"><slot /></div>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+  .figure {
+    margin: 2em 0;
+  }
+
+  .figure-art {
+    padding: clamp(16px, 3vw, 28px);
+    border-radius: var(--r-xl);
+    border: 1px solid var(--line);
+    background: var(--bg-base);
+    overflow-x: auto;
+  }
+
+  /* Screenshots bring their own frame. */
+  .figure-art:has(:global(.shot)) {
+    padding: clamp(6px, 1.2vw, 10px);
+  }
+
+  .figure-art > :global(svg),
+  .figure-art > :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+  }
+
+  figcaption {
+    margin-top: 10px;
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+</style>

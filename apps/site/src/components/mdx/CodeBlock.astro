@@ -1,0 +1,51 @@
+---
+/** Replaces Markdown `pre` blocks: Shiki output plus a language label and a copy button. */
+import CopyButton from "../CopyButton.astro";
+
+const { class: className, "data-language": lang, ...rest } = Astro.props as Record<string, string | undefined>;
+const id = `code-${Math.random().toString(36).slice(2, 9)}`;
+const labels: Record<string, string> = { bash: "Terminal", sh: "Terminal", shell: "Terminal", ts: "TypeScript", js: "JavaScript", json: "JSON", yaml: "YAML", yml: "YAML", env: ".env", dotenv: ".env", http: "HTTP", sql: "SQL", caddy: "Caddyfile", plaintext: "Text", text: "Text", md: "Markdown" };
+const label = lang ? (labels[lang] ?? lang) : undefined;
+---
+
+<div class="code-block surface-dark" data-tab={label ?? ""} data-language={lang}>
+  <div class="code-bar">
+    <span>{label}</span>
+    <CopyButton for={id} />
+  </div>
+  <pre id={id} class={className} data-language={lang} {...rest}><slot /></pre>
+</div>
+
+<style>
+  .code-block {
+    margin: 1.4em 0;
+    border-radius: var(--r-lg);
+    background: var(--bg-panel);
+    overflow: clip;
+  }
+
+  .code-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    padding: 4px 6px 4px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+
+  pre {
+    margin: 0;
+    padding: 16px 18px 18px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.7;
+    background: transparent !important;
+    tab-size: 2;
+  }
+
+  pre:focus-visible {
+    outline-offset: -2px;
+  }
+</style>

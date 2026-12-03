@@ -1,0 +1,193 @@
+---
+/**
+ * What leaves the host for each embedding provider. Only the OpenAI-compatible provider sends text out,
+ * so that wire is the marked one.
+ */
+import "../../styles/diagrams.css";
+import Icon from "../Icon.astro";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="dg embed" data-pagefind-ignore>
+  <div class="cols">
+    <section class="col" aria-label="Local provider">
+      <p class="col-head"><code>local</code> <span>Default</span></p>
+      <div class="host">
+        <span class="host-label">Your Octavo host</span>
+        <div class="dg-node">
+          <Icon name="book-open-text" size={18} />
+          <strong>Octavo</strong>
+          <span>multilingual-e5-small runs in the process</span>
+        </div>
+        <div class="dg-node">
+          <Icon name="database" size={18} />
+          <strong>Postgres</strong>
+          <span>Vectors and full-text index</span>
+        </div>
+      </div>
+      <p class="out none"><Icon name="check" size={14} />Nothing leaves the host</p>
+    </section>
+
+    <section class="col" aria-label="OpenAI-compatible provider">
+      <p class="col-head"><code>openai</code> <span>OpenAI-compatible</span></p>
+      <div class="host">
+        <span class="host-label">Your Octavo host</span>
+        <div class="dg-node">
+          <Icon name="book-open-text" size={18} />
+          <strong>Octavo</strong>
+          <span>Sends passages and queries</span>
+        </div>
+        <div class="dg-node">
+          <Icon name="database" size={18} />
+          <strong>Postgres</strong>
+          <span>Vectors and full-text index</span>
+        </div>
+      </div>
+      <div class="leave">
+        <span class="wire"></span>
+        <span class="what">Passage text and search queries</span>
+      </div>
+      <div class="dg-node ext">
+        <Icon name="cloud" size={18} />
+        <strong>Embedding API</strong>
+        <span>OpenAI, Azure OpenAI, Mistral, or Ollama on your network</span>
+      </div>
+    </section>
+
+    <section class="col" aria-label="No provider">
+      <p class="col-head"><code>none</code> <span>Keywords only</span></p>
+      <div class="host">
+        <span class="host-label">Your Octavo host</span>
+        <div class="dg-node">
+          <Icon name="book-open-text" size={18} />
+          <strong>Octavo</strong>
+          <span>No model, no vectors</span>
+        </div>
+        <div class="dg-node">
+          <Icon name="database" size={18} />
+          <strong>Postgres</strong>
+          <span>Full-text index only</span>
+        </div>
+      </div>
+      <p class="out none"><Icon name="check" size={14} />Nothing leaves the host</p>
+    </section>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  .col {
+    display: grid;
+    gap: 10px;
+  }
+
+  .col-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .col-head span {
+    font-weight: 400;
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .col-head code {
+    font-size: 0.85em;
+  }
+
+  .host {
+    position: relative;
+    display: grid;
+    gap: 8px;
+    padding: 26px 10px 10px;
+    border: 1px dashed var(--fg-subtle);
+    border-radius: var(--r-lg);
+  }
+
+  .host-label {
+    position: absolute;
+    top: 6px;
+    left: 12px;
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+
+  .dg-node {
+    font-size: 0.8125rem;
+  }
+
+  .out {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .out :global(.icon) {
+    color: var(--success);
+  }
+
+  .leave {
+    display: grid;
+    grid-template-columns: 2px 1fr;
+    align-items: center;
+    gap: 10px;
+    padding-left: 24px;
+  }
+
+  .wire {
+    height: 34px;
+    background: repeating-linear-gradient(180deg, var(--fg) 0 4px, transparent 4px 9px);
+  }
+
+  .what {
+    justify-self: start;
+    padding: 1px 6px;
+    border-radius: var(--r-xs);
+    background: var(--mark);
+    color: var(--on-mark);
+    font-size: 0.8125rem;
+  }
+
+  .ext {
+    border-style: solid;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wire {
+      animation: embed-out 1.2s linear 4;
+    }
+  }
+
+  @keyframes embed-out {
+    to {
+      background-position: 0 9px;
+    }
+  }
+
+  @container (width < 520px) {
+    .cols {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+  }
+</style>

@@ -1,0 +1,293 @@
+---
+/**
+ * The plans as one sheet: three columns that differ only in who runs Octavo, and one band underneath,
+ * spanning all of them, with the features every plan has. The billing switch is CSS only (radio + :has).
+ */
+import Icon from "../Icon.astro";
+import { everyPlan, plans, type Price } from "../../pricing";
+
+interface Props {
+  /** Unique per page, for the billing radio group. */
+  id: string;
+}
+
+const { id } = Astro.props;
+
+const isFixed = (p: (typeof plans)[number]["price"]): p is Price => "amount" in p;
+---
+
+<div class="pricing">
+  <ul class="plans">
+    {
+      plans.map((plan) => (
+        <li class:list={["plan", `plan-${plan.id}`]}>
+          <h3 class="name">{plan.name}</h3>
+          <p class="summary">{plan.summary}</p>
+
+          {isFixed(plan.price) ? (
+            <span class="billing-slot" />
+          ) : (
+            <fieldset class="billing">
+              <legend class="sr-only">Billing period for {plan.name}</legend>
+              <label>
+                <input type="radio" name={`${id}-billing`} value="yearly" checked />
+                Yearly
+              </label>
+              <label>
+                <input type="radio" name={`${id}-billing`} value="monthly" />
+                Monthly
+              </label>
+            </fieldset>
+          )}
+
+          {isFixed(plan.price) ? (
+            <p class="price">
+              <span class="amount">{plan.price.amount}</span>
+              <span class="unit">{plan.price.unit}</span>
+            </p>
+          ) : (
+            <div class="price">
+              <p class="price-yearly">
+                <span class="amount">{plan.price.yearly.amount}</span>
+                <span class="unit">{plan.price.yearly.unit}</span>
+              </p>
+              <p class="price-monthly">
+                <span class="amount">{plan.price.monthly.amount}</span>
+                <span class="unit">{plan.price.monthly.unit}</span>
+              </p>
+            </div>
+          )}
+
+          <ul class="adds">
+            {plan.adds.map((a) => <li>{a}</li>)}
+          </ul>
+
+          <a class:list={["btn", plan.id === "cloud" ? "btn-ink" : "btn-secondary"]} href={plan.cta.href}>
+            {plan.cta.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="every">
+    <p class="every-head">
+      <Icon name="check-circle" weight="fill" size={20} />
+      <span>In every plan, <span class="mark">SSO included</span></span>
+    </p>
+    <ul class="every-list">
+      {everyPlan.map((f) => <li>{f}</li>)}
+    </ul>
+  </div>
+</div>
+
+<style>
+  .pricing {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-xl);
+    background: var(--bg-raised);
+    overflow: clip;
+  }
+
+  .plans {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Each plan spans six shared rows (name, summary, billing, price, list, button), so they line up across columns. */
+  .plan {
+    display: grid;
+    grid-row: span 6;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    padding: clamp(24px, 3vw, 36px);
+  }
+
+  .plan + .plan {
+    border-left: 1px solid var(--line-strong);
+  }
+
+  @media (width < 900px) {
+    .plans {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .plan + .plan {
+      border-left: 0;
+      border-top: 1px solid var(--line-strong);
+    }
+
+    .billing-slot {
+      display: none;
+    }
+  }
+
+  .name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: var(--text-2xl);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .summary {
+    margin: 6px 0 0;
+    color: var(--fg-muted);
+  }
+
+  .price {
+    align-self: end;
+    margin: 0;
+  }
+
+  .price p {
+    margin: 0;
+  }
+
+  .amount {
+    display: block;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 330;
+    font-size: clamp(2.75rem, 2.2rem + 2vw, 3.75rem);
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+
+  .unit {
+    display: block;
+    margin-top: 8px;
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+
+  .billing {
+    display: inline-flex;
+    justify-self: start;
+    align-self: end;
+    margin: 24px 0 14px;
+    padding: 3px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-md);
+    background: var(--bg-panel);
+  }
+
+  .billing label {
+    position: relative;
+    padding: 4px 12px;
+    border-radius: calc(var(--r-md) - 3px);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--fg-muted);
+    cursor: pointer;
+  }
+
+  .billing input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .billing label:has(:checked) {
+    background: var(--ink-btn);
+    color: var(--on-ink-btn);
+  }
+
+  .billing label:has(:focus-visible) {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
+
+  .price-monthly,
+  .plan:has([value="monthly"]:checked) .price-yearly {
+    display: none;
+  }
+
+  .plan:has([value="monthly"]:checked) .price-monthly {
+    display: block;
+  }
+
+  @media (width < 900px) {
+    .plan > .price:not(:has(p)) {
+      margin-top: 24px;
+    }
+  }
+
+  .adds {
+    display: grid;
+    gap: 8px;
+    margin: 24px 0 28px;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+    align-content: start;
+  }
+
+  .adds li {
+    position: relative;
+    padding-left: 20px;
+  }
+
+  .adds li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 0.75em;
+    width: 8px;
+    height: 2px;
+    background: var(--fg-subtle);
+  }
+
+  .plan .btn {
+    justify-self: start;
+    align-self: end;
+  }
+
+  /* The band under all three columns: features are listed once, because no plan withholds one. */
+  .every {
+    padding: clamp(22px, 3vw, 32px) clamp(24px, 3vw, 36px);
+    border-top: 1px solid var(--line-strong);
+    background: var(--bg-base);
+  }
+
+  .every-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 18px;
+    font-weight: 600;
+    font-size: 1.0625rem;
+  }
+
+  .every-head :global(.icon) {
+    color: var(--fg);
+  }
+
+  .every-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--fg-muted);
+  }
+
+  @media (width < 760px) {
+    .every-list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .every-list li {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+</style>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>Octavo</title>
+  <!-- A sheet folded at the corner, read as the letter O. -->
+  <path fill="#FFD84A" fill-rule="evenodd" d="M21 8h21l14 14v21c0 7.18-5.82 13-13 13H21C13.82 56 8 50.18 8 43V21C8 13.82 13.82 8 21 8Zm6 14a5 5 0 0 0-5 5v10a5 5 0 0 0 5 5h10a5 5 0 0 0 5-5V22H27Z"/>
+  <path fill="#F0A400" d="M42 8l14 14H46a4 4 0 0 1-4-4V8Z"/>
+</svg>

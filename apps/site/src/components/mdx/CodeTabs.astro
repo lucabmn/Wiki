@@ -1,0 +1,17 @@
+---
+/**
+ * Alternative code blocks for the same task, one tab per fenced block, in order.
+ * Usage: <CodeTabs labels={["Docker Compose", "Node"]}> ```bash … ``` ```bash … ``` </CodeTabs>
+ */
+interface Props {
+  labels?: string[];
+}
+
+const { labels = [] } = Astro.props;
+---
+
+<div class="code-tabs" data-tabs data-labels={labels.join("|")}><slot /></div>
+
+<script>
+  import "../../scripts/tabs";
+</script>

@@ -1,0 +1,84 @@
+import { ACTIVITY_TYPES, listActivity } from "@octavo/core/activity";
+import { listFavorites, recentPages } from "@octavo/core/pages";
+import { user } from "@octavo/db/schema";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { authedProcedure } from "../procedures.ts";
+import { PageListItemSchema, SpaceColorSchema, WorkspaceRoleSchema } from "../schemas.ts";
+
+const ActivityEventSchema = z.object({
+  id: z.string(),
+  type: z.enum(ACTIVITY_TYPES),
+  at: z.date(),
+  actor: z.object({ id: z.string().nullable(), name: z.string(), image: z.string().nullable() }),
+  page: z.object({ id: z.string(), title: z.string(), trashed: z.boolean(), private: z.boolean() }),
+  space: z.object({
+    id: z.string(),
+    name: z.string(),
+    slug: z.string(),
+    icon: z.string(),
+    color: SpaceColorSchema,
+  }),
+});
+
+export const meRouter = {
+  get: authedProcedure
+    .route({ method: "GET", path: "/me", summary: "The signed-in user", tags: ["Me"] })
+    .output(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        email: z.string(),
+        image: z.string().nullable(),
+        organizationId: z.string(),
+        role: WorkspaceRoleSchema,
+        via: z.enum(["session", "api_key", "oauth"]),
+      }),
+    )
+    .handler(async ({ context: { db, principal } }) => {
+      const [row] = await db.select().from(user).where(eq(user.id, principal.userId)).limit(1);
+      return {
+        id: principal.userId,
+        name: row?.name ?? "",
+        email: row?.email ?? "",
+        image: row?.image ?? null,
+        organizationId: principal.organizationId,
+        role: principal.role,
+        via: principal.via,
+      };
+    }),
+
+  recent: authedProcedure
+    .route({ method: "GET", path: "/me/recent", summary: "Pages you opened recently", tags: ["Me"] })
+    .input(z.object({ limit: z.coerce.number().int().min(1).max(50).default(10) }).optional())
+    .output(z.array(PageListItemSchema.extend({ viewedAt: z.date() })))
+    .handler(({ context, input }) => recentPages(context.db, context.principal, input?.limit)),
+
+  favorites: authedProcedure
+    .route({ method: "GET", path: "/me/favorites", summary: "Your favourite pages", tags: ["Me"] })
+    .output(z.array(PageListItemSchema))
+    .handler(({ context }) => listFavorites(context.db, context.principal)),
+
+  activity: authedProcedure
+    .route({
+      method: "GET",
+      path: "/activity",
+      summary: "Recent page events in spaces you can read",
+      tags: ["Me"],
+    })
+    .input(
+      z
+        .object({
+          limit: z.coerce.number().int().min(1).max(100).default(40),
+          before: z.coerce.date().optional(),
+        })
+        .optional(),
+    )
+    .output(z.array(ActivityEventSchema))
+    .handler(({ context, input }) =>
+      listActivity(context.db, context.principal, {
+        limit: input?.limit,
+        ...(input?.before ? { before: input.before } : {}),
+      }),
+    ),
+};

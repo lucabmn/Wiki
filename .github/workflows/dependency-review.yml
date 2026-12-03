@@ -3,7 +3,7 @@ name: Dependency review
 # Refuses a pull request that introduces a dependency with a known
 # high-severity advisory, or one under a licence this project cannot ship.
 #
-# This is the gate the existing `pnpm audit` step in ci.yml deliberately is not:
+# This is the gate the `pnpm audit` step in ci.yml deliberately is not:
 # that one reports advisories against the *whole* tree and does not fail, so a
 # fresh advisory in a transitive dependency cannot redden every unrelated pull
 # request. This one only ever looks at what the pull request itself adds, which
@@ -30,6 +30,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # The review action needs GitHub's dependency graph, which is a repository
       # setting rather than anything this repo can turn on from a workflow. Left
@@ -44,9 +46,11 @@ jobs:
         id: probe
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -uo pipefail
-          if gh api "repos/${GITHUB_REPOSITORY}/dependency-graph/compare/${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" \
+          if gh api "repos/${GITHUB_REPOSITORY}/dependency-graph/compare/${BASE_SHA}...${HEAD_SHA}" \
             --silent 2>/dev/null; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else

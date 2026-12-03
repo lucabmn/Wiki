@@ -1,0 +1,22 @@
+{
+  "name": "@octavo/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "catalog:",
+    "@octavo/core": "workspace:*",
+    "@octavo/db": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "catalog:",
+    "@octavo/tsconfig": "workspace:*",
+    "@types/node": "catalog:"
+  }
+}

@@ -1,42 +1,25 @@
 {
-  "name": "@nilovon-wiki/api",
+  "name": "@octavo/api",
+  "version": "0.0.0",
+  "private": true,
   "type": "module",
   "exports": {
-    ".": {
-      "default": "./src/index.ts"
-    },
-    "./*": {
-      "default": "./src/*.ts"
-    }
-  },
-  "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "check-types": "tsc --noEmit -p tsconfig.json"
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1163.0",
-    "@aws-sdk/lib-storage": "^3.1163.0",
-    "@aws-sdk/s3-presigned-post": "^3.1163.0",
-    "@aws-sdk/s3-request-presigner": "^3.1163.0",
-    "@nilovon-wiki/auth": "workspace:*",
-    "@nilovon-wiki/db": "workspace:*",
-    "@nilovon-wiki/editor": "workspace:*",
-    "@nilovon-wiki/env": "workspace:*",
+    "@octavo/auth": "workspace:*",
+    "@octavo/core": "workspace:*",
+    "@octavo/db": "workspace:*",
     "@orpc/client": "catalog:",
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",
-    "dotenv": "catalog:",
-    "drizzle-orm": "^0.45.4",
-    "files-sdk": "2.2.5",
+    "drizzle-orm": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.4",
-    "@nilovon-wiki/config": "workspace:*",
-    "hono": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "@octavo/tsconfig": "workspace:*",
+    "@types/node": "catalog:"
   }
 }

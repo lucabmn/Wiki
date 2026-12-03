@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "@octavo/ui/styles/base.css";
+
+@source "../../../../packages/ui/src";
+
+/* Cross-fade only the content panel between pages. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(content),
+::view-transition-new(content) {
+  animation-duration: var(--dur);
+  animation-timing-function: var(--ease-out);
+}
+
+/* The panel morphs size between routes; keep it a plain cross-fade with no stretching. */
+::view-transition-group(content) {
+  animation-duration: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Reading width preference (Settings → Appearance), set on <html> by the app shell. */
+:root[data-reading="wide"] .prose-octavo {
+  max-width: 88ch;
+}

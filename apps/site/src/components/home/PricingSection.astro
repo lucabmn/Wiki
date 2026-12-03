@@ -1,0 +1,37 @@
+---
+import PricingTable from "../pricing/PricingTable.astro";
+---
+
+<section class="pricing-sec" id="pricing" aria-labelledby="pricing-title">
+  <div class="container-page inner">
+    <div class="copy">
+      <h2 id="pricing-title" class="section-title">Every feature in every plan.</h2>
+      <p class="lede">Free on your own server. Pay only if we host it.</p>
+    </div>
+    <PricingTable id="home" />
+  </div>
+</section>
+
+<style>
+  .pricing-sec {
+    padding-block: clamp(80px, 10vw, 140px);
+    background: var(--bg-base);
+    border-top: 1px solid var(--line);
+  }
+
+  .inner {
+    display: grid;
+    gap: clamp(36px, 5vw, 56px);
+  }
+
+  .copy {
+    display: grid;
+    gap: 16px;
+    max-width: 760px;
+  }
+
+  .lede {
+    margin: 0;
+  }
+
+</style>

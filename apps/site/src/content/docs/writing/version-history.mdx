@@ -1,0 +1,34 @@
+---
+title: Version history
+description: See who changed a page and when, and restore an earlier version.
+---
+
+## Restore a version
+
+<Steps>
+
+1. On the page, open **⋯** in the top bar and choose **Version history**.
+2. Select a version to read it as it was, images and tables included.
+3. Choose **Restore this version**, then **Restore**.
+
+</Steps>
+
+You need edit rights in the space. Nothing is deleted: the current text is kept as a version first, and the restore is a new save by you. It is re-indexed for search like any save. Someone editing the page at the time sees **Someone else saved this page** instead of overwriting the restored text.
+
+The list shows **Current**, then each version newest first, with time, author and the title then. The meta line under a page's title names its last editor.
+
+<Figure caption="Restoring Monday's version adds a new entry on top; the versions in between stay.">
+  <VersionTimelineDiagram />
+</Figure>
+
+## When a version is kept
+
+Octavo saves continuously but keeps a version only when a save changes the page and the last snapshot is **more than ten minutes old** or was written by **someone else**. The result is one version per editing session and person.
+
+Changes by assistants and API keys follow the same rules; the version names the person, the [audit log](/docs/security/audit-log/) the client.
+
+Versions cover the title and content. Moves, space renames and visibility changes appear in the audit log or the activity feed instead.
+
+## Deleted pages
+
+**Move to trash** in **⋯** moves a page and the pages nested under it to **Trash**. Restore them there, with their history. Deleting from the trash is permanent.

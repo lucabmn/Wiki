@@ -1,0 +1,63 @@
+---
+title: Upgrades
+description: Update a self-hosted Octavo, pin a version, and roll back.
+---
+
+## Upgrade
+
+<Steps>
+
+1. Read the release notes of every version in between; compare `.env.example` with your `.env`.
+2. Take a [backup](/docs/self-hosting/backups/) of database and files.
+3. Update. Expect about a minute of downtime, longer if a migration changes much data:
+
+   ```bash
+   git pull
+   docker compose -f deploy/docker-compose.yml up -d --build
+   ```
+
+4. Check: `app` is `healthy`, the health check answers 200, the log shows migrations and a normal start.
+
+   ```bash
+   docker compose -f deploy/docker-compose.yml ps
+   curl https://wiki.example.com/api/health
+   docker compose -f deploy/docker-compose.yml logs --tail=100 app
+   ```
+
+</Steps>
+
+Volumes keep the database, files, model cache and certificates. With a published image from `ghcr.io/lucabmn/octavo`, change its tag in the `app` service, then run `docker compose -f deploy/docker-compose.yml pull app` and `up -d`.
+
+Migrations run on every start, before requests are served, and skip what already ran. A failed migration stops startup, names the migration and the error in the log, and fails the health check; fix the cause (often disk space or database permissions) or roll back. Search indexes are matched to the embedding dimensions at startup too.
+
+## Pin a version
+
+`git pull` follows your branch. To choose exactly what runs:
+
+```bash
+git fetch --tags
+git tag --list
+git checkout vX.Y.Z
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+Do not skip far ahead if the release notes ask for an intermediate version.
+
+## Roll back
+
+An older Octavo cannot read a newer schema, so roll back code and data together. Anything written since the upgrade is lost.
+
+<Steps>
+
+1. `docker compose -f deploy/docker-compose.yml stop app`
+2. `git checkout vX.Y.Z` (the version you ran before).
+3. Restore the pre-upgrade backup: empty the database, load the dump, restore the files ([Backups](/docs/self-hosting/backups/#restore)).
+4. `docker compose -f deploy/docker-compose.yml up -d --build`
+
+</Steps>
+
+For a small breakage, fixing forward with the next release is often better.
+
+## Postgres major versions
+
+The compose file pins PostgreSQL 17; Octavo upgrades never change it. A new major version cannot open old data, so: dump, start the new version with an empty `db-data` volume, and load the dump with the commands from [Backups](/docs/self-hosting/backups/).

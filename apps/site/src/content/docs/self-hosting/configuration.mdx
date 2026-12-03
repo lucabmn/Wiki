@@ -1,0 +1,171 @@
+---
+title: Configuration
+description: Every variable in .env, with its default.
+---
+
+Edit `.env` at the repository root (`.env.example` has the same list with comments), then apply it with `docker compose -f deploy/docker-compose.yml up -d`.
+
+<Callout kind="info" title="Checked at startup">
+A missing required value, a placeholder secret or an incomplete group (such as S3 without a bucket) stops startup with a message naming the variable. See `docker compose -f deploy/docker-compose.yml logs app`.
+</Callout>
+
+## Docker Compose
+
+Read only by the bundled stack, which also derives `APP_URL` and `DATABASE_URL` and fixes `PORT`, `TRUST_PROXY`, `STORAGE_FS_PATH` and `EMBEDDING_CACHE_DIR` ([details](/docs/self-hosting/docker/#what-runs)).
+
+<EnvTable
+  vars={[
+    { name: "DOMAIN", description: "The public host name, for example wiki.example.com. Caddy gets a certificate for it, and APP_URL becomes https://DOMAIN." },
+    { name: "ACME_EMAIL", description: "Contact address for Let's Encrypt certificate notices." },
+    { name: "POSTGRES_PASSWORD", description: "Password of the octavo database user. Generate with openssl rand -hex 32; set it before the first start, when it is stored." },
+    { name: "BACKUP_TIME", default: "03:00", description: "Time (UTC) of the optional backup service (--profile backup)." },
+    { name: "BACKUP_KEEP_DAYS", default: "14", description: "Days of backups the backup service keeps." },
+  ]}
+/>
+
+## Server
+
+<EnvTable
+  vars={[
+    { name: "APP_URL", default: "http://localhost:3000", description: "The address people use, no trailing slash. Required in production. Used for email links, cookies, OAuth and passkeys. Set from DOMAIN under Compose." },
+    { name: "PORT", default: "3000", description: "Port the app listens on inside its container." },
+    { name: "DEPLOYMENT_MODE", default: "self-hosted", description: "self-hosted: the first user owns the workspace, later users need an invitation. cloud: anyone may sign up for their own workspace; APP_URL must be https; breached-password check and SSO domain verification default to on." },
+    { name: "TRUST_PROXY", default: "false", description: "true behind a proxy you control: client addresses come from X-Forwarded-For for rate limits and the audit log. true under Compose." },
+  ]}
+/>
+
+## Database
+
+<EnvTable
+  vars={[
+    { name: "DATABASE_URL", default: "pglite://./.data/pglite", description: "postgres:// for PostgreSQL with pgvector (production), or pglite:// for the embedded database (trying out and development)." },
+  ]}
+/>
+
+<CodeTabs labels={["PostgreSQL", "Embedded (PGlite)"]}>
+
+```dotenv
+# PostgreSQL 16 or later with the pgvector extension available.
+DATABASE_URL=postgres://octavo:s3cret@db.internal:5432/octavo
+```
+
+```dotenv
+# Embedded Postgres in a folder, relative to the repository root. Not for production.
+DATABASE_URL=pglite://./.data/pglite
+# Or a throwaway database that lives only in memory:
+# DATABASE_URL=pglite://memory
+```
+
+</CodeTabs>
+
+Under Compose, set `DATABASE_URL` only for a Postgres elsewhere, such as a managed one. Its user must be able to create the `vector` extension on first start, or the extension must exist.
+
+## Authentication
+
+<EnvTable
+  vars={[
+    { name: "BETTER_AUTH_SECRET", description: "Signs sessions and tokens. Required in production, at least 32 characters: openssl rand -base64 48. Changing it signs everyone out." },
+    { name: "AUTH_ALLOW_SIGNUP", description: "Unset: only the very first user may sign up (self-hosted), anyone may (cloud). true: anyone. false: invited addresses only." },
+    { name: "AUTH_REQUIRE_EMAIL_VERIFICATION", default: "false", description: "true: new accounts must confirm their email address before signing in. Needs working SMTP." },
+    { name: "AUTH_BREACHED_PASSWORD_CHECK", default: "false (true in cloud mode)", description: "Reject passwords found in known breaches, with a k-anonymity lookup at api.pwnedpasswords.com. Needs outbound HTTPS." },
+    { name: "AUTH_SSO_DOMAIN_VERIFICATION", default: "false (true in cloud mode)", description: "Single sign-on providers must prove their email domains with a DNS TXT record before anyone signs in through them." },
+    { name: "AUTH_TRUSTED_IDP_ORIGINS", description: "Comma-separated origins of identity providers on a private network, such as https://sso.intranet.example. All others must be public HTTPS hosts." },
+  ]}
+/>
+
+## Microsoft sign-in
+
+Instance-wide **Continue with Microsoft**; all three or none. [Microsoft Entra ID](/docs/security/sso-entra/)
+
+<EnvTable
+  vars={[
+    { name: "ENTRA_CLIENT_ID", description: "Application (client) ID of the Entra app registration." },
+    { name: "ENTRA_CLIENT_SECRET", description: "The client secret's value." },
+    { name: "ENTRA_TENANT_ID", description: "Directory (tenant) ID of your organisation." },
+  ]}
+/>
+
+## File storage
+
+<EnvTable
+  vars={[
+    { name: "STORAGE_DRIVER", default: "fs", description: "fs: local disk. s3: any S3-compatible object storage." },
+    { name: "STORAGE_FS_PATH", default: "./.data/files", description: "Folder for uploads with fs, relative to the repository root. Under Compose this is the files volume." },
+    { name: "S3_ENDPOINT", description: "Endpoint URL of the S3-compatible service. Leave empty for AWS S3." },
+    { name: "S3_REGION", default: "auto", description: "Region of the bucket." },
+    { name: "S3_BUCKET", description: "Bucket name. Required with s3." },
+    { name: "S3_ACCESS_KEY_ID", description: "Access key. Required with s3." },
+    { name: "S3_SECRET_ACCESS_KEY", description: "Secret key. Required with s3." },
+    { name: "S3_FORCE_PATH_STYLE", default: "false", description: "true for services that need path-style URLs, such as MinIO." },
+    { name: "UPLOAD_MAX_MB", default: "25", description: "Largest upload in megabytes. A whole number under Compose: Caddy derives its limit from it." },
+  ]}
+/>
+
+<CodeTabs labels={["Cloudflare R2", "MinIO", "AWS S3"]}>
+
+```dotenv
+STORAGE_DRIVER=s3
+S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+S3_REGION=auto
+S3_BUCKET=octavo-files
+S3_ACCESS_KEY_ID=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+S3_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+```dotenv
+STORAGE_DRIVER=s3
+S3_ENDPOINT=http://minio:9000
+S3_REGION=us-east-1
+S3_BUCKET=octavo
+S3_ACCESS_KEY_ID=octavo
+S3_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxx
+S3_FORCE_PATH_STYLE=true
+```
+
+```dotenv
+STORAGE_DRIVER=s3
+S3_REGION=eu-central-1
+S3_BUCKET=octavo-files
+S3_ACCESS_KEY_ID=AKIAXXXXXXXXXXXXXXXX
+S3_SECRET_ACCESS_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+</CodeTabs>
+
+## Search embeddings
+
+[Embedding providers](/docs/search/embedding-providers/) explains the choice; [How search works](/docs/search/how-search-works/#optional-reranker) the reranker.
+
+<EnvTable
+  vars={[
+    { name: "EMBEDDING_PROVIDER", default: "local", description: "local: a model inside Octavo. openai: any OpenAI-compatible /embeddings API. none: keyword search only." },
+    { name: "EMBEDDING_MODEL", default: "Xenova/multilingual-e5-small", description: "Model name. Required with openai." },
+    { name: "EMBEDDING_DIMENSIONS", default: "384", description: "Length of the vectors the model returns. Required with openai; must match the model." },
+    { name: "EMBEDDING_BASE_URL", description: "Base URL of the API, for example https://api.openai.com/v1. Required with openai." },
+    { name: "EMBEDDING_API_KEY", description: "Sent as a bearer token to the API. Leave empty for servers that need none." },
+    { name: "EMBEDDING_CACHE_DIR", default: "./.data/models", description: "Cache for the local model (about 120 MB). The models volume under Compose." },
+    { name: "SEARCH_RERANK", default: "off", description: "local: a second local model re-reads the best passages of each search and reorders them. Better ranking, about nine times slower searches, about 120 MB more in the model cache. Searches never wait for it." },
+    { name: "SEARCH_RERANK_MODEL", default: "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", description: "The reranker model. The default reads German and English among 14 languages." },
+  ]}
+/>
+
+## Email
+
+<EnvTable
+  vars={[
+    { name: "SMTP_URL", description: "smtps://user:password@host:465, or smtp://user:password@host:587 for STARTTLS. Without it, emails (invitations, password resets, address confirmations) go to the log." },
+    { name: "MAIL_FROM", default: "Octavo <no-reply@octavo.localhost>", description: "Sender address; one your mail server may send as." },
+  ]}
+/>
+
+```dotenv
+SMTP_URL=smtps://wiki%40example.com:app-password@smtp.example.com:465
+MAIL_FROM=Octavo <wiki@example.com>
+```
+
+URL-encode the user name and password: `@` is `%40`, `:` is `%3A`.
+
+<Callout kind="warning" title="Keep .env out of version control">
+Restrict who can read it, keep it out of Git, and back it up: a database restore needs the same `BETTER_AUTH_SECRET`.
+</Callout>
+

@@ -1,0 +1,42 @@
+---
+/**
+ * The Octavo logo: the yellow folded-sheet mark and the sans wordmark.
+ * Copied from packages/ui (src/assets/logo). The wordmark takes currentColor,
+ * which matches logo-light.svg on light surfaces and logo-dark.svg on dark ones.
+ */
+import full from "../assets/logo/logo-light.svg?raw";
+import mark from "../assets/logo/logo-mark.svg?raw";
+
+interface Props {
+  /** Rendered height in pixels. */
+  size?: number;
+  wordmark?: boolean;
+  class?: string;
+}
+
+const { size = 34, wordmark = true, class: className } = Astro.props;
+const source = wordmark ? full : mark;
+const width = wordmark ? Math.round((size * 203) / 64) : size;
+const svg = source
+  .replace(/<title>.*?<\/title>/s, "")
+  .replace(/<!--.*?-->/gs, "")
+  .replace('fill="#141513"', 'fill="currentColor"')
+  .replace("<svg ", `<svg width="${width}" height="${size}" aria-hidden="true" focusable="false" `);
+---
+
+<span class:list={["logo", className]} style={`margin-inline-start: -${(size * 8) / 64}px`}>
+  <Fragment set:html={svg} />
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    color: var(--fg);
+    /* Inline margin pulls the mark flush: it has 8/64 padding inside its box. */
+  }
+
+  .logo :global(svg) {
+    display: block;
+  }
+</style>

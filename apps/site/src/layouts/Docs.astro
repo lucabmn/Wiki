@@ -1,0 +1,343 @@
+---
+import type { MarkdownHeading } from "astro";
+import Base from "./Base.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import DocsSidebar from "../components/docs/DocsSidebar.astro";
+import DocsSearch from "../components/docs/DocsSearch.astro";
+import Toc from "../components/docs/Toc.astro";
+import Icon from "../components/Icon.astro";
+import { getNav, type NavItem } from "../lib/docs";
+import { SITE } from "../config";
+import "../styles/prose.css";
+
+interface Props {
+  slug: string;
+  title: string;
+  description: string;
+  headings: MarkdownHeading[];
+  draft: boolean;
+}
+
+const { slug, title, description, headings, draft } = Astro.props;
+const { groups, flat } = await getNav();
+const index = flat.findIndex((i) => i.slug === slug);
+const current: NavItem | undefined = flat[index];
+const prev = index > 0 ? flat[index - 1] : undefined;
+const next = index >= 0 ? flat[index + 1] : undefined;
+const editUrl = `${SITE.docsEditBase}${slug}.mdx`;
+---
+
+<Base title={title} description={description} ogType="article">
+  <SiteHeader current="docs" />
+
+  <div class="docs container-page">
+    <aside class="docs-side">
+      <DocsSearch />
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="docs-nav-panel">
+        <Icon name="list" size={18} />
+        <span>{current ? `${current.group}: ${current.label}` : "Documentation"}</span>
+        <Icon name="caret-down" size={14} class="caret" />
+      </button>
+      <div id="docs-nav-panel" class="nav-panel">
+        <DocsSidebar groups={groups} current={slug} />
+      </div>
+    </aside>
+
+    <main id="main" class="docs-main">
+      <article class="docs-article" data-pagefind-body>
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <ol>
+            <li><a href="/docs/">Docs</a></li>
+            {current && <li><span>{current.group}</span></li>}
+            <li><span aria-current="page">{title}</span></li>
+          </ol>
+        </nav>
+        <header class="doc-head">
+          {draft && <p class="draft">Draft: hidden from the published site.</p>}
+          <h1 class="doc-title">{title}</h1>
+          <p class="doc-lede">{description}</p>
+        </header>
+        <div class="prose">
+          <slot />
+        </div>
+      </article>
+
+      <footer class="doc-foot" data-pagefind-ignore>
+        <a class="edit" href={editUrl}>
+          <Icon name="pencil-simple" size={16} />
+          Edit this page on GitHub
+        </a>
+        <nav class="pager" aria-label="Previous and next page">
+          {
+            prev ? (
+              <a class="pager-link prev" href={prev.href} rel="prev">
+                <span class="pager-dir">Previous</span>
+                <span class="pager-title">{prev.label}</span>
+              </a>
+            ) : (
+              <span />
+            )
+          }
+          {
+            next && (
+              <a class="pager-link next" href={next.href} rel="next">
+                <span class="pager-dir">Next</span>
+                <span class="pager-title">{next.label}</span>
+              </a>
+            )
+          }
+        </nav>
+      </footer>
+    </main>
+
+    <aside class="docs-rail" aria-label="On this page">
+      <div class="rail-inner">
+        <Toc headings={headings} />
+      </div>
+    </aside>
+  </div>
+
+  <SiteFooter />
+</Base>
+
+<script>
+  // Narrow screens: the section nav is a disclosure under the search field. CSS hides the panel while collapsed.
+  const toggle = document.querySelector<HTMLButtonElement>(".nav-toggle");
+  toggle?.addEventListener("click", () => {
+    toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
+  });
+</script>
+
+<style>
+  .docs {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr) 220px;
+    gap: 56px;
+    align-items: start;
+    padding-top: 40px;
+    padding-bottom: 96px;
+  }
+
+  .docs-side {
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+    display: grid;
+    gap: 22px;
+    max-height: calc(100dvh - var(--header-h) - 48px);
+    overflow-y: auto;
+    padding: 2px 4px 24px 2px;
+    margin-left: -2px;
+    scrollbar-width: thin;
+  }
+
+  .nav-toggle {
+    display: none;
+  }
+
+  .docs-main {
+    min-width: 0;
+    view-transition-name: content;
+  }
+
+  .docs-article {
+    max-width: 70ch;
+  }
+
+  .crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0 0 20px;
+    padding: 0;
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .crumbs li + li::before {
+    content: "/";
+    margin-right: 6px;
+    color: var(--fg-subtle);
+  }
+
+  .crumbs a {
+    color: var(--fg-muted);
+    text-decoration: none;
+  }
+
+  .crumbs a:hover {
+    color: var(--fg);
+    text-decoration: underline;
+  }
+
+  .crumbs [aria-current] {
+    color: var(--fg);
+  }
+
+  .draft {
+    display: inline-block;
+    margin: 0 0 14px;
+    padding: 2px 10px;
+    border-radius: var(--r-pill);
+    background: var(--mark);
+    color: var(--on-mark);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .doc-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(2.25rem, 1.8rem + 2vw, 3.25rem);
+    font-weight: 360;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+  }
+
+  .doc-lede {
+    margin: 14px 0 0;
+    font-size: 1.1875rem;
+    line-height: 1.55;
+    color: var(--fg-muted);
+  }
+
+  .doc-head {
+    padding-bottom: 28px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .doc-foot {
+    max-width: 70ch;
+    margin-top: 64px;
+    display: grid;
+    gap: 28px;
+  }
+
+  .edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: start;
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+    text-decoration: none;
+  }
+
+  .edit:hover {
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .pager-link {
+    display: grid;
+    gap: 2px;
+    padding: 14px 16px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line-strong);
+    text-decoration: none;
+    color: var(--fg);
+  }
+
+  .pager-link:hover {
+    background: var(--bg-hover);
+  }
+
+  .pager-link.next {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .pager-dir {
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .pager-title {
+    font-weight: 600;
+  }
+
+  .docs-rail {
+    position: sticky;
+    top: calc(var(--header-h) + 40px);
+  }
+
+  @media (width < 1240px) {
+    .docs {
+      grid-template-columns: 232px minmax(0, 1fr);
+      gap: 48px;
+    }
+
+    .docs-rail {
+      display: none;
+    }
+  }
+
+  @media (width < 1000px) {
+    .docs {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      padding-top: 20px;
+    }
+
+    .docs-side {
+      position: static;
+      max-height: none;
+      overflow: visible;
+      gap: 10px;
+      padding: 0;
+    }
+
+    .nav-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--line-strong);
+      background: var(--bg-raised);
+      font: 500 0.9rem var(--font-sans);
+      color: var(--fg);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .nav-toggle span {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-toggle[aria-expanded="true"] :global(.caret) {
+      rotate: 180deg;
+    }
+
+    .nav-panel {
+      padding: 12px 4px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav-toggle[aria-expanded="false"] + .nav-panel {
+      display: none;
+    }
+
+    .pager {
+      grid-template-columns: 1fr;
+    }
+
+    .pager-link.next {
+      grid-column: 1;
+    }
+  }
+</style>

@@ -1,0 +1,152 @@
+# Octavo self-hosting stack: app + PostgreSQL (pgvector) + Caddy (automatic HTTPS).
+#
+#   cp .env.example .env        # at the repository root; set DOMAIN, ACME_EMAIL, POSTGRES_PASSWORD, BETTER_AUTH_SECRET
+#   docker compose -f deploy/docker-compose.yml up -d
+#
+# All configuration comes from the root `.env` via `env_file`. Compose interpolation (${VAR} in this file)
+# would read `deploy/.env` instead, so this file deliberately uses none: the app derives APP_URL and
+# DATABASE_URL from DOMAIN and POSTGRES_PASSWORD at start (deploy/start.mjs), Caddy and Postgres read
+# their variables from the same file.
+#
+# Service and volume names are a public contract: renaming one orphans existing data.
+
+name: octavo
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    <<: *hardening
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: true
+    # Fixed by the stack; these override anything in .env.
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      TRUST_PROXY: "true"
+      STORAGE_FS_PATH: /data/files
+      EMBEDDING_CACHE_DIR: /data/models
+    volumes:
+      - files:/data/files
+      - models:/data/models
+    tmpfs:
+      - /tmp:size=256m
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "3000"
+    logging: *logging
+    # Resource hints: the local embedding model needs ~1 GB RAM on top of Node. For a hard cap:
+    # deploy:
+    #   resources:
+    #     limits: { cpus: "2", memory: 2g }
+
+  db:
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    <<: *hardening
+    restart: unless-stopped
+    # Run as the image's postgres user from the start, so the entrypoint needs no capabilities.
+    user: postgres
+    env_file:
+      - path: ../.env
+        required: true
+    environment:
+      POSTGRES_USER: octavo
+      POSTGRES_DB: octavo
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+    shm_size: 256m
+    healthcheck:
+      # TCP, not the socket: during first-run init the temporary server listens on the socket only.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=octavo", "--dbname=octavo"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    # Not published to the host; only `app` (and `backup`) reach it on the compose network.
+    logging: *logging
+    # Resource hints:
+    # deploy:
+    #   resources:
+    #     limits: { cpus: "2", memory: 1g }
+
+  caddy:
+    image: caddy:2.11.9
+    <<: *hardening
+    # Binding 80/443 as the image's root user needs exactly this one capability.
+    cap_add: [NET_BIND_SERVICE]
+    restart: unless-stopped
+    # Caddy reads {$DOMAIN}, {$ACME_EMAIL} and {$UPLOAD_MAX_MB} from its environment. It receives the
+    # whole .env (Compose cannot filter an env_file); Caddy never exposes its environment.
+    env_file:
+      - path: ../.env
+        required: true
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    tmpfs:
+      - /config
+      - /tmp
+    depends_on:
+      - app
+    logging: *logging
+    # Resource hints:
+    # deploy:
+    #   resources:
+    #     limits: { cpus: "1", memory: 256m }
+
+  # Optional nightly backup: docker compose -f deploy/docker-compose.yml --profile backup up -d
+  # Writes octavo-<date>.sql.gz (pg_dump) and files-<date>.tar.gz to the `backups` volume and keeps
+  # BACKUP_KEEP_DAYS (default 14) days. Copy that volume off the host; a backup on the same disk is not one.
+  backup:
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    profiles: [backup]
+    <<: *hardening
+    # Runs as root without capabilities, except reading uploads whatever their file mode.
+    cap_add: [DAC_READ_SEARCH]
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: true
+    entrypoint: ["/bin/sh", "/usr/local/bin/octavo-backup"]
+    volumes:
+      - ./backup.sh:/usr/local/bin/octavo-backup:ro
+      - files:/data/files:ro
+      - backups:/backups
+    tmpfs:
+      - /tmp
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  db-data:
+  files:
+  models:
+  caddy-data:
+  backups:

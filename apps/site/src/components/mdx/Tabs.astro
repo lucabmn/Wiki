@@ -1,0 +1,77 @@
+---
+/** Container for <Tab label="…"> panels. Without script every panel shows with its label. */
+---
+
+<div class="tabs" data-tabs><slot /></div>
+
+<script>
+  import "../../scripts/tabs";
+</script>
+
+<style is:global>
+  .tabs,
+  .code-tabs {
+    margin: 1.6em 0;
+  }
+
+  .tablist {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .tablist [role="tab"] {
+    position: relative;
+    padding: 8px 12px 10px;
+    border: 0;
+    background: none;
+    font: 500 0.875rem/1.2 var(--font-sans);
+    color: var(--fg-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    border-radius: var(--r-sm) var(--r-sm) 0 0;
+  }
+
+  .tablist [role="tab"]:hover {
+    color: var(--fg);
+  }
+
+  .tablist [role="tab"][aria-selected="true"] {
+    color: var(--fg);
+  }
+
+  /* Selected tab: a mark-yellow underline, the highlighter on the active choice. */
+  .tablist [role="tab"][aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: -1px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--mark);
+  }
+
+  .tabs.is-enhanced > [data-tab] {
+    padding-top: 1em;
+  }
+
+  .tabs > [data-tab] > .tab-label {
+    font-weight: 600;
+    margin-bottom: 0.4em;
+  }
+
+  .tabs.is-enhanced > [data-tab] > .tab-label {
+    display: none;
+  }
+
+  .code-tabs.is-enhanced .tablist {
+    border-bottom: 0;
+    margin-bottom: 6px;
+  }
+
+  .code-tabs.is-enhanced > [data-tab] {
+    margin-top: 0;
+  }
+</style>

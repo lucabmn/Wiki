@@ -1,138 +1,174 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { z } from "zod";
-
-import { course, page } from "@nilovon-wiki/db/schema/index";
-
-import { protectedProcedure, requireActiveOrg } from "../index";
-import { assertSpaceRead, readableSpaceIds } from "../lib/access";
-import { pageNotTrashed } from "../lib/lifecycle";
-import { filterReadablePagesAcrossSpaces } from "../lib/authz";
-import { courseAssetUrl } from "../lib/course-cards";
-import { courseViewFilter } from "../lib/learn-authz";
-import { loadSpace } from "../lib/loaders";
+import { appendAudit } from "@octavo/core/audit";
 import {
-  CourseSearchHitSchema,
-  CourseSearchInputSchema,
-  SearchHitSchema,
-  SearchInputSchema,
-} from "../schemas/misc";
+  MAX_ALTERNATIVES,
+  reindexWorkspace,
+  searchStatus,
+  searchWithMode,
+  suggestPages,
+} from "@octavo/core/search/index";
+import { z } from "zod";
+import { adminProcedure, authedProcedure } from "../procedures.ts";
+import { hasScope } from "@octavo/core/principal";
+import { IdSchema, SearchAreaSchema, SpaceColorSchema } from "../schemas.ts";
 
-const TAGS = ["Search"];
+const PageRefSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  icon: z.string().nullable(),
+  spaceId: z.string(),
+  spaceName: z.string(),
+  spaceSlug: z.string(),
+  spaceColor: SpaceColorSchema,
+  spaceIcon: z.string(),
+  /** In the caller's private space; nobody else sees it. */
+  isPrivate: z.boolean(),
+  /** An AI memory entry. */
+  isMemory: z.boolean(),
+  status: z.enum(["draft", "published"]),
+  url: z.string(),
+  updatedAt: z.date(),
+});
+
+const PassageSchema = z.object({
+  headingPath: z.string(),
+  anchor: z.string().nullable().optional(),
+  text: z.string(),
+  highlights: z.array(z.tuple([z.number().int(), z.number().int()])),
+  match: z.enum(["semantic", "keyword", "both"]),
+});
+
+const HitSchema = z.object({
+  page: PageRefSchema,
+  passages: z.array(PassageSchema),
+  score: z.number(),
+  /** strong: clearly about the query; partial: related; weak: loosely similar. All weak means "not covered". */
+  strength: z.enum(["strong", "partial", "weak"]),
+});
+
+const QuerySchema = z.string().trim().max(500);
+
+/** `alt=…` once, or `alt[]=…` repeated. */
+const AlternativesSchema = z
+  .union([QuerySchema.min(1), z.array(QuerySchema.min(1)).max(MAX_ALTERNATIVES)])
+  .transform((alt) => (typeof alt === "string" ? [alt] : alt));
+
+const DAY = 86_400_000;
+const UPDATED_WITHIN = { week: 7 * DAY, month: 31 * DAY, year: 366 * DAY } as const;
 
 export const searchRouter = {
-  pages: protectedProcedure
+  query: authedProcedure
     .route({
       method: "GET",
       path: "/search",
-      tags: TAGS,
-      summary: "Full-text search across pages",
+      summary: "Search the wiki (semantic + keyword), grouped by page with the matching passages",
+      description:
+        "Results only include pages the caller can read. `mode` is `keyword` when semantic search is unavailable. " +
+        `AI clients should pass up to ${MAX_ALTERNATIVES} other phrasings of the same question as \`alt[]\` ` +
+        "(the question in the other language the wiki is written in, the words a page would likely use, its likely " +
+        "title): each is searched like `q`, and the results are merged into one list with one strength per page.",
+      tags: ["Search"],
     })
-    .input(SearchInputSchema)
-    .output(z.array(SearchHitSchema))
-    .handler(async ({ input, context }) => {
-      // Restrict the corpus to spaces the caller may read, so search can't leak
-      // titles/snippets from private spaces.
-      let spaceIds: string[];
-      if (input.spaceId) {
-        await assertSpaceRead(context.db, context, await loadSpace(context.db, input.spaceId));
-        spaceIds = [input.spaceId];
-      } else {
-        spaceIds = await readableSpaceIds(context.db, context, requireActiveOrg(context));
+    .input(
+      z.object({
+        q: QuerySchema,
+        /** Other phrasings of the same question, searched together with `q`. */
+        alt: AlternativesSchema.optional(),
+        spaceId: IdSchema.optional(),
+        /** all (default): shared wiki and your private notes; wiki; private (notes and memory); memory. */
+        scope: SearchAreaSchema.default("all"),
+        /** Only pages changed within the last week, month or year. */
+        updated: z.enum(["week", "month", "year"]).optional(),
+        limit: z.coerce.number().int().min(1).max(50).optional(),
+      }),
+    )
+    .output(
+      z.object({ hits: z.array(HitSchema), mode: z.enum(["hybrid", "keyword"]), reranked: z.boolean() }),
+    )
+    .handler(async ({ context, input }) => {
+      const result = await searchWithMode(context.db, context.principal, {
+        query: input.q,
+        ...(input.alt?.length ? { alternatives: input.alt } : {}),
+        scope: input.scope,
+        ...(input.spaceId ? { spaceId: input.spaceId } : {}),
+        ...(input.updated ? { updatedAfter: new Date(Date.now() - UPDATED_WITHIN[input.updated]) } : {}),
+        ...(input.limit ? { limit: input.limit } : {}),
+      });
+      if (context.principal.via !== "session") {
+        await appendAudit(
+          context.db,
+          context.principal,
+          {
+            action: "ai.search",
+            // Searches that reach private notes keep their words, alternatives included, out of the audit log.
+            metadata: {
+              ...(input.scope !== "wiki" && hasScope(context.principal, "notes")
+                ? {}
+                : { query: input.q, ...(input.alt?.length ? { alternatives: input.alt } : {}) }),
+              ...(input.alt?.length ? { alternativeCount: input.alt.length } : {}),
+              scope: input.scope,
+              results: result.hits.length,
+            },
+          },
+          context.meta,
+        );
       }
-      if (spaceIds.length === 0) {
-        return [];
-      }
-
-      // This must match the generated search vector in the page schema.
-      const tsquery = sql`websearch_to_tsquery('german', ${input.query})`;
-      const hits = await context.db
-        .select({
-          pageId: page.id,
-          spaceId: page.spaceId,
-          title: page.title,
-          slug: page.slug,
-          icon: page.icon,
-          snippet: sql<string>`ts_headline('german', ${page.textContent}, ${tsquery}, 'MaxFragments=1, MaxWords=30, MinWords=10')`,
-          rank: sql<number>`ts_rank(${page.searchVector}, ${tsquery})`,
-          // Only needed to evaluate per-page ACLs below; stripped by the output
-          // schema before the response leaves the server.
-          id: page.id,
-          visibility: page.visibility,
-          createdBy: page.createdBy,
-        })
-        .from(page)
-        .where(
-          and(
-            inArray(page.spaceId, spaceIds),
-            isNull(page.archivedAt),
-            // A page in the trash must not surface in search: it is gone as far
-            // as its readers are concerned, even though the row still exists.
-            pageNotTrashed(),
-            // Only published pages are indexed for readers: an unpublished draft
-            // must not surface via full-text search (its body isn't visible).
-            eq(page.status, "published"),
-            // A template is scaffolding, not an answer: someone searching for
-            // "Postmortem" wants the postmortems, not the blank form.
-            eq(page.isTemplate, false),
-            sql`${page.searchVector} @@ ${tsquery}`,
-          ),
-        )
-        .orderBy(sql`ts_rank(${page.searchVector}, ${tsquery}) DESC`)
-        .limit(input.limit);
-      // Space read is necessary but not sufficient: a page may carry a
-      // restrictive per-page `visibility` override, and a hit leaks its title
-      // and a content snippet.
-      return filterReadablePagesAcrossSpaces(context.db, context, context.headers, hits);
+      return result;
     }),
 
-  courses: protectedProcedure
+  suggest: authedProcedure
     .route({
       method: "GET",
-      path: "/search/courses",
-      tags: TAGS,
-      summary: "Full-text search across courses",
+      path: "/search/suggest",
+      summary: "Pages whose title matches what was typed so far (for quick jump)",
+      tags: ["Search"],
     })
-    .input(CourseSearchInputSchema)
-    .output(z.array(CourseSearchHitSchema))
-    .handler(async ({ input, context }) => {
-      const organizationId = requireActiveOrg(context);
-      // Same discipline as the page search above: narrow the corpus to what the
-      // caller may see *before* running the query, so a snippet can never come
-      // from a course they would be refused on open.
-      const canView = await courseViewFilter(context.db, context, context.headers, organizationId);
-      // Must match the generated search vector in the course schema.
-      const tsquery = sql`websearch_to_tsquery('german', ${input.query})`;
+    .input(
+      z.object({
+        q: QuerySchema,
+        scope: SearchAreaSchema.default("all"),
+        limit: z.coerce.number().int().min(1).max(20).optional(),
+      }),
+    )
+    .output(z.array(PageRefSchema))
+    .handler(({ context, input }) =>
+      suggestPages(context.db, context.principal, {
+        query: input.q,
+        scope: input.scope,
+        ...(input.limit ? { limit: input.limit } : {}),
+      }),
+    ),
 
-      const hits = await context.db
-        .select({
-          courseId: course.id,
-          title: course.title,
-          slug: course.slug,
-          tagline: course.tagline,
-          thumbnailAssetId: course.thumbnailAssetId,
-          snippet: sql<string>`ts_headline('german', ${course.textContent}, ${tsquery}, 'MaxFragments=1, MaxWords=30, MinWords=10')`,
-          rank: sql<number>`ts_rank(${course.searchVector}, ${tsquery})`,
-          // Needed only to resolve access below; stripped by the output schema.
-          id: course.id,
-          organizationId: course.organizationId,
-          status: course.status,
-          visibility: course.visibility,
-          createdBy: course.createdBy,
-        })
-        .from(course)
-        .where(
-          and(
-            eq(course.organizationId, organizationId),
-            isNull(course.deletedAt),
-            isNull(course.archivedAt),
-            sql`${course.searchVector} @@ ${tsquery}`,
-          ),
-        )
-        .orderBy(sql`ts_rank(${course.searchVector}, ${tsquery}) DESC`)
-        .limit(input.limit);
+  status: authedProcedure
+    .route({
+      method: "GET",
+      path: "/search/status",
+      summary: "Health of the search index: embedding provider, counts, pending work, last error",
+      tags: ["Search"],
+    })
+    .output(
+      z.object({
+        provider: z.string(),
+        model: z.string().nullable(),
+        dimensions: z.number().nullable(),
+        state: z.enum(["disabled", "loading", "ready", "degraded"]),
+        error: z.string().nullable(),
+        chunks: z.number(),
+        embeddedChunks: z.number(),
+        pages: z.object({ total: z.number(), indexed: z.number(), pending: z.number(), failed: z.number() }),
+        lastError: z
+          .object({ message: z.string(), pageId: z.string(), pageTitle: z.string(), at: z.date() })
+          .nullable(),
+      }),
+    )
+    .handler(({ context }) => searchStatus(context.db, context.principal)),
 
-      return hits
-        .filter((hit) => canView(hit))
-        .map((hit) => ({ ...hit, thumbnailUrl: courseAssetUrl(hit.thumbnailAssetId) }));
-    }),
+  reindex: adminProcedure
+    .route({
+      method: "POST",
+      path: "/search/reindex",
+      summary: "Re-index every page of the workspace (admins)",
+      tags: ["Search"],
+    })
+    .output(z.object({ queued: z.number() }))
+    .handler(({ context }) => reindexWorkspace(context.db, context.principal, context.meta)),
 };

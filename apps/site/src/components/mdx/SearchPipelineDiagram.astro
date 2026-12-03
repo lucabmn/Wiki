@@ -1,0 +1,234 @@
+---
+/**
+ * How a question becomes passages. HTML, not an image: it reflows from a row to a column on narrow screens.
+ * The connectors carry a slow dash flow (decorative; off under reduced motion).
+ */
+import Icon from "../Icon.astro";
+
+interface Props {
+  caption?: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="pipeline" data-pagefind-ignore>
+  <div class="phases" aria-hidden="true">
+    <span class="phase phase-index">When a page is saved</span>
+    <span class="phase phase-query">When someone searches or asks</span>
+  </div>
+  <ol class="steps">
+    <li class="node">
+      <Icon name="file-text" size={18} />
+      <strong>Page</strong>
+      <span>Saved as Markdown, ready to index</span>
+    </li>
+    <li class="node">
+      <Icon name="rows" size={18} />
+      <strong>Chunks by heading</strong>
+      <span>About 350 tokens each, heading path and language kept</span>
+    </li>
+    <li class="node node-split">
+      <div class="lane">
+        <Icon name="graph" size={18} />
+        <strong>Embeddings</strong>
+        <span>Vectors in pgvector</span>
+      </div>
+      <div class="lane">
+        <Icon name="text-aa" size={18} />
+        <strong>Keywords</strong>
+        <span>Postgres full-text index</span>
+      </div>
+    </li>
+    <li class="node">
+      <Icon name="lock-key" size={18} />
+      <strong>Permission filter</strong>
+      <span>Inside every lookup: only pages the person asking may read</span>
+    </li>
+    <li class="node">
+      <Icon name="git-merge" size={18} />
+      <strong>Rank fusion</strong>
+      <span>Meaning, keyword and title results merged, clearest matches first</span>
+    </li>
+    <li class="node node-out">
+      <Icon name="highlighter" size={18} />
+      <strong>Passages</strong>
+      <span>Grouped by page, each marked strong, partial or weak</span>
+    </li>
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .pipeline {
+    --gap: 34px;
+    margin: 0;
+    container-type: inline-size;
+  }
+
+  .phases {
+    display: grid;
+    grid-template-columns: 3fr 3fr;
+    gap: var(--gap);
+    margin-bottom: 14px;
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .phase {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--gap);
+  }
+
+  .node {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 14px 16px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--fg-muted);
+  }
+
+  .node :global(.icon) {
+    color: var(--fg);
+    margin-bottom: 6px;
+  }
+
+  .node strong {
+    color: var(--fg);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .node-split {
+    padding: 0;
+    gap: 0;
+    background: transparent;
+    border: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .lane {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px 14px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+  }
+
+  .lane :global(.icon) {
+    color: var(--fg);
+    margin-bottom: 4px;
+  }
+
+  /* The result: the highlighter marks the thing that matters. */
+  .node-out {
+    background: var(--mark);
+    border-color: var(--mark);
+    color: color-mix(in oklab, var(--on-mark) 78%, var(--mark));
+  }
+
+  .node-out strong,
+  .node-out :global(.icon) {
+    color: var(--on-mark);
+  }
+
+  /* Connectors between nodes. */
+  .node:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: var(--gap);
+    height: 2px;
+    background: repeating-linear-gradient(90deg, var(--fg-subtle) 0 4px, transparent 4px 9px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .node:not(:last-child)::after {
+      animation: flow 1.6s linear infinite;
+    }
+  }
+
+  @keyframes flow {
+    to {
+      background-position: 9px 0;
+    }
+  }
+
+  figcaption {
+    margin-top: 14px;
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+
+  /* Medium: two rows of three, one row per phase. */
+  @container (520px <= width < 900px) {
+    .phases {
+      display: none;
+    }
+
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 18px;
+    }
+
+    .node:nth-child(3)::after {
+      display: none;
+    }
+  }
+
+  /* Narrow: a column, connectors run downward. */
+  @container (width < 520px) {
+    .phases {
+      display: none;
+    }
+
+    .steps {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    .node-split {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .node:not(:last-child)::after {
+      top: 100%;
+      left: 28px;
+      width: 2px;
+      height: 22px;
+      background: repeating-linear-gradient(180deg, var(--fg-subtle) 0 4px, transparent 4px 9px);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .node:not(:last-child)::after {
+        animation-name: flow-down;
+      }
+    }
+  }
+
+  @keyframes flow-down {
+    to {
+      background-position: 0 9px;
+    }
+  }
+</style>

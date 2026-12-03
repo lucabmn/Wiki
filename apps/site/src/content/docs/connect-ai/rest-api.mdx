@@ -1,0 +1,177 @@
+---
+title: REST API
+description: Read, search and write the wiki, and with the notes scope your private notes and AI memory, over HTTP with an API key.
+---
+
+| | |
+| --- | --- |
+| Base URL | `https://wiki.example.com/api/v1` |
+| OpenAPI document | `https://wiki.example.com/api/v1/openapi.json`, generated from the code, so it matches your version |
+| Format | JSON in, JSON out |
+| Rate limits | 300 requests per minute per credential, 600 per IP address |
+
+**Settings › API keys** shows both addresses for your install.
+
+## Create a key
+
+<Steps>
+
+1. Under **Settings › API keys**, choose **Create key** and name it after its use, for example *Release notes bot*.
+2. **Access**: **Read only**, or **Read and write** (viewers can only create read-only keys).
+3. **Private notes and AI memory**: tick it only if the key should reach your own [private notes](/docs/writing/private-notes/) and [AI memory](/docs/connect-ai/ai-memory/).
+4. **Expires**: 30 days, 90 days (default), a year, or never.
+5. Copy the key. It starts with `oct_` and is shown once.
+
+</Steps>
+
+<Figure caption="The Create API key dialog. Admins see and revoke every member's keys; members see their own.">
+  <Shot name="12b-api-key-dialog" alt="The Create API key dialog over Octavo's API keys settings: The key acts as you, a Name field with the placeholder Claude Code on my laptop, Access set to Read only, an unticked box Private notes and AI memory with a lock icon, Expires set to In 90 days, and Cancel and Create key buttons." />
+</Figure>
+
+Send it as `Authorization: Bearer oct_…` (or `X-API-Key`). A key acts as its creator, with their role and spaces, narrowed by its access, and is subject to **AI access** and **Allow AI to write** like assistants ([details](/docs/connect-ai/overview/)). Octavo stores only a hash, shows when a key was last used, and lets you revoke it any time.
+
+| Access | Scopes | Allows |
+| --- | --- | --- |
+| Read only | `wiki:read` | List spaces and pages; read pages, versions and comments; search |
+| Read and write | `wiki:read`, `wiki:write` | Also create, edit, move, publish and trash pages, and comment. Needs **Allow AI to write** and edit rights in the space. |
+| Private notes and AI memory | adds `notes` | Read and search your private notes and memory. Writing there needs **AI memory** on for the workspace and for you, not `wiki:write`. |
+
+Keys made before the `notes` scope existed do not have it; create a new key.
+
+Workspace administration (members, single sign-on, API keys, audit log, workspace settings) is never available with a key.
+
+## Calls
+
+```bash
+export OCTAVO=https://wiki.example.com/api/v1
+export OCTAVO_KEY=oct_your_key
+```
+
+### List spaces
+
+```bash
+curl "$OCTAVO/spaces" -H "Authorization: Bearer $OCTAVO_KEY"
+```
+
+```json
+[
+  {
+    "id": "e3b4…", "name": "Engineering", "slug": "engineering",
+    "description": "How we build, ship and run the Fern platform.",
+    "icon": "Cpu", "color": "sky", "visibility": "workspace", "role": "editor", "pageCount": 12,
+    "createdAt": "2026-09-01T08:00:00.000Z", "updatedAt": "2026-11-30T09:12:00.000Z", "archivedAt": null
+  }
+]
+```
+
+`role` is the key owner's role there: `viewer`, `editor` or `manager`. `GET /spaces/{idOrSlug}` returns one space; `GET /spaces/{id}/pages` returns all its pages as a flat list in tree order with `id`, `parentId`, `title`, `status` and `updatedAt`.
+
+### Search
+
+```bash
+curl -G "$OCTAVO/search" -H "Authorization: Bearer $OCTAVO_KEY" \
+  --data-urlencode "q=vpn certificate expired"
+```
+
+| Parameter | |
+| --- | --- |
+| `q` | Required, up to 500 characters |
+| `alt` | Another phrasing of the same question. Repeat as `alt[]` for up to three; a fourth returns 400. [Other phrasings](/docs/search/how-search-works/#on-search) |
+| `spaceId` | Only this space |
+| `updated` | `week`, `month` or `year` |
+| `limit` | 1 to 50 pages |
+| `scope` | With `notes`: `all` (default), `wiki`, `private` or `memory` |
+
+```json
+{
+  "mode": "hybrid",
+  "reranked": false,
+  "hits": [
+    {
+      "page": { "id": "k2v9…", "title": "VPN setup", "spaceName": "IT & Security", "url": "https://wiki.example.com/pages/k2v9…", "updatedAt": "2026-11-30T09:12:00.000Z" },
+      "passages": [{ "headingPath": "Certificates", "text": "If the certificate has expired…", "highlights": [[3, 14]], "match": "both" }],
+      "score": 0.0325,
+      "strength": "strong"
+    }
+  ]
+}
+```
+
+`highlights` are character ranges in `text`. `strength` is `strong`, `partial` or `weak` and orders the hits; when all are weak, the wiki probably does not cover the question ([How search works](/docs/search/how-search-works/#how-clear-a-match-is)). `mode` is `keyword` when search by meaning is unavailable; `reranked` is `true` when the [reranker](/docs/search/how-search-works/#optional-reranker) ran. The page object also has space id, slug, colour, icon, `isPrivate` and `isMemory`.
+
+### Read a page
+
+```bash
+curl "$OCTAVO/pages/k2v9…" -H "Authorization: Bearer $OCTAVO_KEY"
+```
+
+Returns title, status, `version`, breadcrumb, space, and the content as Tiptap JSON (`content`) and Markdown (`contentMarkdown`).
+
+### Create a page
+
+```bash
+curl "$OCTAVO/pages" -H "Authorization: Bearer $OCTAVO_KEY" -H "Content-Type: application/json" \
+  -d '{ "spaceId": "e3b4…", "title": "Release 4.2 notes", "markdown": "## What changed", "status": "draft" }'
+```
+
+Send `markdown` or Tiptap JSON in `content`; `parentId` nests the page. Without `status` it is published at once; publish a draft later with `POST /pages/{id}/publish`.
+
+### Update a page
+
+Send the `version` you read. If someone saved since, you get `409`: read again and retry.
+
+```bash
+curl -X PATCH "$OCTAVO/pages/r42x…" -H "Authorization: Bearer $OCTAVO_KEY" -H "Content-Type: application/json" \
+  -d '{ "version": 3, "markdown": "## What changed\n\n- Faster gateway restarts" }'
+```
+
+### Edit part of a page
+
+`POST /pages/{id}/edit` changes one part and keeps the rest exactly as it was, including images, tables and colours. The modes are those of `update_page` ([MCP tools](/docs/connect-ai/mcp-tools/#update_page)): `append`, `prepend`, `append_to_section`, `insert_after_heading`, `replace_section`, `replace`.
+
+```bash
+curl "$OCTAVO/pages/swol…/edit" -H "Authorization: Bearer $OCTAVO_KEY" -H "Content-Type: application/json"   -d '{ "mode": "append_to_section", "section": "Rings", "markdown": "Lab robots update first. See [[On-call rotation]]." }'
+```
+
+`section` names a heading, or a path such as `macOS > Troubleshooting`; `version` is optional and returns `409` if the page changed since. In Markdown, `[[Page title]]` becomes a link ([how titles match](/docs/writing/links-and-backlinks/#links-written-by-ai)); the response lists each one in `wikiLinks`.
+
+### Links and recent changes
+
+| Call | Returns |
+| --- | --- |
+| `GET /pages/{id}/links` | `outgoing` and `backlinks`: pages you can read, each with id, title, space, `isPrivate`, `isMemory` |
+| `GET /changes?since=2026-12-01` | Pages changed since that time, newest first. `limit` up to 100, default 50; with `notes` also `scope` |
+
+### Private notes and memory
+
+Need the `notes` scope.
+
+| Call | Does |
+| --- | --- |
+| `GET /notes/space` | Your private space |
+| `GET /notes/pages` | Its page tree; `memories=false` leaves memory out |
+| `POST /notes` | Create a note: `title`, `markdown` or `content`, optional `parentId` |
+| `POST /notes/{id}/publish` | Move a note into a shared space: `spaceId`, optional `parentId`. Its version history and comments are deleted |
+| `GET /memories` | Memory entries with first line and excerpt: `q`, `sort` (`updated`, `created`, `title`), `via`, `limit`, `offset` |
+| `POST /memories` | Save a memory: `title`, `markdown`, optional `id`. `outcome` is `created`, `updated` or `merged` |
+| `DELETE /memories/{id}` | Move a memory to the trash |
+| `GET /me/memory` | Your switch and the workspace switch |
+
+Turning your own AI memory on or off works only from the browser, not with a key.
+
+## Errors
+
+```json
+{ "defined": false, "code": "CONFLICT", "status": 409, "message": "This page was changed by someone else. Reload to see the latest version." }
+```
+
+| Status | `code` | Meaning |
+| --- | --- | --- |
+| 400 | `BAD_REQUEST` | Invalid body or parameters; compare with the OpenAPI document |
+| 401 | `UNAUTHORIZED` | Missing, invalid, expired or revoked key |
+| 403 | `FORBIDDEN` | The owner's role or the key's access does not allow it, or a switch is off. Refused writes name why in `data.reason`: `aiWriteOff`, `readOnly`, `memoryOffWorkspace` or `memoryOffPerson` |
+| 404 | `NOT_FOUND` | Does not exist, or the owner cannot see it (never 403, so hidden pages stay unconfirmed) |
+| 409 | `CONFLICT` | Changed since you read it |
+| 429 | | Too many requests: back off, increasing the wait on each 429; pause between requests in long jobs |
+
+Searches and every change to shared pages made with a key are in the [audit log](/docs/security/audit-log/) with the key's name and owner. Changes to private notes are not logged, and searches that reach them leave out the search words. Plain reads are not logged one by one.

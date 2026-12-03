@@ -8,9 +8,9 @@ version: 2
 
 updates:
   # ── The workspace ──────────────────────────────────────────────────────────
-  # One ecosystem entry covers every workspace package: pnpm workspaces share a
-  # single lockfile, and updating one package's dependency in isolation would
-  # produce a lockfile that does not match.
+  # One entry covers apps/web, packages/* and tooling/*: pnpm workspaces share a
+  # single lockfile, and updating one package in isolation would produce a
+  # lockfile that does not match.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -34,17 +34,23 @@ updates:
       # set upstream, and splitting them produces PRs that cannot pass CI on
       # their own.
       better-auth:
-        patterns: ["better-auth", "@better-auth/*", "better-auth-localization"]
+        patterns: ["better-auth", "@better-auth/*"]
       tiptap:
-        patterns: ["@tiptap/*", "yjs", "y-*", "@hocuspocus/*"]
+        patterns: ["@tiptap/*"]
       orpc:
         patterns: ["@orpc/*"]
       tanstack:
         patterns: ["@tanstack/*"]
+      drizzle:
+        patterns: ["drizzle-orm", "drizzle-kit"]
+      pglite:
+        patterns: ["@electric-sql/*"]
+      mcp:
+        patterns: ["@modelcontextprotocol/*"]
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
-      aws-sdk:
-        patterns: ["@aws-sdk/*"]
+      toolchain:
+        patterns: ["vite-plus", "vite", "@voidzero-dev/*", "typescript", "@types/node"]
       dev-tooling:
         dependency-type: development
         patterns: ["*"]
@@ -52,15 +58,36 @@ updates:
         dependency-type: production
         update-types: ["minor", "patch"]
     ignore:
-      # Majors of these three reach every part of the app at once. They are
-      # deliberate, reviewed migrations rather than something to merge on a
-      # Monday morning — the advisory-driven PRs above still cover them.
+      # Majors of these reach every part of the app at once. They are deliberate,
+      # reviewed migrations rather than something to merge on a Monday morning —
+      # the advisory-driven PRs above still cover them.
       - dependency-name: "react"
         update-types: ["version-update:semver-major"]
       - dependency-name: "react-dom"
         update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+
+  # ── The docs site ──────────────────────────────────────────────────────────
+  # apps/site is built standalone with its own lockfile.
+  - package-ecosystem: npm
+    directory: /apps/site
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Etc/UTC
+    labels:
+      - dependencies
+      - site
+    commit-message:
+      prefix: "chore(site)"
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+      site:
+        patterns: ["*"]
 
   # ── CI itself ──────────────────────────────────────────────────────────────
   # An action is code that runs with the workflow's token. This keeps the
@@ -82,15 +109,12 @@ updates:
       actions:
         patterns: ["*"]
 
-  # ── Base images ────────────────────────────────────────────────────────────
-  # The three app Dockerfiles plus the backup image. An unpatched base image is
-  # the most common way a fully-updated application still ships a known CVE.
+  # ── Images ─────────────────────────────────────────────────────────────────
+  # The app's Node base image (deploy/Dockerfile) and the Postgres and Caddy
+  # images of the compose stack. An unpatched base image is the most common way
+  # a fully updated application still ships a known CVE.
   - package-ecosystem: docker
-    directories:
-      - /apps/server
-      - /apps/web
-      - /apps/collab
-      - /scripts/backup
+    directory: /deploy
     schedule:
       interval: weekly
       day: monday
@@ -99,5 +123,20 @@ updates:
     labels:
       - dependencies
       - docker
+    commit-message:
+      prefix: "chore(docker)"
+
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Etc/UTC
+    labels:
+      - dependencies
+      - docker
+    # The `-pg17-trixie` tag suffix keeps pgvector updates on Postgres 17: a Postgres major
+    # upgrade needs a dump and restore and is never proposed automatically.
     commit-message:
       prefix: "chore(docker)"

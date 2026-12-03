@@ -1,0 +1,103 @@
+---
+import Base from "../layouts/Base.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import PricingTable from "../components/pricing/PricingTable.astro";
+import { faq } from "../pricing";
+---
+
+<Base title="Pricing" description="Free on your own server, or hosted by us per member. Every plan has every feature, including single sign-on.">
+  <SiteHeader current="pricing" />
+  <main id="main">
+    <div class="container-page page">
+      <header class="head">
+        <h1 class="display title">Pricing</h1>
+        <p class="lede">Every feature in every plan. Free on your own server.</p>
+      </header>
+
+      <PricingTable id="page" />
+
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title" class="faq-title">Questions</h2>
+        <dl>
+          {
+            faq.map((f) => (
+              <div>
+                <dt>{f.q}</dt>
+                <dd>{f.a}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+    </div>
+  </main>
+  <SiteFooter />
+</Base>
+
+<style>
+  .page {
+    padding-block: clamp(48px, 8vw, 104px) clamp(72px, 10vw, 128px);
+  }
+
+  .head {
+    display: grid;
+    gap: 14px;
+    margin-bottom: clamp(32px, 5vw, 56px);
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--text-hero);
+    font-weight: 330;
+    letter-spacing: -0.035em;
+  }
+
+  .lede {
+    margin: 0;
+  }
+
+  .faq {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 24px clamp(32px, 6vw, 88px);
+    margin-top: clamp(64px, 9vw, 112px);
+  }
+
+  @media (width < 860px) {
+    .faq {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .faq-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 350;
+    font-size: var(--text-section);
+    letter-spacing: -0.028em;
+    line-height: 1.06;
+  }
+
+  dl {
+    margin: 0;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  dl div {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  dt {
+    font-weight: 600;
+    font-size: 1.0625rem;
+  }
+
+  dd {
+    margin: 6px 0 0;
+    color: var(--fg-muted);
+    max-width: 60ch;
+  }
+</style>

@@ -1,0 +1,84 @@
+---
+title: Embedding providers
+description: Choose where the model for search by meaning runs, set it up, and switch it safely.
+navLabel: Embedding providers
+---
+
+Set `EMBEDDING_PROVIDER` in `.env` on a self-hosted install.
+
+| | `local` (default) | `openai` | `none` |
+| --- | --- | --- | --- |
+| Model runs | Inside Octavo, on the CPU | At an API you choose | Nowhere |
+| Leaves your server | Nothing | Passage text on indexing, query text on every search | Nothing |
+| Search by meaning | Yes, many languages | Yes, depends on the model | No, keywords only |
+| Cost | CPU and about 1 GB of memory | The API's price | None |
+| Needs | Network once, to download the model | Endpoint, model, dimensions, usually a key | Nothing |
+
+<Figure caption="Only the OpenAI-compatible provider sends text off the host.">
+  <EmbeddingFlowDiagram />
+</Figure>
+
+## Local
+
+Runs `Xenova/multilingual-e5-small` (384 dimensions, no GPU). The model, about 120 MB, is downloaded from Hugging Face on first use and cached in `EMBEDDING_CACHE_DIR` (the `models` volume under Docker Compose). Without outbound network, put the files in that cache beforehand or choose another provider.
+
+If it cannot load, Octavo logs a warning and uses keyword search until it does. The optional [reranker](/docs/search/how-search-works/#optional-reranker) (`SEARCH_RERANK=local`) is cached in the same folder and needs about 120 MB more.
+
+<Figure caption="Settings › Search index: model, state and index coverage.">
+  <Shot name="17-settings-search" alt="Octavo's Search index settings page. Search by meaning: status On, language model Xenova/multilingual-e5-small, built-in model, runs on this server, 384 dimensions. Index: 68 of 68 pages indexed, 201 passages, 201 with meaning, 0 waiting, 0 failed. Below, Re-index the workspace with a Re-index button." />
+</Figure>
+
+## OpenAI-compatible
+
+Any OpenAI-style `/embeddings` endpoint, including one you run, such as Ollama. `EMBEDDING_BASE_URL`, `EMBEDDING_MODEL` and `EMBEDDING_DIMENSIONS` are required or Octavo will not start. `EMBEDDING_API_KEY` is sent as a bearer token and may be empty.
+
+<CodeTabs labels={["OpenAI", "Ollama on your network"]}>
+
+```dotenv
+EMBEDDING_PROVIDER=openai
+EMBEDDING_BASE_URL=https://api.openai.com/v1
+EMBEDDING_MODEL=text-embedding-3-small
+EMBEDDING_DIMENSIONS=1536
+EMBEDDING_API_KEY=your-api-key
+```
+
+```dotenv
+EMBEDDING_PROVIDER=openai
+EMBEDDING_BASE_URL=http://ollama:11434/v1
+EMBEDDING_MODEL=nomic-embed-text
+EMBEDDING_DIMENSIONS=768
+EMBEDDING_API_KEY=
+```
+
+</CodeTabs>
+
+Two parts of search are tuned for the local model family (e5): the correction for its preference for the question's language, and the [match strength](/docs/search/how-search-works/#how-clear-a-match-is) by meaning. With another model, search by meaning works without the correction, and a match by meaning alone counts as `partial`.
+
+A cloud API receives passage text and every query, including assistants' searches, but no accounts or permissions. Passages often contain personal data: treat the API as a processor of your documents. A self-hosted endpoint keeps the same flow inside your network.
+
+## None
+
+Postgres full-text and title search only. Finds exact words, names, codes and commands, but not "time off" for "holiday". For when no model may process text, or very small servers.
+
+## Dimensions
+
+`EMBEDDING_DIMENSIONS` must equal the model's output. Octavo checks at startup; on a mismatch it logs both numbers and runs keyword-only.
+
+| Model | Dimensions |
+| --- | --- |
+| `Xenova/multilingual-e5-small` | 384 |
+| OpenAI `text-embedding-3-small` | 1536 |
+| OpenAI `text-embedding-3-large` | 3072 |
+| `nomic-embed-text` (Ollama) | 768 |
+
+pgvector's HNSW index supports up to 2,000 dimensions. Above that Octavo searches without the index: exact, but slower on a large wiki.
+
+## Switching
+
+Each passage records its model and dimensions, and the vector index is created for the configured dimensions at startup, so no migration is needed. Old passages are re-embedded in the background: a sweep every few minutes queues them on the durable page-save queue, or an admin chooses **Re-index** under **Settings › Search index**. Meanwhile keyword search works fully and search by meaning grows as the queue drains. Duration depends on wiki size, server and, for an API, its rate limits.
+
+<Callout kind="warning" title="Re-indexing sends the whole wiki">
+Switching to an OpenAI-compatible provider sends every page in every space, private ones included, to that endpoint, and every later edit. Check your agreement with the provider.
+</Callout>
+
+Permissions do not depend on the provider: every search covers only pages the person may read.

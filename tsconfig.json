@@ -1,3 +1,4 @@
 {
-  "extends": "@nilovon-wiki/config/tsconfig.base.json"
+  "extends": "@octavo/tsconfig/base.json",
+  "include": ["vite.config.ts"]
 }

@@ -1,0 +1,76 @@
+---
+import Icon from "../Icon.astro";
+
+interface Props {
+  kind?: "info" | "tip" | "warning" | "danger";
+  title?: string;
+}
+
+const { kind = "info", title } = Astro.props;
+const meta = {
+  info: { icon: "info", label: "Note" },
+  tip: { icon: "lightbulb", label: "Tip" },
+  warning: { icon: "warning", label: "Warning" },
+  danger: { icon: "warning-octagon", label: "Danger" },
+}[kind];
+---
+
+<aside class:list={["callout", `callout-${kind}`]} aria-label={title ?? meta.label}>
+  <Icon name={meta.icon} weight="fill" size={18} class="callout-icon" />
+  <div class="callout-body">
+    {title && <p class="callout-title">{title}</p>}
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .callout {
+    --tone: var(--info);
+    display: flex;
+    gap: 12px;
+    margin: 1.6em 0;
+    padding: 14px 18px 14px 16px;
+    border-radius: var(--r-lg);
+    border: 1px solid color-mix(in oklab, var(--tone) 26%, transparent);
+    background: color-mix(in oklab, var(--tone) 7%, var(--bg-panel));
+  }
+
+  .callout-tip {
+    --tone: var(--success);
+  }
+
+  .callout-warning {
+    --tone: var(--mark-strong);
+  }
+
+  .callout-danger {
+    --tone: var(--danger);
+  }
+
+  .callout :global(.callout-icon) {
+    margin-top: 0.22em;
+    color: var(--tone);
+  }
+
+  .callout-warning :global(.callout-icon) {
+    color: color-mix(in oklab, var(--mark-strong) 80%, black);
+  }
+
+  .callout-body {
+    min-width: 0;
+    font-size: 0.96em;
+  }
+
+  .callout-body > :global(:first-child) {
+    margin-top: 0;
+  }
+
+  .callout-body > :global(:last-child) {
+    margin-bottom: 0;
+  }
+
+  .callout-title {
+    font-weight: 600;
+    margin-bottom: 0.3em;
+  }
+</style>

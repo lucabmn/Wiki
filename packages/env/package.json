@@ -1,25 +1,17 @@
 {
-  "name": "@nilovon-wiki/env",
+  "name": "@octavo/env",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "exports": {
-    "./server": "./src/server.ts",
-    "./collab": "./src/collab.ts",
-    "./db": "./src/db.ts",
-    "./web": "./src/web.ts"
-  },
-  "scripts": {
-    "check-types": "tsc --noEmit"
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
   },
   "dependencies": {
-    "@t3-oss/env-core": "^0.13.11",
-    "dotenv": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@nilovon-wiki/config": "workspace:*",
-    "@types/bun": "catalog:",
-    "typescript": "catalog:"
+    "@octavo/tsconfig": "workspace:*",
+    "@types/node": "catalog:"
   }
 }

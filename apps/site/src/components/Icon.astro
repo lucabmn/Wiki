@@ -1,0 +1,36 @@
+---
+/**
+ * Phosphor icon, inlined at build time (no runtime JS, no icon font).
+ * Regular weight by default; `fill` for active/selected states.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+interface Props {
+  name: string;
+  weight?: "regular" | "fill" | "bold";
+  size?: number | string;
+  class?: string;
+  label?: string;
+}
+
+const { name, weight = "regular", size = 16, class: className, label } = Astro.props;
+const file = weight === "regular" ? `${name}.svg` : `${name}-${weight}.svg`;
+const raw = readFileSync(join(process.cwd(), "node_modules/@phosphor-icons/core/assets", weight, file), "utf8");
+const inner = raw.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+const dim = typeof size === "number" ? `${size}px` : size;
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 256 256"
+  fill="currentColor"
+  width={dim}
+  height={dim}
+  class:list={["icon", className]}
+  aria-hidden={label ? undefined : "true"}
+  role={label ? "img" : undefined}
+  aria-label={label}
+  focusable="false"
+  set:html={inner}
+/>

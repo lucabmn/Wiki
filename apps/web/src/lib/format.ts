@@ -1,52 +1,28 @@
-/** Date + time in German notation, e.g. "31.07.2026, 14:05". */
-export function formatDateTime(value: string | Date): string {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
+const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 24 * 3600],
+  ["month", 30 * 24 * 3600],
+  ["week", 7 * 24 * 3600],
+  ["day", 24 * 3600],
+  ["hour", 3600],
+  ["minute", 60],
+];
 
-/** Date only in German notation, e.g. "31. Juli 2026". */
-export function formatDate(value: string | Date): string {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
-}
-
-const relativeTime = new Intl.RelativeTimeFormat("de", { numeric: "auto" });
-
-/** Coarse relative distance to now, e.g. "vor 3 Stunden". Days is the largest unit. */
-export function timeAgo(value: string | Date): string {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  const seconds = Math.round((date.getTime() - Date.now()) / 1000);
-  const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
-    ["day", 86400],
-    ["hour", 3600],
-    ["minute", 60],
-  ];
-  for (const [unit, secs] of units) {
-    if (Math.abs(seconds) >= secs) {
-      return relativeTime.format(Math.round(seconds / secs), unit);
-    }
+/** "3 minutes ago", "yesterday", "just now". */
+export function timeAgo(date: Date | string, now = Date.now()): string {
+  const seconds = Math.round((new Date(date).getTime() - now) / 1000);
+  for (const [unit, size] of STEPS) {
+    if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit);
   }
-  return relativeTime.format(0, "minute");
+  return "just now";
 }
 
-/** Up to two uppercase initials from a display name, e.g. "Luca Braun" → "LB". */
-export function initials(name: string): string {
-  // Split on any whitespace run: "Luca  Braun" or a leading space must not
-  // yield an empty "initial" and push the second letter out.
-  return name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part.charAt(0))
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+export function greeting(date = new Date()): string {
+  const hour = date.getHours();
+  if (hour < 5) return "Good evening";
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
 }
+
+export const firstName = (name: string) => name.split(/\s+/)[0] ?? name;

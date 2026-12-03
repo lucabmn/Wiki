@@ -1,0 +1,46 @@
+# Caddy in front of Octavo: automatic HTTPS (Let's Encrypt / ZeroSSL), HTTP/1.1, HTTP/2 and HTTP/3,
+# reverse proxy to the app container. Variables come from the root .env (see deploy/docker-compose.yml).
+#
+# Security headers (CSP with nonces, HSTS, nosniff, Referrer-Policy, Permissions-Policy, COOP) are set by
+# the app on every response and deliberately not repeated here: one source of truth.
+# HSTS `preload` is not sent by default. Submitting a domain to the preload list is hard to undo; if you
+# want it, do it knowingly for a domain that will stay HTTPS-only, including all subdomains.
+{
+	email {$ACME_EMAIL}
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+{$DOMAIN} {
+	# Upload size cap at the edge, matching the app's UPLOAD_MAX_MB (a whole number of MB) plus 0.5 MiB of
+	# headroom for multipart framing. The app enforces the exact per-file limit and returns a proper error.
+	request_body {
+		max_size {$UPLOAD_MAX_MB:25}.5MiB
+	}
+
+	# Compress everything except the MCP endpoint, whose streamed (SSE) responses must not be buffered.
+	@compressible not path /mcp /mcp/*
+	encode @compressible zstd gzip
+
+	# API, auth, MCP and OAuth discovery responses are never cached by browsers or intermediaries, unless
+	# the app chose a Cache-Control itself (e.g. authorised file downloads).
+	@dynamic path /api/* /mcp /mcp/* /.well-known/oauth-* /oauth/*
+	header @dynamic ?Cache-Control "no-store"
+
+	# Caddy sets X-Forwarded-For/-Proto/-Host from the connection (client-supplied values are replaced),
+	# which is what TRUST_PROXY=true in the app relies on.
+	reverse_proxy app:3000 {
+		# Flush immediately: MCP Streamable HTTP and other streamed responses reach the client as written.
+		flush_interval -1
+		# No response timeout: long MCP tool calls (e.g. the first search while the model loads) may take a while.
+		# Keep streams alive for up to 5 minutes when the config is reloaded.
+		stream_close_delay 5m
+	}
+
+	# JSON access log on stdout (docker compose logs caddy). Cookie and Authorization headers are redacted by Caddy.
+	log {
+		output stdout
+		format json
+	}
+}
