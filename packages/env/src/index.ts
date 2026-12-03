@@ -32,6 +32,29 @@ function isOrigin(value: string): boolean {
   }
 }
 
+/**
+ * Vercel runs the server as a function: no persistent disk, a proxy in front, request bodies up to 4.5 MB,
+ * and system variables that already name the public URL. Explicit values always win.
+ */
+function withVercelDefaults(raw: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  if (!raw.VERCEL) return raw;
+  const host =
+    raw.VERCEL_ENV === "production"
+      ? raw.VERCEL_PROJECT_PRODUCTION_URL
+      : raw.VERCEL_BRANCH_URL || raw.VERCEL_URL;
+  return {
+    ...raw,
+    APP_URL: raw.APP_URL || (host ? `https://${host}` : undefined),
+    // The Postgres integrations (Neon, Supabase) set one of these.
+    DATABASE_URL: raw.DATABASE_URL || raw.POSTGRES_URL,
+    STORAGE_DRIVER: raw.STORAGE_DRIVER || (raw.BLOB_READ_WRITE_TOKEN ? "vercel-blob" : undefined),
+    TRUST_PROXY: raw.TRUST_PROXY || "true",
+    // Local models do not fit a function (see below); semantic search needs an embedding API there.
+    EMBEDDING_PROVIDER: raw.EMBEDDING_PROVIDER || "none",
+    UPLOAD_MAX_MB: raw.UPLOAD_MAX_MB || "4",
+  };
+}
+
 const optionalString = z
   .string()
   .trim()
@@ -45,6 +68,7 @@ const schema = z
     APP_URL: optionalString,
     DEPLOYMENT_MODE: z.enum(["self-hosted", "cloud"]).default("self-hosted"),
     DATABASE_URL: z.string().default("pglite://./.data/pglite"),
+    VERCEL: optionalString,
 
     BETTER_AUTH_SECRET: optionalString,
     AUTH_ALLOW_SIGNUP: bool.optional(),
@@ -56,7 +80,7 @@ const schema = z
     AUTH_SSO_DOMAIN_VERIFICATION: bool.optional(),
     AUTH_TRUSTED_IDP_ORIGINS: z.string().default(""),
 
-    STORAGE_DRIVER: z.enum(["fs", "s3"]).default("fs"),
+    STORAGE_DRIVER: z.enum(["fs", "s3", "vercel-blob"]).default("fs"),
     STORAGE_FS_PATH: z.string().default("./.data/files"),
     S3_ENDPOINT: optionalString,
     S3_REGION: z.string().default("auto"),
@@ -64,6 +88,7 @@ const schema = z
     S3_ACCESS_KEY_ID: optionalString,
     S3_SECRET_ACCESS_KEY: optionalString,
     S3_FORCE_PATH_STYLE: bool.default(false),
+    BLOB_READ_WRITE_TOKEN: optionalString,
     UPLOAD_MAX_MB: z.coerce.number().positive().default(25),
 
     EMBEDDING_PROVIDER: z.enum(["local", "openai", "none"]).default("local"),
@@ -113,6 +138,22 @@ const schema = z
     if (prod && e.DEPLOYMENT_MODE === "cloud" && e.APP_URL && !e.APP_URL.startsWith("https://"))
       issue("APP_URL", "must use https:// for a cloud deployment");
 
+    if (e.VERCEL && /^pglite:\/\/(?!memory$)/.test(e.DATABASE_URL))
+      issue(
+        "DATABASE_URL",
+        "is required on Vercel, which has no persistent disk (add a Postgres database under Storage, or set a postgres:// URL)",
+      );
+    // The Vercel build leaves the ONNX runtime out: 135 MB, and every cold start would download the model.
+    if (e.VERCEL && e.EMBEDDING_PROVIDER === "local")
+      issue(
+        "EMBEDDING_PROVIDER",
+        "local models cannot run on Vercel; use openai (any embedding API) or none",
+      );
+    if (e.VERCEL && e.SEARCH_RERANK === "local")
+      issue("SEARCH_RERANK", "local models cannot run on Vercel; leave it off");
+    if (e.STORAGE_DRIVER === "vercel-blob" && !e.BLOB_READ_WRITE_TOKEN)
+      issue("BLOB_READ_WRITE_TOKEN", "is required when STORAGE_DRIVER=vercel-blob (connect a Blob store)");
+
     if (e.STORAGE_DRIVER === "s3") {
       for (const key of ["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"] as const)
         if (!e[key]) issue(key, "is required when STORAGE_DRIVER=s3");
@@ -139,6 +180,8 @@ const schema = z
       EMBEDDING_DIMENSIONS: e.EMBEDDING_DIMENSIONS ?? 384,
       EMBEDDING_CACHE_DIR: resolveFromRoot(e.EMBEDDING_CACHE_DIR),
       isProduction: e.NODE_ENV === "production",
+      /** Runs as a function (Vercel): the disk is read-only and work after a response needs `waitUntil`. */
+      isServerless: Boolean(e.VERCEL),
       isHttps: appUrl.startsWith("https://"),
       entraEnabled: Boolean(e.ENTRA_CLIENT_ID && e.ENTRA_CLIENT_SECRET && e.ENTRA_TENANT_ID),
       AUTH_BREACHED_PASSWORD_CHECK: e.AUTH_BREACHED_PASSWORD_CHECK ?? e.DEPLOYMENT_MODE === "cloud",
@@ -150,7 +193,7 @@ const schema = z
 export type Env = z.output<typeof schema>;
 
 function load(): Env {
-  const result = schema.safeParse(process.env);
+  const result = schema.safeParse(withVercelDefaults(process.env));
   if (result.success) return result.data;
   const lines = result.error.issues.map((i) => `  - ${i.path.join(".") || "env"}: ${i.message}`);
   throw new Error(`Invalid Octavo configuration:\n${lines.join("\n")}\nSee .env.example for every option.`);

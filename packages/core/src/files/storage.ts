@@ -4,10 +4,11 @@ import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { AwsClient } from "aws4fetch";
+import { UploadRejected } from "./validate.ts";
 
 /** Where uploaded bytes live. Keys are random and opaque; metadata lives in the `file` table. */
 export interface StorageDriver {
-  readonly kind: "fs" | "s3";
+  readonly kind: "fs" | "s3" | "vercel-blob";
   put(key: string, body: Uint8Array, contentType: string): Promise<void>;
   /** The stored bytes, or null when the key does not exist. */
   get(key: string): Promise<ReadableStream<Uint8Array> | null>;
@@ -109,8 +110,64 @@ export function s3Storage(config: S3Config, fetchImpl: typeof fetch = fetch): St
   };
 }
 
+/** The three calls of `@vercel/blob` the driver needs; tests pass a fake. */
+export type BlobClient = {
+  put(
+    pathname: string,
+    body: Buffer,
+    options: { access: "private"; contentType: string; addRandomSuffix: false; token: string },
+  ): Promise<unknown>;
+  get(
+    pathname: string,
+    options: { access: "private"; token: string },
+  ): Promise<{ statusCode: number; stream: ReadableStream<Uint8Array> | null } | null>;
+  del(pathname: string, options: { token: string }): Promise<void>;
+};
+
+/** A private Vercel Blob store. Files stay behind Octavo's own access checks; no blob URL is handed out. */
+export function vercelBlobStorage(
+  token: string,
+  load: () => Promise<BlobClient> = () => import("@vercel/blob"),
+): StorageDriver {
+  return {
+    kind: "vercel-blob",
+    async put(key, body, contentType) {
+      const blob = await load();
+      await blob.put(checkKey(key), Buffer.from(body), {
+        access: "private",
+        contentType,
+        addRandomSuffix: false,
+        token,
+      });
+    },
+    async get(key) {
+      const blob = await load();
+      const found = await blob.get(checkKey(key), { access: "private", token });
+      return found?.stream ?? null;
+    },
+    async delete(key) {
+      const blob = await load();
+      await blob.del(checkKey(key), { token });
+    },
+  };
+}
+
+/** Stands in where nothing can be stored (a function's read-only disk): reads find nothing, uploads say why. */
+export function unavailableStorage(reason: string): StorageDriver {
+  return {
+    kind: "fs",
+    async put() {
+      throw new UploadRejected(503, reason);
+    },
+    async get() {
+      return null;
+    },
+    async delete() {},
+  };
+}
+
 type StorageEnv = {
-  STORAGE_DRIVER: "fs" | "s3";
+  STORAGE_DRIVER: "fs" | "s3" | "vercel-blob";
   STORAGE_FS_PATH: string;
   S3_ENDPOINT?: string | undefined;
   S3_REGION: string;
@@ -118,11 +175,20 @@ type StorageEnv = {
   S3_ACCESS_KEY_ID?: string | undefined;
   S3_SECRET_ACCESS_KEY?: string | undefined;
   S3_FORCE_PATH_STYLE: boolean;
+  BLOB_READ_WRITE_TOKEN?: string | undefined;
+  isServerless?: boolean;
 };
 
-/** The driver configured by `STORAGE_DRIVER`; env validation already guarantees the S3 values exist. */
+/** The driver configured by `STORAGE_DRIVER`; env validation already guarantees its values exist. */
 export function storageFromEnv(env: StorageEnv): StorageDriver {
-  if (env.STORAGE_DRIVER === "fs") return fsStorage(env.STORAGE_FS_PATH);
+  if (env.STORAGE_DRIVER === "vercel-blob") return vercelBlobStorage(env.BLOB_READ_WRITE_TOKEN ?? "");
+  if (env.STORAGE_DRIVER === "fs") {
+    return env.isServerless
+      ? unavailableStorage(
+          "File uploads are not set up yet: connect a Blob store or S3 bucket to this deployment.",
+        )
+      : fsStorage(env.STORAGE_FS_PATH);
+  }
   return s3Storage({
     endpoint: env.S3_ENDPOINT,
     region: env.S3_REGION,

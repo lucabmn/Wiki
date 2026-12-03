@@ -1,6 +1,6 @@
 import type { Database } from "@octavo/db";
 import { configureEmbeddings, getEmbedder } from "./embeddings.ts";
-import { startSearchWorker } from "./indexer.ts";
+import { type SearchWorker, startSearchWorker } from "./indexer.ts";
 import { embeddingConfigFromEnv, type EmbeddingEnv, providerFromEnv } from "./providers.ts";
 import { configureReranker, getReranker, localReranker } from "./rerank.ts";
 import { ensureSearchIndexes } from "./setup.ts";
@@ -23,7 +23,7 @@ export function configureRerankerFromEnv(config: SearchEnv): void {
  * Boots search for this process: embedding provider and reranker (both lazy), indexes, and the indexing
  * worker. Never throws for model problems; search then runs keyword-only or unreranked and says so.
  */
-export async function startSearch(db: Database, config: SearchEnv): Promise<{ stop: () => Promise<void> }> {
+export async function startSearch(db: Database, config: SearchEnv): Promise<SearchWorker> {
   const embedding = embeddingConfigFromEnv(config);
   configureEmbeddings(embedding, () => providerFromEnv(config, config.dimensionsExplicit));
   configureRerankerFromEnv(config);

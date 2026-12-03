@@ -383,7 +383,12 @@ export async function maintainSearchTables(db: Database): Promise<void> {
 const ANALYZE_EVERY_PAGES = 2_000;
 const ANALYZE_IDLE_PAGES = 100;
 
-type Worker = { stop: () => Promise<void> };
+export type SearchWorker = {
+  stop: () => Promise<void>;
+  /** Works the queue off now instead of at the next poll; resolves once it is empty or `maxMs` passed. */
+  drain: (maxMs?: number) => Promise<void>;
+};
+type Worker = SearchWorker;
 const store = globalThis as typeof globalThis & { __octavoSearchWorker?: Worker };
 
 /**
@@ -398,10 +403,11 @@ export function startSearchWorker(db: Database): Worker {
   let lastSweep = 0;
   // Pages indexed since the statistics were last refreshed; the first round refreshes them at boot.
   let unanalyzed = ANALYZE_EVERY_PAGES;
+  let busy = false;
 
   const loop = async () => {
     timer = null;
-    let busy = false;
+    busy = false;
     try {
       if (Date.now() - lastSweep > SWEEP_EVERY_MS) {
         lastSweep = Date.now();
@@ -429,6 +435,17 @@ export function startSearchWorker(db: Database): Worker {
   tick();
 
   const worker: Worker = {
+    async drain(maxMs = 20_000) {
+      const deadline = Date.now() + maxMs;
+      do {
+        // A pending timer means no round is running: start one now.
+        if (timer) {
+          clearTimeout(timer);
+          tick();
+        }
+        await Promise.race([current, sleep(Math.max(0, deadline - Date.now()))]);
+      } while (running && busy && Date.now() < deadline);
+    },
     async stop() {
       running = false;
       if (timer) clearTimeout(timer);

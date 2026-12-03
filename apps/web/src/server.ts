@@ -14,9 +14,22 @@ if (env.isProduction) {
   });
 }
 
+type WaitUntil = (promise: Promise<unknown>) => void;
+const VERCEL_CONTEXT = Symbol.for("@vercel/request-context");
+
+/** The platform's hook to keep a function instance alive after it has answered, when there is one. */
+function waitUntilOf(request: Request): WaitUntil | undefined {
+  const own = (request as Request & { waitUntil?: WaitUntil }).waitUntil;
+  if (own) return (promise) => own.call(request, promise);
+  const context = (globalThis as Record<symbol, { get?: () => { waitUntil?: WaitUntil } | undefined }>)[
+    VERCEL_CONTEXT
+  ]?.get?.();
+  return context?.waitUntil ? (promise) => context.waitUntil?.(promise) : undefined;
+}
+
 export default createServerEntry({
   async fetch(incoming) {
-    await getServerContext();
+    const { search } = await getServerContext();
     const path = new URL(incoming.url).pathname;
     if (originRejected(incoming)) {
       return applySecurityHeaders(new Response("Cross-origin request rejected.", { status: 403 }), "", path);
@@ -26,6 +39,11 @@ export default createServerEntry({
     if (limited) return applySecurityHeaders(limited, "", path);
     const nonce = crypto.randomUUID().replace(/-/g, "");
     const response = await runWithNonce(nonce, () => handler.fetch(request));
+    // A function instance may be frozen once it has answered: keep it alive until what this request
+    // saved is in the search index. A long-running server does that in its worker loop anyway.
+    if (env.isServerless && incoming.method !== "GET" && incoming.method !== "HEAD") {
+      waitUntilOf(incoming)?.(search.drain());
+    }
     return applySecurityHeaders(response, nonce, path);
   },
 });

@@ -172,6 +172,28 @@ More in the docs: [Docker](apps/site/src/content/docs/self-hosting/docker.mdx) (
 [Backups](apps/site/src/content/docs/self-hosting/backups.mdx) (`/docs/self-hosting/backups`) and
 [Upgrades](apps/site/src/content/docs/self-hosting/upgrades.mdx) (`/docs/self-hosting/upgrades`).
 
+### Vercel
+
+Octavo also runs as a Vercel function. Set the project's root directory to `apps/web`, then:
+
+1. **Database:** Storage → Create Database → Neon (Postgres). It sets `DATABASE_URL`; the migrations enable `vector`
+   and `pg_trgm` on first start.
+2. **Secret:** add the environment variable `BETTER_AUTH_SECRET` (`openssl rand -base64 32`).
+3. **Files:** Storage → Create Database → Blob, access **Private**. It sets `BLOB_READ_WRITE_TOKEN`, which selects
+   `STORAGE_DRIVER=vercel-blob`. An S3 bucket (`STORAGE_DRIVER=s3`) works too. Without either, uploads are refused.
+4. Redeploy.
+
+What differs from a server, because a function has no disk and no long-running process:
+
+- `APP_URL` defaults to the project's production domain and `TRUST_PROXY` to `true`. Sign in on that domain, not on
+  a per-deployment URL.
+- Uploads are capped at 4 MB (Vercel accepts request bodies up to 4.5 MB).
+- Local models cannot run there, so `EMBEDDING_PROVIDER` defaults to `none` (keyword search). For semantic search set
+  `EMBEDDING_PROVIDER=openai` with `EMBEDDING_BASE_URL`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` and
+  `EMBEDDING_API_KEY`; existing pages are embedded in the background afterwards.
+- Pages are indexed right after the request that saved them instead of by a background worker.
+- Rate limits are counted per function instance.
+
 ## Website and docs
 
 The homepage and the documentation are a separate Astro project in `apps/site`. It is not part of the pnpm

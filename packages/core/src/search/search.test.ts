@@ -15,7 +15,7 @@ import { createPage, trashPage, updatePage } from "../pages.ts";
 import { ALL_SCOPES, type Principal, type WorkspaceRole } from "../principal.ts";
 import { TITLE_ORDINAL } from "./chunker.ts";
 import { configureEmbeddings, type EmbeddingProvider } from "./embeddings.ts";
-import { processSearchJobs, reindexAll, sweepSearchIndex } from "./indexer.ts";
+import { processSearchJobs, reindexAll, startSearchWorker, sweepSearchIndex } from "./indexer.ts";
 import { searchPages, searchStatus, searchWithMode, suggestPages, wikiLanguages } from "./index.ts";
 import { configureReranker, getReranker, type Reranker } from "./rerank.ts";
 import { ensureSearchIndexes } from "./setup.ts";
@@ -492,5 +492,31 @@ describe("reranking", () => {
     const result = await searchWithMode(handle.db, mara, { query: "firewall" });
     expect(result.reranked).toBe(false);
     expect(result.hits.length).toBeGreaterThan(0);
+  });
+});
+
+describe("search worker", () => {
+  it("drain() indexes what was just saved without waiting for the next poll", async () => {
+    configureEmbeddings({ name: "none", model: null, dimensions: null }, () => null);
+    const { db } = handle;
+    const worker = startSearchWorker(db);
+    try {
+      // Let the boot round (sweep) finish, so the page below is only reachable through drain().
+      await worker.drain();
+      const created = await createPage(db, mara, {
+        spaceId: "s_eng",
+        title: "Drain",
+        markdown: "Saved right before the function instance is frozen.",
+      });
+      expect(await db.select().from(searchJob).where(eq(searchJob.pageId, created.id))).toHaveLength(1);
+      const started = Date.now();
+      await worker.drain();
+      expect(Date.now() - started).toBeLessThan(1_500);
+      expect(await db.select().from(searchJob).where(eq(searchJob.pageId, created.id))).toHaveLength(0);
+      const chunks = await db.select().from(pageChunk).where(eq(pageChunk.pageId, created.id));
+      expect(chunks.length).toBeGreaterThan(0);
+    } finally {
+      await worker.stop();
+    }
   });
 });

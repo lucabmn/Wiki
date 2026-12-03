@@ -14,6 +14,7 @@
     "@octavo/db": "workspace:*",
     "@octavo/env": "workspace:*",
     "@paralleldrive/cuid2": "catalog:",
+    "@vercel/blob": "catalog:",
     "aws4fetch": "^1.0.20",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",

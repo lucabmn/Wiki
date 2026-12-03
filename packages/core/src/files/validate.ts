@@ -51,8 +51,8 @@ const TEXT: Record<string, string> = {
 };
 
 export class UploadRejected extends Error {
-  readonly status: 413 | 415 | 400;
-  constructor(status: 413 | 415 | 400, message: string) {
+  readonly status: 413 | 415 | 400 | 503;
+  constructor(status: 413 | 415 | 400 | 503, message: string) {
     super(message);
     this.name = "UploadRejected";
     this.status = status;

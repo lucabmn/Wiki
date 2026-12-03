@@ -70,7 +70,12 @@ const PERMISSIONS_POLICY = [
 const NO_STORE_PREFIXES = ["/api/auth/", "/api/rpc/", "/api/v1/"];
 
 export function applySecurityHeaders(response: Response, nonce: string, path = ""): Response {
-  const res = new Response(response.body, response);
+  // Spell out status: the server runtime's Response does not copy it from a Response used as init.
+  const res = new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: new Headers(response.headers),
+  });
   const h = res.headers;
   if ((h.get("content-type") ?? "").includes("text/html")) {
     h.set("Content-Security-Policy", contentSecurityPolicy(nonce));

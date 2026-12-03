@@ -8,14 +8,19 @@ import { defineConfig } from "vite-plus";
 
 const migrations = fileURLToPath(new URL("../../packages/db/migrations", import.meta.url));
 
+// Local embeddings: transformers.js loads the native ONNX runtime (.node binaries) at runtime.
+const localModelPackages = ["@huggingface/transformers"];
 // Packages that read sibling files (wasm, data, extension bundles) at runtime must not be bundled.
 const runtimeFilePackages = [
   "@electric-sql/pglite",
   "@electric-sql/pglite-pgvector",
   "sharp",
-  // Local embeddings: transformers.js loads the native ONNX runtime (.node binaries) at runtime.
-  "@huggingface/transformers",
+  ...localModelPackages,
 ];
+// A Vercel function cannot run local models (see packages/env), so their 135 MB stay out of it.
+const tracedPackages = process.env.VERCEL
+  ? runtimeFilePackages.filter((name) => !localModelPackages.includes(name))
+  : runtimeFilePackages;
 
 export default defineConfig({
   ssr: { external: [...runtimeFilePackages, "@electric-sql/pglite/contrib/pg_trgm"] },
@@ -25,7 +30,7 @@ export default defineConfig({
     tanstackStart({ srcDirectory: "src" }),
     nitro({
       // PGlite and native/wasm packages load sibling files at runtime: keep them whole in .output.
-      traceDeps: [...runtimeFilePackages.map((name) => `${name}*`), "pg*"],
+      traceDeps: [...tracedPackages.map((name) => `${name}*`), "pg*"],
       hooks: {
         compiled(nitro) {
           // The server applies migrations at boot; ship them next to the entry (.output/server/migrations).
