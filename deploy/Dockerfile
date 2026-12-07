@@ -45,8 +45,10 @@ LABEL org.opencontainers.image.title="Octavo" \
 
 # tini reaps zombies and forwards SIGTERM, so `docker stop` shuts Node down cleanly.
 # Unpinned on purpose: Debian security updates replace exact versions; Dependabot bumps the base image.
-# hadolint ignore=DL3008
+# The upgrade pulls Debian security fixes newer than the base image (image scanners block a deploy otherwise).
+# hadolint ignore=DL3005,DL3008
 RUN apt-get update \
+ && apt-get upgrade --yes --no-install-recommends \
  && apt-get install --yes --no-install-recommends tini \
  && rm -rf /var/lib/apt/lists/*
 
