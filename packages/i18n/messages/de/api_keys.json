@@ -1,0 +1,56 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "api_keys_title": "API-Schlüssel",
+  "api_keys_ai_access_off": "Der KI-Zugriff ist aus. Schlüssel funktionieren nur mit der REST API.",
+  "api_keys_list_all": "Alle Schlüssel",
+  "api_keys_list_yours": "Deine Schlüssel",
+  "api_keys_empty": "Noch keine Schlüssel",
+
+  "api_keys_access_read": "Nur lesen",
+  "api_keys_access_write": "Lesen und schreiben",
+  "api_keys_expired": "Abgelaufen",
+  "api_keys_expires_on": "Läuft am {date} ab",
+  "api_keys_expired_on": "Am {date} abgelaufen",
+  "api_keys_no_expiry": "Läuft nicht ab",
+  "api_keys_owner_you": "Du",
+  "api_keys_last_used": "Zuletzt verwendet {when}",
+  "api_keys_never_used": "Nie verwendet",
+  "api_keys_toast_spaces_saved": "Bereiche gespeichert",
+
+  "api_keys_create": "Schlüssel erstellen",
+  "api_keys_create_title": "API-Schlüssel erstellen",
+  "api_keys_create_description": "Der Schlüssel handelt in deinem Namen.",
+  "api_keys_create_field_name": "Name",
+  "api_keys_create_field_name_placeholder": "Claude Code auf meinem Laptop",
+  "api_keys_create_field_access": "Zugriff",
+  "api_keys_create_field_notes": "Private Notizen und KI-Gedächtnis",
+  "api_keys_create_field_expires": "Ablauf",
+  "api_keys_create_expiry_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "In {count} Tag",
+        "countPlural=other": "In {count} Tagen"
+      }
+    }
+  ],
+  "api_keys_create_expiry_year": "In einem Jahr",
+  "api_keys_create_expiry_never": "Nie",
+  "api_keys_create_error_name": "Gib dem Schlüssel einen Namen.",
+  "api_keys_created_title": "{name} ist bereit",
+  "api_keys_created_description": "Kopier ihn jetzt. Er wird nur einmal angezeigt.",
+  "api_keys_created_field_key": "API-Schlüssel",
+  "api_keys_created_done": "Fertig",
+
+  "api_keys_revoke": "Widerrufen",
+  "api_keys_revoke_aria": "{name} widerrufen",
+  "api_keys_revoke_title": "{name} widerrufen?",
+  "api_keys_revoke_description": "Alles, was ihn verwendet, funktioniert dann nicht mehr. Das lässt sich nicht rückgängig machen.",
+  "api_keys_revoke_toast_revoked": "{name} widerrufen",
+  "api_keys_revoke_toast_not_revoked": "Schlüssel nicht widerrufen",
+
+  "api_keys_usage_title": "Schlüssel verwenden",
+  "api_keys_usage_openapi": "OpenAPI-Dokument",
+  "api_keys_usage_header": "Header {#code}{header}{/code}"
+}

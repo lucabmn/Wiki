@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { ArrowRight } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -34,7 +35,7 @@ export function LastConversation({ className }: { className?: string }) {
       <div className="min-w-0 flex-1">
         <MetaLine>
           <Meta>
-            <span className="font-medium text-muted">Last conversation</span>
+            <span className="font-medium text-muted">{m.notes_handoff_label()}</span>
           </Meta>
           {provenance || client ? (
             <Meta>
@@ -43,9 +44,9 @@ export function LastConversation({ className }: { className?: string }) {
                   <span aria-hidden>{provenance.text}</span>
                   <span className="sr-only">{provenance.label}</span>
                 </span>
-              ) : (
-                <span>via {client}</span>
-              )}
+              ) : client ? (
+                <span>{m.notes_via({ client })}</span>
+              ) : null}
             </Meta>
           ) : null}
           <Meta>
@@ -53,7 +54,9 @@ export function LastConversation({ className }: { className?: string }) {
           </Meta>
           {expiry ? <Meta>{expiry}</Meta> : null}
         </MetaLine>
-        <p className="mt-1 line-clamp-1 text-base font-medium text-fg">{handoff.title || "Untitled"}</p>
+        <p className="mt-1 line-clamp-1 text-base font-medium text-fg">
+          {handoff.title || m.common_untitled()}
+        </p>
         {handoff.firstLine && handoff.firstLine !== handoff.title ? (
           <p className="mt-0.5 line-clamp-2 text-sm text-muted">{handoff.firstLine}</p>
         ) : null}

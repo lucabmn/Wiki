@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
 import { IconButton } from "@octavo/ui/icon-button";
@@ -31,11 +32,11 @@ export function FavoriteButton({ id, on }: { id: string; on: boolean }) {
       },
       onError: (_error, { on: next }) => {
         queryClient.setQueryData(pageKey, (old) => (old ? { ...old, isFavorite: !next } : old));
-        toast.add({ title: "Could not update favorites.", type: "error" });
+        toast.add({ title: m.page_favorite_toast_failed(), type: "error" });
       },
     }),
   );
-  const label = on ? "Remove from favorites" : "Add to favorites";
+  const label = on ? m.page_favorite_remove() : m.page_favorite_add();
   return (
     <Tooltip content={label}>
       <IconButton label={label} aria-pressed={on} onClick={() => mutation.mutate({ id, on: !on })}>
@@ -55,10 +56,10 @@ export type OverflowProps = {
 
 const fileName = (title: string) =>
   `${
-    (title || "untitled")
+    (title || m.page_download_fallback_name())
       .replace(/[\\/:*?"<>|]+/g, " ")
       .trim()
-      .slice(0, 80) || "untitled"
+      .slice(0, 80) || m.page_download_fallback_name()
   }.md`;
 
 async function copy(text: string, done: string) {
@@ -68,8 +69,8 @@ async function copy(text: string, done: string) {
   } catch {
     toast.add({
       type: "error",
-      title: "Could not copy",
-      description: "Your browser blocked clipboard access.",
+      title: m.page_toast_copy_failed_title(),
+      description: m.page_toast_copy_failed_body(),
     });
   }
 }
@@ -78,25 +79,28 @@ async function copy(text: string, done: string) {
 export function PageOverflow({ canEdit, title, markdown, onHistory, onTrash }: OverflowProps) {
   const [confirmTrash, setConfirmTrash] = useState(false);
   const [trashing, setTrashing] = useState(false);
-  const withTitle = () => `# ${title || "Untitled"}\n\n${markdown()}`;
+  const withTitle = () => `# ${title || m.common_untitled()}\n\n${markdown()}`;
   return (
     <>
       <Menu
         align="end"
         trigger={
-          <IconButton label="More actions">
+          <IconButton label={m.page_menu_aria()}>
             <DotsThree size={18} weight="bold" />
           </IconButton>
         }
       >
         <MenuItem
           icon={<LinkSimple size={16} />}
-          onClick={() => void copy(window.location.href.split("?")[0] ?? "", "Link copied")}
+          onClick={() => void copy(window.location.href.split("?")[0] ?? "", m.page_toast_link_copied())}
         >
-          Copy link
+          {m.page_menu_copy_link()}
         </MenuItem>
-        <MenuItem icon={<FileMd size={16} />} onClick={() => void copy(withTitle(), "Copied as Markdown")}>
-          Copy as Markdown
+        <MenuItem
+          icon={<FileMd size={16} />}
+          onClick={() => void copy(withTitle(), m.page_toast_markdown_copied())}
+        >
+          {m.page_menu_copy_markdown()}
         </MenuItem>
         <MenuItem
           icon={<DownloadSimple size={16} />}
@@ -109,17 +113,17 @@ export function PageOverflow({ canEdit, title, markdown, onHistory, onTrash }: O
             window.setTimeout(() => URL.revokeObjectURL(url), 1000);
           }}
         >
-          Download .md
+          {m.page_menu_download()}
         </MenuItem>
         <MenuSeparator />
         <MenuItem icon={<ClockCounterClockwise size={16} />} onClick={onHistory}>
-          Version history
+          {m.page_menu_history()}
         </MenuItem>
         {canEdit ? (
           <>
             <MenuSeparator />
             <MenuItem danger icon={<Trash size={16} />} onClick={() => setConfirmTrash(true)}>
-              Move to trash
+              {m.page_menu_trash()}
             </MenuItem>
           </>
         ) : null}
@@ -127,12 +131,12 @@ export function PageOverflow({ canEdit, title, markdown, onHistory, onTrash }: O
       <Dialog
         open={confirmTrash}
         onOpenChange={setConfirmTrash}
-        title="Move this page to the trash?"
-        description="Its subpages move with it. You can restore them from the trash."
+        title={m.page_trash_confirm_title()}
+        description={m.page_trash_confirm_description()}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirmTrash(false)}>
-              Cancel
+              {m.common_cancel()}
             </Button>
             <Button
               variant="danger"
@@ -147,7 +151,7 @@ export function PageOverflow({ canEdit, title, markdown, onHistory, onTrash }: O
                 }
               }}
             >
-              Move to trash
+              {m.page_menu_trash()}
             </Button>
           </>
         }

@@ -58,7 +58,7 @@ function findHeading(blocks: TiptapNode[], section: string): Heading {
     .split(/\s+(?:>|›)\s+/)
     .map(fold)
     .filter(Boolean);
-  if (!wanted.length) throw invalid("Name the section by its heading text.");
+  if (!wanted.length) throw invalid("edit.section_missing", "Name the section by its heading text.");
   const matches = headings.filter((h) => {
     const tail = h.path.slice(-wanted.length).map(fold);
     return tail.length === wanted.length && tail.every((t, i) => t === wanted[i]);
@@ -66,9 +66,11 @@ function findHeading(blocks: TiptapNode[], section: string): Heading {
   const outline = headings.length
     ? `Headings on this page:\n${headings.map((h) => `- ${describe(h)}`).join("\n")}`
     : "This page has no headings; use append, prepend or replace instead.";
-  if (!matches.length) throw invalid(`No heading "${section}" on this page. ${outline}`);
+  if (!matches.length)
+    throw invalid("edit.section_not_found", `No heading "${section}" on this page. ${outline}`);
   if (matches.length > 1) {
     throw invalid(
+      "edit.section_ambiguous",
       `"${section}" matches ${matches.length} headings. Give the path to the one you mean, e.g. "${matches[0]?.path.join(" > ")}". ${outline}`,
     );
   }
@@ -119,7 +121,10 @@ export function applyContentEdit(doc: TiptapNode, edit: ContentEdit): TiptapNode
   }
 
   if (!edit.section?.trim())
-    throw invalid(`Mode "${edit.mode}" needs the heading of the section in \`section\`.`);
+    throw invalid(
+      "edit.section_required",
+      `Mode "${edit.mode}" needs the heading of the section in \`section\`.`,
+    );
   const heading = findHeading(blocks, edit.section);
   const end = sectionEnd(blocks, heading);
   const before = blocks.slice(0, heading.index + 1);

@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import type { TiptapNode } from "@octavo/core/markdown";
 import { Avatar } from "@octavo/ui/avatar";
 import { Button } from "@octavo/ui/button";
@@ -9,11 +10,14 @@ import { toast } from "@octavo/ui/toast";
 import { ClockCounterClockwise } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { timeAgo } from "#/lib/format.ts";
+import { errorMessage } from "#/lib/errors.ts";
+import { dateTimeFormat, timeAgo } from "#/lib/format.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { ContentView } from "./content-view.tsx";
 
-const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+/** "Dec 7, 2026, 2:31 PM" in the reader's language; called while rendering. */
+const formatDateTime = (date: Date | string) =>
+  dateTimeFormat({ dateStyle: "medium", timeStyle: "short" }).format(new Date(date));
 
 type Restored = Awaited<ReturnType<typeof client.page.restoreVersion>>;
 
@@ -63,12 +67,12 @@ function Row({
           <span className="absolute inset-y-2 left-0 w-0.5 rounded-pill bg-mark" aria-hidden />
         ) : null}
         <span className="flex items-center gap-2 text-sm text-fg">
-          {dateTime.format(new Date(when))}
+          {formatDateTime(when)}
           {label ? <span className="text-xs text-subtle">{label}</span> : null}
         </span>
         <span className="flex items-center gap-1.5 text-xs text-muted">
           {author ? <Avatar name={author.name} src={author.image} size={16} /> : null}
-          <span className="truncate">{author?.name ?? "Someone"}</span>
+          <span className="truncate">{author?.name ?? m.page_history_someone()}</span>
           <span aria-hidden className="text-subtle">
             {timeAgo(when)}
           </span>
@@ -93,15 +97,14 @@ export function VersionHistory({ open, onOpenChange, page, beforeRestore, onRest
   });
   const restore = useMutation({
     mutationFn: async (versionId: string) => {
-      if (!(await beforeRestore()))
-        throw new Error("Your latest edits are not saved yet. Resolve that first.");
+      if (!(await beforeRestore())) throw new Error(m.page_history_error_unsaved());
       return client.page.restoreVersion({ id: page.id, versionId });
     },
     onSuccess: (record) => {
       onRestored(record);
       toast.add({
-        title: "Version restored",
-        description: "The text before the restore is kept in the history.",
+        title: m.page_history_toast_restored_title(),
+        description: m.page_history_toast_restored_body(),
       });
       setConfirming(false);
       setSelected("current");
@@ -111,8 +114,8 @@ export function VersionHistory({ open, onOpenChange, page, beforeRestore, onRest
     onError: (error) =>
       toast.add({
         type: "error",
-        title: "Could not restore",
-        description: error instanceof Error ? error.message : undefined,
+        title: m.page_history_toast_not_restored(),
+        description: errorMessage(error),
       }),
   });
 
@@ -129,12 +132,12 @@ export function VersionHistory({ open, onOpenChange, page, beforeRestore, onRest
           setSelected("current");
         }
       }}
-      title="Version history"
+      title={m.page_history_title()}
       icon={<ClockCounterClockwise size={18} />}
     >
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <nav
-          aria-label="Versions"
+          aria-label={m.page_history_versions_aria()}
           className="max-h-52 shrink-0 overflow-y-auto border-b border-line p-2 md:max-h-none md:w-72 md:border-r md:border-b-0"
         >
           <ul className="space-y-0.5">
@@ -147,7 +150,7 @@ export function VersionHistory({ open, onOpenChange, page, beforeRestore, onRest
               title={page.title}
               when={page.updatedAt}
               author={page.author}
-              label="Current"
+              label={m.page_history_current()}
             />
             {versions.isPending ? (
               <li className="space-y-2 p-3">
@@ -155,12 +158,9 @@ export function VersionHistory({ open, onOpenChange, page, beforeRestore, onRest
                 <Skeleton className="h-3 w-28" />
               </li>
             ) : versions.isError ? (
-              <li className="p-3 text-sm text-danger">Could not load the history.</li>
+              <li className="p-3 text-sm text-danger">{m.page_history_load_failed()}</li>
             ) : versions.data.length === 0 ? (
-              <li className="p-3 text-sm text-muted">
-                No earlier versions yet. Octavo keeps one when someone else edits, and every ten minutes while
-                you write.
-              </li>
+              <li className="p-3 text-sm text-muted">{m.page_history_empty()}</li>
             ) : (
               versions.data.map((v) => (
                 <Row
@@ -178,18 +178,18 @@ export function VersionHistory({ open, onOpenChange, page, beforeRestore, onRest
             )}
           </ul>
         </nav>
-        <section aria-label="Preview" className="flex min-h-0 flex-1 flex-col">
+        <section aria-label={m.page_history_preview_aria()} className="flex min-h-0 flex-1 flex-col">
           {selected !== "current" && page.canEdit ? (
             <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-6 py-2.5 text-sm">
               <span className="flex-1 text-muted">
                 {confirming
-                  ? "Restore this version? The current text stays in the history."
-                  : `Version from ${chosen ? dateTime.format(new Date(chosen.createdAt)) : "…"}`}
+                  ? m.page_history_restore_confirm()
+                  : m.page_history_version_from({ date: chosen ? formatDateTime(chosen.createdAt) : "…" })}
               </span>
               {confirming ? (
                 <>
                   <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
-                    Cancel
+                    {m.common_cancel()}
                   </Button>
                   <Button
                     size="sm"
@@ -198,12 +198,12 @@ export function VersionHistory({ open, onOpenChange, page, beforeRestore, onRest
                     onClick={() => restore.mutate(selected)}
                   >
                     {restore.isPending ? <Spinner size={14} /> : null}
-                    Restore
+                    {m.page_history_restore()}
                   </Button>
                 </>
               ) : (
                 <Button size="sm" variant="secondary" onClick={() => setConfirming(true)}>
-                  Restore this version
+                  {m.page_history_restore_this()}
                 </Button>
               )}
             </div>
@@ -212,12 +212,12 @@ export function VersionHistory({ open, onOpenChange, page, beforeRestore, onRest
             {doc ? (
               <div className="mx-auto max-w-[72ch]">
                 <h1 className="mb-8 font-display text-3xl leading-[1.08] text-fg">
-                  {(selected === "current" ? page.title : preview.data?.title) || "Untitled"}
+                  {(selected === "current" ? page.title : preview.data?.title) || m.common_untitled()}
                 </h1>
                 <ContentView doc={doc} anchors={false} />
               </div>
             ) : preview.isError ? (
-              <p className="text-sm text-danger">Could not load this version.</p>
+              <p className="text-sm text-danger">{m.page_history_version_load_failed()}</p>
             ) : (
               <div className="mx-auto max-w-[72ch] space-y-3">
                 <Skeleton className="h-10 w-2/3" />

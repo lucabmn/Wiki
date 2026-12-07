@@ -1,4 +1,6 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { queryTerms, highlightRanges } from "@octavo/core/search/terms";
+import { m } from "@octavo/i18n/messages";
 import type { AppOutputs } from "@octavo/api";
 import { buttonClass } from "@octavo/ui/button";
 import { EmptyState } from "@octavo/ui/empty-state";
@@ -20,6 +22,7 @@ import {
   type SearchParams,
   type SearchScope,
   searchQueryOptions,
+  selectOptions,
   UPDATED_OPTIONS,
   type UpdatedFilter,
 } from "./search-params.ts";
@@ -35,10 +38,10 @@ import { snippet } from "./snippet.ts";
 type Hit = AppOutputs["search"]["query"]["hits"][number];
 type Match = Hit["passages"][number]["match"];
 
-const MATCH_LABEL: Record<Match, string> = {
-  semantic: "Similar meaning",
-  keyword: "Keyword",
-  both: "Keyword and meaning",
+const MATCH_LABEL: Record<Match, () => string> = {
+  semantic: m.search_match_semantic,
+  keyword: m.search_match_keyword,
+  both: m.search_match_both,
 };
 
 const ITEM = "[data-search-item]";
@@ -107,7 +110,10 @@ export function SearchScreen({ params }: { params: SearchParams }) {
   const shared = useMemo(() => allSpaces.filter((s) => s.kind === "standard"), [allSpaces]);
   const spaces = params.scope === "private" || params.scope === "memory" ? [] : shared;
   const spaceOptions = useMemo(
-    () => [{ value: "all", label: "All spaces" }, ...shared.map((s) => ({ value: s.id, label: s.name }))],
+    () => [
+      { value: "all", label: m.search_filter_all_spaces() },
+      ...shared.map((s) => ({ value: s.id, label: s.name })),
+    ],
     [shared],
   );
   const setScope = (value: string) => {
@@ -121,7 +127,7 @@ export function SearchScreen({ params }: { params: SearchParams }) {
 
   return (
     <>
-      <TopBar crumbs={[{ label: "Search" }]} />
+      <TopBar crumbs={[{ label: m.nav_search() }]} />
       <div className="mx-auto w-full max-w-5xl px-4 pt-8 pb-24 sm:px-6 md:px-8 md:pt-10">
         <form role="search" onSubmit={(e) => e.preventDefault()} className="group relative">
           <MagnifyingGlass
@@ -140,8 +146,8 @@ export function SearchScreen({ params }: { params: SearchParams }) {
             autoComplete="off"
             spellCheck={false}
             autoFocus
-            placeholder="Search or ask your wiki…"
-            aria-label="Search your wiki"
+            placeholder={m.search_input_placeholder()}
+            aria-label={m.search_input_aria()}
             aria-controls="search-results"
             className="h-12 w-full rounded-lg border border-line bg-raised pr-12 pl-12 text-md text-fg outline-none transition-[border-color] duration-(--dur-fast) placeholder:text-subtle hover:border-line-strong focus-visible:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-search-cancel-button]:hidden"
           />
@@ -155,48 +161,48 @@ export function SearchScreen({ params }: { params: SearchParams }) {
         </form>
 
         <div className="mt-8 grid gap-8 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-10">
-          <aside aria-label="Filters" className="md:sticky md:top-20 md:self-start">
+          <aside aria-label={m.search_filters_aria()} className="md:sticky md:top-20 md:self-start">
             <div className="grid grid-cols-2 gap-2 md:hidden">
               <Select
-                aria-label="Show"
+                aria-label={m.search_filter_show()}
                 value={params.scope ?? "all"}
-                options={SCOPE_OPTIONS}
+                options={selectOptions(SCOPE_OPTIONS)}
                 onValueChange={setScope}
                 className={spaces.length ? "col-span-2" : undefined}
               />
               {spaces.length ? (
                 <Select
-                  aria-label="Space"
+                  aria-label={m.search_filter_space()}
                   value={params.space ?? "all"}
                   options={spaceOptions}
                   onValueChange={(v) => setFilter({ space: v === "all" ? undefined : v })}
                 />
               ) : null}
               <Select
-                aria-label="Updated"
+                aria-label={m.search_filter_updated()}
                 value={params.updated ?? "any"}
-                options={UPDATED_OPTIONS}
+                options={selectOptions(UPDATED_OPTIONS)}
                 onValueChange={(v) => setFilter({ updated: v === "any" ? undefined : (v as UpdatedFilter) })}
               />
             </div>
             <div className="hidden md:block">
-              <FilterGroup label="Show">
+              <FilterGroup label={m.search_filter_show()}>
                 {SCOPE_OPTIONS.map((o) => (
                   <FilterOption
                     key={o.value}
                     active={(params.scope ?? "all") === o.value}
                     onSelect={() => setScope(o.value)}
-                    label={o.label}
+                    label={o.label()}
                     leading={SCOPE_ICONS[o.value]}
                   />
                 ))}
               </FilterGroup>
               {spaces.length ? (
-                <FilterGroup label="Space" className="mt-7">
+                <FilterGroup label={m.search_filter_space()} className="mt-7">
                   <FilterOption
                     active={!params.space}
                     onSelect={() => setFilter({ space: undefined })}
-                    label="All spaces"
+                    label={m.search_filter_all_spaces()}
                   />
                   {spaces.map((s) => (
                     <FilterOption
@@ -209,13 +215,13 @@ export function SearchScreen({ params }: { params: SearchParams }) {
                   ))}
                 </FilterGroup>
               ) : null}
-              <FilterGroup label="Updated" className="mt-7">
+              <FilterGroup label={m.search_filter_updated()} className="mt-7">
                 {UPDATED_OPTIONS.map((o) => (
                   <FilterOption
                     key={o.value}
                     active={(params.updated ?? "any") === o.value}
                     onSelect={() => setFilter({ updated: o.value === "any" ? undefined : o.value })}
-                    label={o.label}
+                    label={o.label()}
                   />
                 ))}
               </FilterGroup>
@@ -230,29 +236,29 @@ export function SearchScreen({ params }: { params: SearchParams }) {
             className="min-w-0"
           >
             {q.length < MIN_QUERY ? (
-              <EmptyState className="py-10" title="Search the whole wiki" />
+              <EmptyState className="py-10" title={m.search_empty_start()} />
             ) : loading ? (
               <ResultsSkeleton />
             ) : query.isError && !hits ? (
               <EmptyState
                 className="py-10"
-                title="Search did not answer"
-                description="Server error. Try again in a moment."
+                title={m.search_error_title()}
+                description={m.search_error_description()}
                 action={
                   <button
                     type="button"
                     className={buttonClass("secondary")}
                     onClick={() => void query.refetch()}
                   >
-                    Try again
+                    {m.common_try_again()}
                   </button>
                 }
               />
             ) : hits && hits.length === 0 ? (
               <EmptyState
                 className="py-10"
-                title={`Nothing found for “${q}”`}
-                description={filtersActive ? undefined : "Try other words or a question."}
+                title={m.search_none_title({ query: q })}
+                description={filtersActive ? undefined : m.search_none_description()}
                 action={
                   filtersActive ? (
                     <button
@@ -260,7 +266,7 @@ export function SearchScreen({ params }: { params: SearchParams }) {
                       className={buttonClass("secondary")}
                       onClick={() => setFilter({ scope: undefined, space: undefined, updated: undefined })}
                     >
-                      Search everything
+                      {m.search_none_reset()}
                     </button>
                   ) : undefined
                 }
@@ -269,10 +275,8 @@ export function SearchScreen({ params }: { params: SearchParams }) {
               <div className={stale ? "opacity-70 transition-opacity duration-(--dur)" : undefined}>
                 <p className="mb-3 text-sm text-muted" aria-live="polite">
                   {hits.every((hit) => hit.strength === "weak")
-                    ? "No clear match. Loosely related:"
-                    : hits.length === 1
-                      ? "1 page"
-                      : `${hits.length} pages`}
+                    ? m.search_results_weak()
+                    : m.search_results_count({ count: hits.length })}
                 </p>
                 {query.data?.mode === "keyword" ? <KeywordOnlyNotice /> : null}
                 <ol className="flex flex-col gap-2">
@@ -345,13 +349,19 @@ function KeywordOnlyNotice() {
     <div className="mb-4 flex items-start gap-2.5 rounded-md border border-line bg-raised px-3 py-2.5 text-sm text-muted">
       <Info size={16} className="mt-0.5 shrink-0 text-subtle" aria-hidden />
       <p>
-        Keyword matches only right now.{" "}
-        <Link
-          to="/settings/search"
-          className="text-fg underline decoration-line-strong underline-offset-2 hover:decoration-fg"
-        >
-          Status
-        </Link>
+        <ParaglideMessage
+          message={m.search_keyword_only}
+          markup={{
+            link: ({ children }) => (
+              <Link
+                to="/settings/search"
+                className="text-fg underline decoration-line-strong underline-offset-2 hover:decoration-fg"
+              >
+                {children}
+              </Link>
+            ),
+          }}
+        />
       </p>
     </div>
   );
@@ -360,7 +370,7 @@ function KeywordOnlyNotice() {
 function SearchResult({ hit, query }: { hit: Hit; query: string }) {
   const { page } = hit;
   const terms = useMemo(() => queryTerms(query), [query]);
-  const title = page.title || "Untitled";
+  const title = page.title || m.common_untitled();
   return (
     <li className="rounded-lg border border-transparent px-3 py-3 transition-colors duration-(--dur-fast) has-[a:hover]:border-line sm:px-4">
       <div className="flex items-start gap-3">
@@ -378,7 +388,15 @@ function SearchResult({ hit, query }: { hit: Hit; query: string }) {
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-subtle">
             <span>{placeName(page)}</span>
             <span>
-              Updated <time dateTime={new Date(page.updatedAt).toISOString()}>{timeAgo(page.updatedAt)}</time>
+              <ParaglideMessage
+                message={m.search_result_updated}
+                inputs={{ when: timeAgo(page.updatedAt) }}
+                markup={{
+                  time: ({ children }) => (
+                    <time dateTime={new Date(page.updatedAt).toISOString()}>{children}</time>
+                  ),
+                }}
+              />
             </span>
           </p>
           {hit.passages.length ? (
@@ -396,10 +414,10 @@ function SearchResult({ hit, query }: { hit: Hit; query: string }) {
                     >
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="min-w-0 truncate text-xs text-subtle">
-                          {p.headingPath || "Introduction"}
+                          {p.headingPath || m.search_result_introduction()}
                         </span>
                         <span className="shrink-0 text-xs text-subtle opacity-0 transition-opacity duration-(--dur-fast) group-hover:opacity-100 group-focus-visible:opacity-100 max-sm:hidden">
-                          {MATCH_LABEL[p.match]}
+                          {MATCH_LABEL[p.match]()}
                         </span>
                       </span>
                       <span className="mt-0.5 line-clamp-3 text-sm leading-relaxed text-muted">
@@ -421,7 +439,7 @@ function SearchResult({ hit, query }: { hit: Hit; query: string }) {
 
 function ResultsSkeleton() {
   return (
-    <div aria-label="Loading results" className="flex flex-col gap-6 pt-7">
+    <div aria-label={m.search_results_loading_aria()} className="flex flex-col gap-6 pt-7">
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex gap-3 px-3">
           <Skeleton className="size-[22px] shrink-0" />

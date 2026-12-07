@@ -1,0 +1,56 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "api_keys_title": "API keys",
+  "api_keys_ai_access_off": "AI access is off. Keys work with the REST API only.",
+  "api_keys_list_all": "All keys",
+  "api_keys_list_yours": "Your keys",
+  "api_keys_empty": "No keys yet",
+
+  "api_keys_access_read": "Read only",
+  "api_keys_access_write": "Read and write",
+  "api_keys_expired": "Expired",
+  "api_keys_expires_on": "Expires {date}",
+  "api_keys_expired_on": "Expired {date}",
+  "api_keys_no_expiry": "No expiry",
+  "api_keys_owner_you": "You",
+  "api_keys_last_used": "Last used {when}",
+  "api_keys_never_used": "Never used",
+  "api_keys_toast_spaces_saved": "Spaces saved",
+
+  "api_keys_create": "Create key",
+  "api_keys_create_title": "Create API key",
+  "api_keys_create_description": "The key acts as you.",
+  "api_keys_create_field_name": "Name",
+  "api_keys_create_field_name_placeholder": "Claude Code on my laptop",
+  "api_keys_create_field_access": "Access",
+  "api_keys_create_field_notes": "Private notes and AI memory",
+  "api_keys_create_field_expires": "Expires",
+  "api_keys_create_expiry_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "In {count} day",
+        "countPlural=other": "In {count} days"
+      }
+    }
+  ],
+  "api_keys_create_expiry_year": "In a year",
+  "api_keys_create_expiry_never": "Never",
+  "api_keys_create_error_name": "Give the key a name.",
+  "api_keys_created_title": "{name} is ready",
+  "api_keys_created_description": "Copy it now. It is shown only once.",
+  "api_keys_created_field_key": "API key",
+  "api_keys_created_done": "Done",
+
+  "api_keys_revoke": "Revoke",
+  "api_keys_revoke_aria": "Revoke {name}",
+  "api_keys_revoke_title": "Revoke {name}?",
+  "api_keys_revoke_description": "Anything using it stops working. This cannot be undone.",
+  "api_keys_revoke_toast_revoked": "{name} revoked",
+  "api_keys_revoke_toast_not_revoked": "Key not revoked",
+
+  "api_keys_usage_title": "Using a key",
+  "api_keys_usage_openapi": "OpenAPI document",
+  "api_keys_usage_header": "Header {#code}{header}{/code}"
+}

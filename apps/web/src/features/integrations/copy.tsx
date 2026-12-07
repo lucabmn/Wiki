@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { Check, Copy } from "@phosphor-icons/react";
 import { useEffect, useId, useState } from "react";
@@ -42,7 +43,9 @@ export function CopyButton({
       }}
     >
       {copied ? <Check size={14} weight="bold" aria-hidden /> : <Copy size={14} aria-hidden />}
-      <span role="status">{copied ? "Copied" : failed ? "Copy failed" : "Copy"}</span>
+      <span role="status">
+        {copied ? m.common_copied() : failed ? m.integrations_copy_failed() : m.common_copy()}
+      </span>
     </button>
   );
 }
@@ -79,7 +82,7 @@ export function CopyField({
             secret && "tracking-tight",
           )}
         />
-        <CopyButton value={value} label={`Copy ${label.toLowerCase()}`} className="h-9" />
+        <CopyButton value={value} label={m.integrations_copy_named({ label })} className="h-9" />
       </div>
     </div>
   );
@@ -91,7 +94,7 @@ export function CodeSnippet({ code, label }: { code: string; label: string }) {
     <figure className="relative min-w-0 rounded-md border border-line bg-panel">
       <figcaption className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5 text-xs text-muted">
         {label}
-        <CopyButton value={code} label={`Copy ${label.toLowerCase()}`} className="h-7" />
+        <CopyButton value={code} label={m.integrations_copy_named({ label })} className="h-7" />
       </figcaption>
       <pre className="overflow-x-auto px-3 py-2.5 font-mono text-xs leading-relaxed text-fg">
         <code>{code}</code>

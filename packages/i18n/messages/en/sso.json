@@ -1,0 +1,103 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "sso_description": "People sign in with their work email. Passwords and passkeys keep working.",
+  "sso_providers_title": "Providers",
+  "sso_providers_error_load": "Providers could not be loaded.",
+  "sso_providers_empty": "No providers yet",
+  "sso_working": "Working",
+  "sso_checking": "Checking",
+
+  "sso_kind_oidc_detail": "Okta, Google Workspace, Keycloak and others",
+  "sso_kind_saml_detail": "ADFS and other SAML providers",
+
+  "sso_add_provider": "Add provider",
+  "sso_add_title": "Add sign-on provider",
+  "sso_add_title_kind": "Add {provider}",
+  "sso_add_back": "Back",
+  "sso_add_toast_added": "{name} added",
+  "sso_add_error_domains": "Enter at least one email domain.",
+  "sso_add_error_connection_id": "Enter an ID for this connection.",
+  "sso_add_error_tenant_id": "The tenant ID is a GUID. Find it on the Entra overview page.",
+
+  "sso_field_domains": "Email domains",
+  "sso_field_domains_hint": "Comma-separated. No public domains like gmail.com.",
+  "sso_field_domains_hint_edit": "Comma-separated.",
+  "sso_field_domains_hint_verified": "Changing domains asks you to verify them again.",
+  "sso_field_connection_id": "Connection ID",
+  "sso_field_connection_id_hint": "Part of the callback URL.",
+  "sso_field_default_role": "Role for new people",
+  "sso_field_tenant_id": "Directory (tenant) ID",
+  "sso_field_application_id": "Application (client) ID",
+  "sso_field_client_id": "Client ID",
+  "sso_field_client_secret": "Client secret",
+  "sso_field_client_secret_hint_entra": "The secret's Value, not its Secret ID.",
+  "sso_field_issuer": "Issuer URL",
+  "sso_field_issuer_hint": "Must be https.",
+  "sso_field_discovery_url": "Discovery URL",
+  "sso_field_discovery_url_hint": "Only if not under the issuer.",
+  "sso_field_scopes": "Scopes",
+  "sso_field_email_claim": "Email claim",
+  "sso_field_name_claim": "Name claim",
+  "sso_field_entry_point": "Sign-in URL (SSO URL)",
+  "sso_field_idp_entity_id": "Identity provider entity ID (issuer)",
+  "sso_field_certificate": "Signing certificate",
+  "sso_field_certificate_hint": "PEM or base64, from the provider's metadata.",
+  "sso_field_email_attribute": "Email attribute",
+  "sso_field_name_attribute": "Name attribute",
+  "sso_field_new_certificate": "New signing certificate",
+  "sso_field_new_client_secret": "New client secret",
+  "sso_field_keep_current_hint": "Empty keeps the current one.",
+
+  "sso_edit": "Edit",
+  "sso_edit_title": "Edit {name}",
+  "sso_edit_toast_saved": "Provider saved",
+  "sso_edit_error_domains": "Keep at least one email domain.",
+
+  "sso_remove": "Remove",
+  "sso_remove_title": "Remove {name}?",
+  "sso_remove_description": "People on {domains} can no longer sign in through it. Passwords and passkeys keep working.",
+  "sso_remove_toast_removed": "{name} removed",
+  "sso_remove_toast_not_removed": "Not removed",
+
+  "sso_verify_intro": [
+    {
+      "declarations": ["input domains", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Add a DNS TXT record to {domains} to prove you own it.",
+        "countPlural=other": "Add a DNS TXT record to {domains} to prove you own them."
+      }
+    }
+  ],
+  "sso_verify_record_name": "Record name",
+  "sso_verify_record_value": "Record value",
+  "sso_verify_check": "Check record",
+  "sso_verify_get_record": "Get DNS record",
+  "sso_verify_toast_verified": "Domain verified",
+  "sso_verify_error_not_found": "Record not found yet. DNS can take a while.",
+
+  "sso_provider_active": "Active",
+  "sso_provider_not_verified": "Domain not verified",
+  "sso_provider_joins_as": [
+    {
+      "declarations": ["input role"],
+      "selectors": ["role"],
+      "match": {
+        "role=admin": "New people join as admins",
+        "role=editor": "New people join as editors",
+        "role=*": "New people join as viewers"
+      }
+    }
+  ],
+  "sso_provider_test": "Test sign-in",
+  "sso_provider_test_blocked": "Verify the domain first",
+  "sso_provider_test_redirecting": "Redirecting",
+  "sso_provider_test_toast_failed": "Could not start sign-in",
+
+  "sso_values_summary": "Values for your identity provider",
+  "sso_values_acs_url": "ACS URL (reply URL)",
+  "sso_values_sp_entity_id": "SP entity ID (audience)",
+  "sso_values_metadata_url": "SP metadata URL",
+  "sso_values_redirect_uri": "Redirect URI",
+  "sso_values_entra_hint": "Add it in Entra under Authentication › Web › Redirect URIs. Grant openid, email and profile."
+}

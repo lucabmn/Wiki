@@ -1,0 +1,201 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "audit_title": "Audit log",
+  "audit_error_load": "The audit log could not be loaded.",
+  "audit_empty": "No events yet",
+  "audit_empty_filtered": "No matching events",
+  "audit_load_more": "Load more",
+  "audit_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} event",
+        "countPlural=other": "{countText} events"
+      }
+    }
+  ],
+  "audit_count_so_far": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} event so far",
+        "countPlural=other": "{countText} events so far"
+      }
+    }
+  ],
+
+  "audit_export": "Export CSV",
+  "audit_export_exporting": "Exporting",
+  "audit_export_toast_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Exported {countText} event",
+        "countPlural=other": "Exported {countText} events"
+      }
+    }
+  ],
+  "audit_export_toast_truncated": "Newest events only. Narrow the dates for more.",
+  "audit_export_toast_failed": "Export failed",
+
+  "audit_filter_search_placeholder": "Search",
+  "audit_filter_search_aria": "Search the audit log",
+  "audit_filter_actor_aria": "Actor type",
+  "audit_filter_actor_all": "Anyone",
+  "audit_filter_group_aria": "Kind of event",
+  "audit_filter_group_all": "All events",
+  "audit_filter_from_aria": "From date",
+  "audit_filter_to_aria": "To date",
+
+  "audit_column_time": "Time",
+  "audit_column_event": "Event",
+  "audit_column_target": "Target",
+  "audit_column_ip": "IP address",
+
+  "audit_detail_when": "When",
+  "audit_detail_who": "Who",
+  "audit_detail_what": "What",
+  "audit_detail_action": "Action",
+  "audit_detail_target": "Target",
+  "audit_detail_target_type": "Target type",
+  "audit_detail_ip": "IP address",
+  "audit_detail_device": "Device",
+  "audit_detail_event_id": "Event ID",
+  "audit_detail_metadata": "Details",
+
+  "audit_actor_user": "Person",
+  "audit_actor_api_key": "API key",
+  "audit_actor_oauth_client": "AI client",
+  "audit_actor_system": "System",
+
+  "audit_group_sign_in": "Sign-ins",
+  "audit_group_security": "Account security",
+  "audit_group_members": "Members",
+  "audit_group_content": "Pages and spaces",
+  "audit_group_ai": "AI access",
+  "audit_group_api": "API keys and integrations",
+  "audit_group_workspace": "Workspace",
+
+  "audit_summary_role_change": "{from} → {to}",
+  "audit_summary_invite": "as {role}",
+  "audit_summary_grant": [
+    {
+      "declarations": ["input subject", "input level"],
+      "selectors": ["subject"],
+      "match": {
+        "subject=group": "Group: {level}",
+        "subject=*": "Person: {level}"
+      }
+    }
+  ],
+  "audit_summary_sign_in_password": "with a password",
+  "audit_summary_sign_in_passkey": "with a passkey",
+  "audit_summary_sign_in_totp": "with a password and an authenticator app",
+  "audit_summary_sign_in_backup_code": "with a password and a backup code",
+  "audit_summary_sign_in_sso": "with single sign-on",
+  "audit_summary_sign_in_microsoft": "with Microsoft",
+  "audit_summary_sign_in_new_account": "with a new account",
+  "audit_summary_sign_in_other": "with {method}",
+  "audit_summary_failed_burst": [
+    {
+      "declarations": [
+        "input attempts",
+        "input minutes",
+        "local attemptsPlural = attempts: plural",
+        "local minutesPlural = minutes: plural"
+      ],
+      "selectors": ["attemptsPlural", "minutesPlural"],
+      "match": {
+        "attemptsPlural=one, minutesPlural=one": "{attempts} failure in {minutes} minute",
+        "attemptsPlural=one, minutesPlural=other": "{attempts} failure in {minutes} minutes",
+        "attemptsPlural=other, minutesPlural=one": "{attempts} failures in {minutes} minute",
+        "attemptsPlural=other, minutesPlural=other": "{attempts} failures in {minutes} minutes"
+      }
+    }
+  ],
+  "audit_summary_sessions_one": "one session",
+  "audit_summary_sessions_others": "all other sessions",
+  "audit_summary_sessions_all": "all sessions",
+
+  "audit_action_auth_sign_in": "Signed in",
+  "audit_action_auth_sign_up": "Created an account",
+  "audit_action_auth_sign_in_failed_burst": "Repeated failed sign-ins",
+  "audit_action_security_password_change": "Changed password",
+  "audit_action_security_password_reset": "Reset password",
+  "audit_action_security_two_factor_enable": "Turned on two-step verification",
+  "audit_action_security_two_factor_disable": "Turned off two-step verification",
+  "audit_action_security_backup_codes_regenerate": "Made new backup codes",
+  "audit_action_security_passkey_add": "Added a passkey",
+  "audit_action_security_passkey_remove": "Removed a passkey",
+  "audit_action_security_session_revoke": "Signed out a session",
+  "audit_action_member_invite": "Invited someone",
+  "audit_action_member_invite_resend": "Resent an invitation",
+  "audit_action_member_invite_cancel": "Cancelled an invitation",
+  "audit_action_member_join": "Joined the workspace",
+  "audit_action_member_role_change": "Changed a member's role",
+  "audit_action_member_remove": "Removed a member",
+  "audit_action_group_create": "Created a group",
+  "audit_action_group_update": "Changed a group",
+  "audit_action_group_delete": "Deleted a group",
+  "audit_action_group_member_add": "Added someone to a group",
+  "audit_action_group_member_remove": "Removed someone from a group",
+  "audit_action_sso_provider_create": "Added a single sign-on provider",
+  "audit_action_sso_provider_update": "Changed a single sign-on provider",
+  "audit_action_sso_provider_delete": "Removed a single sign-on provider",
+  "audit_action_sso_domain_verify": "Verified a single sign-on domain",
+  "audit_action_workspace_update": "Changed workspace settings",
+  "audit_action_settings_ai_memory_personal": "Changed their AI memory setting",
+  "audit_action_audit_export": "Exported the audit log",
+  "audit_action_search_reindex": "Rebuilt the search index",
+  "audit_action_api_key_create": "Created an API key",
+  "audit_action_api_key_update": "Changed an API key",
+  "audit_action_api_key_revoke": "Revoked an API key",
+  "audit_action_oauth_revoke": "Disconnected an AI client",
+  "audit_action_oauth_spaces_set": "Limited an AI client to spaces",
+  "audit_action_webhook_create": "Added a webhook",
+  "audit_action_webhook_update": "Changed a webhook",
+  "audit_action_webhook_rotate_secret": "Replaced a webhook secret",
+  "audit_action_webhook_delete": "Deleted a webhook",
+  "audit_action_page_create": "Created a page",
+  "audit_action_page_update": "Edited a page",
+  "audit_action_page_publish": "Published a page",
+  "audit_action_page_publish_note": "Published a private note",
+  "audit_action_page_move": "Moved a page",
+  "audit_action_page_trash": "Moved a page to trash",
+  "audit_action_page_restore": "Restored a page",
+  "audit_action_page_restore_version": "Restored an earlier version",
+  "audit_action_page_delete": "Deleted a page for good",
+  "audit_action_page_html": "Exported a page",
+  "audit_action_page_restrictions_set": "Changed page restrictions",
+  "audit_action_space_create": "Created a space",
+  "audit_action_space_update": "Changed a space",
+  "audit_action_space_archive": "Archived a space",
+  "audit_action_space_access_update": "Changed a space's access for everyone or for AI",
+  "audit_action_space_grant_set": "Gave access to a space",
+  "audit_action_space_grant_remove": "Removed access to a space",
+  "audit_action_space_visibility_change": "Changed who can see a space",
+  "audit_action_space_member_set": "Added someone to a space or changed their role",
+  "audit_action_space_member_remove": "Removed someone from a space",
+  "audit_action_comment_create": "Commented",
+  "audit_action_comment_update": "Edited a comment",
+  "audit_action_comment_delete": "Deleted a comment",
+  "audit_action_comment_resolve": "Resolved a comment",
+  "audit_action_comment_reopen": "Reopened a comment",
+  "audit_action_file_upload": "Uploaded a file",
+  "audit_action_ai_search": "AI searched the wiki",
+  "audit_action_ai_fetch": "AI read a page",
+  "audit_action_ai_list_spaces": "AI listed spaces",
+  "audit_action_ai_list_pages": "AI listed pages",
+  "audit_action_ai_page_create": "AI created a page",
+  "audit_action_ai_page_update": "AI edited a page",
+  "audit_action_ai_recent_changes": "AI listed recent changes",
+  "audit_action_ai_recall": "AI recalled from memory",
+  "audit_action_ai_remember": "AI saved a memory",
+  "audit_action_ai_forget": "AI deleted a memory",
+  "audit_action_proposal_create": "AI proposed a change",
+  "audit_action_proposal_approve": "Approved an AI proposal",
+  "audit_action_proposal_reject": "Rejected an AI proposal"
+}

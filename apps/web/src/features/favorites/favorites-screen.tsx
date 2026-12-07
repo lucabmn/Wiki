@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { buttonClass } from "@octavo/ui/button";
 import { EmptyState } from "@octavo/ui/empty-state";
 import { IconButton } from "@octavo/ui/icon-button";
@@ -6,9 +8,9 @@ import { Star } from "@phosphor-icons/react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import { TopBar } from "#/components/shell/top-bar.tsx";
 import { PageTile, placeName } from "#/features/notes/marks.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
 export const favoritesQuery = orpc.me.favorites.queryOptions();
@@ -24,10 +26,10 @@ export function FavoritesScreen() {
       queryClient.setQueryData(favoritesQuery.queryKey, (list) => list?.filter((p) => p.id !== id));
       return { previous };
     },
-    onSuccess: () => toast.add({ title: "Removed from favorites" }),
+    onSuccess: () => toast.add({ title: m.favorites_toast_removed() }),
     onError: (error, _id, context) => {
       if (context?.previous) queryClient.setQueryData(favoritesQuery.queryKey, context.previous);
-      toast.add({ title: "Not removed", description: errorMessage(error), type: "error" });
+      toast.add({ title: m.favorites_toast_not_removed(), description: errorMessage(error), type: "error" });
     },
     onSettled: (_data, _error, id) =>
       Promise.all([
@@ -38,9 +40,9 @@ export function FavoritesScreen() {
 
   return (
     <>
-      <TopBar crumbs={[{ label: "Favorites" }]} />
+      <TopBar crumbs={[{ label: m.nav_favorites() }]} />
       <div className="mx-auto w-full max-w-3xl px-5 pt-12 pb-20 md:px-10 md:pt-16">
-        <h1 className="font-display text-3xl text-fg md:text-4xl">Favorites</h1>
+        <h1 className="font-display text-3xl text-fg md:text-4xl">{m.nav_favorites()}</h1>
         {favorites.length ? (
           <>
             <ul className="mt-10 divide-y divide-line border-y border-line">
@@ -54,16 +56,19 @@ export function FavoritesScreen() {
                     <PageTile page={p} size={22} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-fg">
-                        {p.title || "Untitled"}
+                        {p.title || m.common_untitled()}
                       </span>
                       <span className="block truncate text-xs text-muted">{placeName(p)}</span>
                     </span>
                     <span className="hidden shrink-0 text-xs text-subtle sm:block">
-                      Updated <TimeAgo date={p.updatedAt} />
+                      <ParaglideMessage
+                        message={m.favorites_updated}
+                        markup={{ time: () => <TimeAgo date={p.updatedAt} /> }}
+                      />
                     </span>
                   </Link>
                   <IconButton
-                    label={`Remove ${p.title || "Untitled"} from favorites`}
+                    label={m.favorites_remove_named({ title: p.title || m.common_untitled() })}
                     onClick={() => remove.mutate(p.id)}
                   >
                     <Star size={16} weight="fill" className="text-mark-strong" />
@@ -74,12 +79,12 @@ export function FavoritesScreen() {
           </>
         ) : (
           <EmptyState
-            title="No favorites yet."
-            description="Star a page to keep it here."
+            title={m.favorites_empty_title()}
+            description={m.favorites_empty_description()}
             art={<Star size={56} weight="thin" aria-hidden className="text-line-strong" />}
             action={
               <Link to="/home" className={buttonClass("secondary")}>
-                Back to home
+                {m.favorites_back_home()}
               </Link>
             }
           />

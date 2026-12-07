@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Checkbox } from "@octavo/ui/checkbox";
 import { Field } from "@octavo/ui/field";
@@ -24,8 +26,8 @@ export function PasswordSection({ hasPassword, email }: { hasPassword: boolean; 
       authCall(authClient.changePassword({ ...input, revokeOtherSessions: signOutOthers })),
     onSuccess: () => {
       toast.add({
-        title: "Password changed",
-        description: signOutOthers ? "Other devices signed out." : undefined,
+        title: m.security_password_toast_changed(),
+        description: signOutOthers ? m.security_password_toast_others_signed_out() : undefined,
       });
       void queryClient.invalidateQueries({ queryKey: ["security"] });
     },
@@ -40,10 +42,10 @@ export function PasswordSection({ hasPassword, email }: { hasPassword: boolean; 
     const next = formText(form, "next");
     const confirm = formText(form, "confirm");
     const found: Errors = {};
-    if (!current) found.current = "Enter your current password.";
-    if (next.length < MIN_PASSWORD) found.next = `Use at least ${MIN_PASSWORD} characters.`;
-    else if (next === current) found.next = "Choose a password different from the current one.";
-    if (confirm !== next) found.confirm = "The two passwords do not match.";
+    if (!current) found.current = m.security_password_error_current();
+    if (next.length < MIN_PASSWORD) found.next = m.common_password_too_short({ min: MIN_PASSWORD });
+    else if (next === current) found.next = m.security_password_error_same();
+    if (confirm !== next) found.confirm = m.security_password_error_mismatch();
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     change.mutate({ currentPassword: current, newPassword: next }, { onSuccess: () => formElement.reset() });
@@ -51,37 +53,42 @@ export function PasswordSection({ hasPassword, email }: { hasPassword: boolean; 
 
   if (!hasPassword) {
     return (
-      <SettingsSection title="Password">
+      <SettingsSection title={m.security_password_title()}>
         <p className="max-w-prose text-sm text-muted">
-          You sign in with Microsoft or single sign-on.{" "}
-          <TextLink to="/forgot-password">Set a password</TextLink>
+          <ParaglideMessage
+            message={m.security_password_none}
+            markup={{ link: ({ children }) => <TextLink to="/forgot-password">{children}</TextLink> }}
+          />
         </p>
       </SettingsSection>
     );
   }
 
   return (
-    <SettingsSection title="Password" description={`At least ${MIN_PASSWORD} characters.`}>
+    <SettingsSection
+      title={m.security_password_title()}
+      description={m.security_password_description({ min: MIN_PASSWORD })}
+    >
       <form method="post" onSubmit={onSubmit} noValidate className="flex max-w-sm flex-col gap-4">
         {/* Lets password managers attach the new password to the right account. */}
         <input type="email" name="username" autoComplete="username" value={email} hidden readOnly />
-        <Field label="Current password" error={errors.current}>
+        <Field label={m.security_password_field_current()} error={errors.current}>
           <PasswordInput name="current" autoComplete="current-password" required />
         </Field>
-        <Field label="New password" error={errors.next}>
+        <Field label={m.security_password_field_new()} error={errors.next}>
           <PasswordInput name="next" autoComplete="new-password" minLength={MIN_PASSWORD} required />
         </Field>
-        <Field label="Repeat new password" error={errors.confirm}>
+        <Field label={m.security_password_field_repeat()} error={errors.confirm}>
           <PasswordInput name="confirm" autoComplete="new-password" required />
         </Field>
         <label className="flex items-center gap-2 text-sm text-fg">
           <Checkbox checked={signOutOthers} onCheckedChange={(v) => setSignOutOthers(v === true)} />
-          Sign out my other devices
+          {m.security_password_sign_out_others()}
         </label>
         <FormError>{errors.form}</FormError>
         <Button type="submit" variant="primary" className="self-start" disabled={change.isPending}>
-          {change.isPending ? <Spinner className="text-on-ink" label="Saving" /> : null}
-          Change password
+          {change.isPending ? <Spinner className="text-on-ink" label={m.common_saving()} /> : null}
+          {m.security_password_submit()}
         </Button>
       </form>
     </SettingsSection>

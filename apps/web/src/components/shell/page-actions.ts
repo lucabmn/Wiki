@@ -1,9 +1,10 @@
+import { m } from "@octavo/i18n/messages";
 import { toast } from "@octavo/ui/toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
-import { errorMessage } from "./network-status.tsx";
 import { subtreeIds, type TreePage } from "./page-tree.ts";
 
 /** Input of a space's sidebar tree; the private area's tree leaves AI memory out (it has its own screen). */
@@ -43,7 +44,7 @@ export function usePageActions(spaceId: string, { personal = false }: { personal
       await navigate({ href: `/pages/${created.id}?edit=1` });
     },
     onError: (error) =>
-      toast.add({ title: "Page not created", description: errorMessage(error), type: "error" }),
+      toast.add({ title: m.shell_page_toast_not_created(), description: errorMessage(error), type: "error" }),
   });
 
   const rename = useMutation({
@@ -56,7 +57,7 @@ export function usePageActions(spaceId: string, { personal = false }: { personal
     }),
     onError: (error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(treeKey(spaceId, personal), context.previous);
-      toast.add({ title: "Page not renamed", description: errorMessage(error), type: "error" });
+      toast.add({ title: m.shell_page_toast_not_renamed(), description: errorMessage(error), type: "error" });
     },
     onSettled: (_data, _error, { id }) =>
       Promise.all([
@@ -67,9 +68,14 @@ export function usePageActions(spaceId: string, { personal = false }: { personal
 
   const favorite = useMutation({
     mutationFn: ({ id, on }: { id: string; on: boolean }) => client.page.setFavorite({ id, on }),
-    onSuccess: (_data, { on }) => toast.add({ title: on ? "Added to favorites" : "Removed from favorites" }),
+    onSuccess: (_data, { on }) =>
+      toast.add({ title: on ? m.shell_page_toast_favorite_added() : m.shell_page_toast_favorite_removed() }),
     onError: (error) =>
-      toast.add({ title: "Could not update favorites", description: errorMessage(error), type: "error" }),
+      toast.add({
+        title: m.shell_page_toast_favorite_failed(),
+        description: errorMessage(error),
+        type: "error",
+      }),
     onSettled: (_data, _error, { id }) =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: orpc.me.favorites.key() }),
@@ -90,11 +96,11 @@ export function usePageActions(spaceId: string, { personal = false }: { personal
       }
       return { previous };
     },
-    onSuccess: () => toast.add({ title: "Moved to trash" }),
+    onSuccess: () => toast.add({ title: m.shell_page_toast_trashed() }),
     onError: (error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(treeKey(spaceId, personal), context.previous);
       toast.add({
-        title: "Not moved to trash",
+        title: m.shell_page_toast_not_trashed(),
         description: errorMessage(error),
         type: "error",
       });
@@ -118,8 +124,8 @@ export function pageUrl(id: string) {
 export async function copyPageLink(id: string) {
   try {
     await navigator.clipboard.writeText(pageUrl(id));
-    toast.add({ title: "Link copied" });
+    toast.add({ title: m.shell_page_toast_link_copied() });
   } catch {
-    toast.add({ title: "Link not copied", description: pageUrl(id), type: "error" });
+    toast.add({ title: m.shell_page_toast_link_not_copied(), description: pageUrl(id), type: "error" });
   }
 }

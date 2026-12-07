@@ -1,4 +1,5 @@
 import { MAX_MEMORY_TAGS, normalizeTags } from "@octavo/core/memory-options";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { X } from "@phosphor-icons/react";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -32,12 +33,12 @@ export function TagChips({
 }) {
   if (!tags.length) return null;
   return (
-    <ul aria-label="Tags" className="flex min-w-0 flex-wrap items-center gap-1">
+    <ul aria-label={m.notes_tags_aria()} className="flex min-w-0 flex-wrap items-center gap-1">
       {tags.map((tag) => (
         <li key={tag} className="min-w-0">
           <button
             type="button"
-            aria-label={`Show entries tagged ${tag}`}
+            aria-label={m.notes_tags_filter_aria({ tag })}
             aria-pressed={tag === active}
             onClick={() => onSelect(tag)}
             className={cx(
@@ -67,7 +68,7 @@ export function TagEditor({
   suggestions,
   onDone,
   autoFocus,
-  label = "Tags",
+  label = m.notes_tags_aria(),
   className,
 }: {
   value: string[];
@@ -168,7 +169,7 @@ export function TagEditor({
               <TagLabel tag={tag} />
               <button
                 type="button"
-                aria-label={`Remove tag ${tag}`}
+                aria-label={m.notes_tags_remove_aria({ tag })}
                 onClick={() => remove(tag)}
                 className="relative inline-flex size-5 shrink-0 items-center justify-center rounded-pill text-subtle hover:bg-active hover:text-fg [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5"
               >
@@ -196,7 +197,11 @@ export function TagEditor({
             }}
             disabled={full}
             placeholder={
-              full ? `${MAX_MEMORY_TAGS} of ${MAX_MEMORY_TAGS}` : value.length ? "Add tag" : "Add tags"
+              full
+                ? m.notes_tags_placeholder_full({ count: MAX_MEMORY_TAGS, max: MAX_MEMORY_TAGS })
+                : value.length
+                  ? m.notes_tags_placeholder_more()
+                  : m.notes_tags_placeholder()
             }
             aria-label={label}
             role="combobox"
@@ -216,14 +221,14 @@ export function TagEditor({
             onClick={onDone}
             className="inline-flex h-9 items-center rounded-md px-2.5 text-sm font-medium text-muted hover:bg-active hover:text-fg [@media(pointer:coarse)]:h-10"
           >
-            Done
+            {m.notes_tags_done()}
           </button>
         ) : null}
       </div>
       <ul
         id={listId}
         role="listbox"
-        aria-label="Suggested tags"
+        aria-label={m.notes_tags_suggested_aria()}
         hidden={!showList}
         className="flex flex-wrap gap-1"
       >

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "comments_title": "Comments",
+  "comments_open_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} open",
+        "countPlural=other": "{count} open"
+      }
+    }
+  ],
+  "comments_resolved_show": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Show {count} resolved",
+        "countPlural=other": "Show {count} resolved"
+      }
+    }
+  ],
+  "comments_resolved_hide": "Hide resolved",
+  "comments_loading_aria": "Loading comments",
+  "comments_load_failed": "Comments did not load. {#retry}Try again{/retry}",
+  "comments_empty": "No comments yet.",
+  "comments_all_resolved": "Every thread is resolved.",
+
+  "comments_add_placeholder": "Add a comment",
+  "comments_submit": "Comment",
+  "comments_edit_placeholder": "Edit your comment",
+  "comments_reply": "Reply",
+  "comments_reply_to_author": "Reply to {name}",
+  "comments_reply_to_thread": "Reply to this thread",
+  "comments_composer_hint": "Ctrl Enter to send. Links work, formatting does not.",
+  "comments_resolve": "Resolve",
+  "comments_reopen": "Reopen",
+
+  "comments_former_member": "Former member",
+  "comments_sending": "Sending…",
+  "comments_time_edited": "{#time/}, edited",
+  "comments_options_aria": "Comment options",
+  "comments_edit": "Edit",
+  "comments_delete": "Delete",
+  "comments_delete_title": "Delete this comment?",
+  "comments_delete_description": "This cannot be undone.",
+  "comments_delete_description_replies": "Its replies are deleted with it.",
+
+  "comments_toast_not_posted": "Your comment was not posted",
+  "comments_toast_edit_not_saved": "Your edit was not saved",
+  "comments_toast_deleted": "Comment deleted",
+  "comments_toast_not_deleted": "The comment was not deleted",
+  "comments_toast_resolved": "Thread resolved",
+  "comments_toast_reopened": "Thread reopened",
+  "comments_toast_thread_not_updated": "The thread was not updated"
+}

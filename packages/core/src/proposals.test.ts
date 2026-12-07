@@ -41,15 +41,13 @@ beforeAll(async () => {
   }
   await db.insert(organization).values({ id: ORG, name: "P", slug: "p", createdAt: new Date() });
   for (const p of [mara, jonas, theo]) {
-    await db
-      .insert(member)
-      .values({
-        id: `m_${p.userId}`,
-        organizationId: ORG,
-        userId: p.userId,
-        role: p.role,
-        createdAt: new Date(),
-      });
+    await db.insert(member).values({
+      id: `m_${p.userId}`,
+      organizationId: ORG,
+      userId: p.userId,
+      role: p.role,
+      createdAt: new Date(),
+    });
   }
   await db.insert(space).values({ id: "s_ops", organizationId: ORG, name: "Ops", slug: "ops" });
 }, 60_000);
@@ -193,6 +191,7 @@ describe("proposals", () => {
     const decided = await decideProposal(db, mara, proposal.id, { decision: "approve" });
     expect(decided.status).toBe("failed");
     expect(decided.error).toMatch(/changed after this edit was proposed/);
+    expect(decided.result?.reason).toBe("proposal.base_outdated");
     const [row] = await db.select().from(page).where(eq(page.id, target.id));
     expect(row?.contentMarkdown).toContain("Personio");
   });

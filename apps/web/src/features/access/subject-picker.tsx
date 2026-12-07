@@ -1,4 +1,5 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
+import { m } from "@octavo/i18n/messages";
 import { Avatar } from "@octavo/ui/avatar";
 import { cx } from "@octavo/ui/cx";
 import { inputClass } from "@octavo/ui/input";
@@ -23,9 +24,7 @@ export function SubjectAvatar({ subject, size = 28 }: { subject: Subject; size?:
 }
 
 const secondary = (s: Subject) =>
-  s.type === "group"
-    ? `${s.memberCount ?? 0} ${s.memberCount === 1 ? "member" : "members"}`
-    : (s.email ?? "");
+  s.type === "group" ? m.access_members_count({ count: s.memberCount ?? 0 }) : (s.email ?? "");
 
 /** Avatar, name and email (or member count) in one row. `trailing` holds the row's controls. */
 export function SubjectLine({
@@ -85,7 +84,7 @@ export function SubjectPicker({
   onPick,
   exclude,
   kinds,
-  placeholder = "Add people or groups",
+  placeholder = m.access_picker_placeholder(),
   disabled,
   className,
 }: {
@@ -136,7 +135,9 @@ export function SubjectPicker({
         <Autocomplete.Positioner sideOffset={6} className="z-50 outline-none">
           <Autocomplete.Popup className="pop-motion w-(--anchor-width) max-w-(--available-width) overflow-hidden rounded-lg border border-line bg-raised shadow-pop outline-none">
             <Autocomplete.Empty>
-              <p className="px-3 py-3 text-sm text-muted">{all.length ? "Nobody matches" : "Loading…"}</p>
+              <p className="px-3 py-3 text-sm text-muted">
+                {all.length ? m.access_picker_no_match() : m.common_loading()}
+              </p>
             </Autocomplete.Empty>
             <Autocomplete.List className="max-h-[min(18rem,var(--available-height))] overflow-y-auto overscroll-contain p-1 empty:p-0">
               {(item: Subject) => (
@@ -153,7 +154,7 @@ export function SubjectPicker({
                     <SubjectLine subject={item} size={26} />
                   </div>
                   {item.type === "group" ? (
-                    <span className="ml-2 shrink-0 text-xs text-subtle">Group</span>
+                    <span className="ml-2 shrink-0 text-xs text-subtle">{m.access_picker_group_tag()}</span>
                   ) : null}
                 </Autocomplete.Item>
               )}

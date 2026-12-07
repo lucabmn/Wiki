@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { Table } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/core";
@@ -32,12 +33,12 @@ export function TablePicker({ editor, disabled }: { editor: Editor; disabled: bo
         return back;
       }}
       className="p-3"
-      trigger={<ToolButton label="Table" disabled={disabled} icon={<Table size={18} />} />}
+      trigger={<ToolButton label={m.editor_block_table()} disabled={disabled} icon={<Table size={18} />} />}
     >
       <div
         role="grid"
         tabIndex={0}
-        aria-label={`Table size: ${size.rows} rows, ${size.cols} columns. Arrow keys change it, Enter inserts.`}
+        aria-label={m.editor_table_picker_aria({ rows: size.rows, cols: size.cols })}
         className="grid gap-1 rounded-sm outline-none"
         style={{ gridTemplateColumns: `repeat(${MAX}, 1.25rem)` }}
         onKeyDown={(e) => {
@@ -81,7 +82,7 @@ export function TablePicker({ editor, disabled }: { editor: Editor; disabled: bo
         })}
       </div>
       <p className="mt-2 text-center text-xs text-muted tabular-nums">
-        {size.cols} × {size.rows}
+        {m.editor_table_picker_size({ cols: size.cols, rows: size.rows })}
       </p>
     </EditorPopover>
   );

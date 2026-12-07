@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { Tabs } from "@octavo/ui/tabs";
 import { CaretRight, WarningCircle } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
@@ -54,51 +56,66 @@ function Warning({ children }: { children: ReactNode }) {
   );
 }
 
-const Ui = ({ children }: { children: ReactNode }) => <span className="font-medium">{children}</span>;
+// Markup of the guide messages: `ui` is a label in the other product, `link` goes to the API keys.
+const ui = ({ children }: { children?: ReactNode }) => <span className="font-medium">{children}</span>;
 
-const keyLink = (
+const link = ({ children }: { children?: ReactNode }) => (
   <Link to="/settings/api-keys" className="text-fg underline underline-offset-2">
-    API keys
+    {children}
   </Link>
 );
 
-const urlField = (mcpUrl: string) => <CopyField label="Remote MCP server URL" value={mcpUrl} hideLabel />;
+const createKey = () => <ParaglideMessage message={m.integrations_guide_key_create} markup={{ link }} />;
 
-const noOAuth = <Warning>Sign-in is not set up on this server. Use an API key.</Warning>;
+const urlField = (mcpUrl: string) => (
+  <CopyField label={m.integrations_guide_url_label()} value={mcpUrl} hideLabel />
+);
 
 function ClaudeGuide({ mcpUrl, oauth }: GuideProps) {
   return (
     <>
       <Steps>
         <Step>
-          Open <Ui>Customize › Connectors › Add custom connector</Ui>
+          <ParaglideMessage message={m.integrations_guide_claude_step_open} markup={{ ui }} />
         </Step>
-        <Step extra={urlField(mcpUrl)}>Name it Octavo, paste the URL</Step>
+        <Step extra={urlField(mcpUrl)}>{m.integrations_guide_claude_step_url()}</Step>
         <Step>
-          Choose <Ui>Add</Ui>, then <Ui>Connect</Ui> and <Ui>Allow</Ui>
+          <ParaglideMessage message={m.integrations_guide_claude_step_connect} markup={{ ui }} />
         </Step>
-        <Step>Turn Octavo on in a chat’s tools menu</Step>
+        <Step>{m.integrations_guide_claude_step_enable()}</Step>
       </Steps>
-      {oauth ? null : <div className="mt-4">{noOAuth}</div>}
-      <More summary="Team plans and Claude Code">
-        <Detail title="Team and Enterprise">
+      {oauth ? null : (
+        <div className="mt-4">
+          <Warning>{m.integrations_guide_no_oauth()}</Warning>
+        </div>
+      )}
+      <More summary={m.integrations_guide_claude_more()}>
+        <Detail title={m.integrations_guide_claude_team_title()}>
           <p>
-            An owner adds it once under <Ui>Organization settings › Connectors</Ui>. Everyone then connects
-            their own account.
+            <ParaglideMessage message={m.integrations_guide_claude_team_body} markup={{ ui }} />
           </p>
         </Detail>
         <Detail title="Claude Code">
-          <CodeSnippet label="Terminal" code={`claude mcp add --transport http octavo ${mcpUrl}`} />
+          <CodeSnippet
+            label={m.integrations_guide_terminal()}
+            code={`claude mcp add --transport http octavo ${mcpUrl}`}
+          />
           <p>
-            Then run <code className="font-mono text-[0.92em] text-fg">/mcp</code>, pick octavo and sign in.
+            <ParaglideMessage
+              message={m.integrations_guide_claude_code_run}
+              inputs={{ command: "/mcp" }}
+              markup={{
+                code: ({ children }) => <code className="font-mono text-[0.92em] text-fg">{children}</code>,
+              }}
+            />
           </p>
         </Detail>
-        <Detail title="Claude Code with an API key">
+        <Detail title={m.integrations_guide_claude_code_key_title()}>
           <CodeSnippet
-            label="Terminal, with an API key"
+            label={m.integrations_guide_terminal_api_key()}
             code={`claude mcp add --transport http octavo ${mcpUrl} \\\n  --header "Authorization: Bearer oct_your_key"`}
           />
-          <p>Create the key in {keyLink}.</p>
+          <p>{createKey()}</p>
         </Detail>
       </More>
     </>
@@ -120,38 +137,39 @@ function LangdockGuide({ mcpUrl, oauth }: GuideProps) {
     <>
       <Steps>
         <Step>
-          Open <Ui>Integrations › Create › Integration › Connect remote MCP</Ui>
+          <ParaglideMessage message={m.integrations_guide_langdock_step_open} markup={{ ui }} />
         </Step>
         <Step extra={urlField(mcpUrl)}>
-          Paste the URL, keep <Ui>Streamable HTTP</Ui>
+          <ParaglideMessage message={m.integrations_guide_langdock_step_url} markup={{ ui }} />
         </Step>
         {oauth ? (
           <Step>
-            Choose <Ui>OAuth 2.0 (Dynamic Client Registration)</Ui>, then <Ui>Connect</Ui> and <Ui>Allow</Ui>
+            <ParaglideMessage message={m.integrations_guide_langdock_step_oauth} markup={{ ui }} />
           </Step>
         ) : (
           <Step>
-            Choose <Ui>API Key</Ui>, header <Ui>Authorization: Bearer</Ui>, paste a key from {keyLink}
+            <ParaglideMessage message={m.integrations_guide_langdock_step_key} markup={{ ui, link }} />
           </Step>
         )}
         <Step>
-          Choose <Ui>List Server Features</Ui>, pick tools, <Ui>Save</Ui>
+          <ParaglideMessage message={m.integrations_guide_langdock_step_tools} markup={{ ui }} />
         </Step>
       </Steps>
       {reachableFromInternet(mcpUrl) ? null : (
         <div className="mt-4">
-          <Warning>Langdock needs a public HTTPS address.</Warning>
+          <Warning>{m.integrations_guide_langdock_public()}</Warning>
         </div>
       )}
-      <More summary={oauth ? "Permissions and API keys" : "Permissions"}>
-        <Detail title="Permission">
-          <p>You need “Create integrations” in Langdock.</p>
+      <More
+        summary={oauth ? m.integrations_guide_langdock_more_keys() : m.integrations_guide_langdock_more()}
+      >
+        <Detail title={m.integrations_guide_langdock_permission_title()}>
+          <p>{m.integrations_guide_langdock_permission_body()}</p>
         </Detail>
         {oauth ? (
-          <Detail title="API key instead of sign-in">
+          <Detail title={m.integrations_guide_langdock_key_title()}>
             <p>
-              Choose <Ui>API Key</Ui> with header <Ui>Authorization: Bearer</Ui> and paste a key from{" "}
-              {keyLink}. Everyone using the integration then acts as the person who made the key.
+              <ParaglideMessage message={m.integrations_guide_langdock_key_body} markup={{ ui, link }} />
             </p>
           </Detail>
         ) : null}
@@ -174,18 +192,18 @@ function OtherGuide({ mcpUrl, openApiUrl }: GuideProps) {
     <>
       <Steps>
         <Step extra={urlField(mcpUrl)}>
-          Add the URL as a <Ui>Streamable HTTP</Ui> server
+          <ParaglideMessage message={m.integrations_guide_other_step_url} markup={{ ui }} />
         </Step>
-        <Step>Sign in with OAuth, or use an API key</Step>
+        <Step>{m.integrations_guide_other_step_sign_in()}</Step>
       </Steps>
-      <More summary="API key config and REST API">
-        <Detail title="mcp.json with an API key">
+      <More summary={m.integrations_guide_other_more()}>
+        <Detail title={m.integrations_guide_other_config_title({ file: "mcp.json" })}>
           <CodeSnippet label="mcp.json" code={config} />
-          <p>Create the key in {keyLink}.</p>
+          <p>{createKey()}</p>
         </Detail>
-        <Detail title="REST API">
-          <CopyField label="OpenAPI document" value={openApiUrl} hideLabel />
-          <p>Same API keys, for scripts and tools without MCP.</p>
+        <Detail title={m.integrations_guide_other_rest_title()}>
+          <CopyField label={m.integrations_guide_other_openapi_label()} value={openApiUrl} hideLabel />
+          <p>{m.integrations_guide_other_rest_body()}</p>
         </Detail>
       </More>
     </>
@@ -200,7 +218,7 @@ export function ConnectGuides(props: GuideProps) {
       items={[
         { value: "claude", label: "Claude", content: <ClaudeGuide {...props} /> },
         { value: "langdock", label: "Langdock", content: <LangdockGuide {...props} /> },
-        { value: "other", label: "Other clients", content: <OtherGuide {...props} /> },
+        { value: "other", label: m.integrations_guide_tab_other(), content: <OtherGuide {...props} /> },
       ]}
     />
   );

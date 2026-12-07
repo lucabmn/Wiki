@@ -1,14 +1,16 @@
+import { m } from "@octavo/i18n/messages";
 import { toast } from "@octavo/ui/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
 /** The signed-in person's private space (created on first use). */
 export const personalSpaceQuery = orpc.notes.space.queryOptions({ staleTime: 5 * 60_000 });
 
-export const NEW_NOTE_KEYS = "Ctrl Alt N";
+/** The new-note shortcut as shown in tooltips and hints. */
+export const newNoteKeys = () => m.notes_new_shortcut();
 
 /** True for the new-note shortcut: Ctrl+Alt+N (⌘⌥N on a Mac), by key position so layouts do not matter. */
 export const isNewNoteShortcut = (event: KeyboardEvent) =>
@@ -28,7 +30,7 @@ export function useNewNote() {
       await navigate({ href: `/pages/${created.id}?edit=1` });
     },
     onError: (error) =>
-      toast.add({ title: "Note not created", description: errorMessage(error), type: "error" }),
+      toast.add({ title: m.notes_toast_not_created(), description: errorMessage(error), type: "error" }),
   });
 }
 

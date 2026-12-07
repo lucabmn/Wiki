@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { IconButton } from "@octavo/ui/icon-button";
 import { Kbd } from "@octavo/ui/kbd";
@@ -21,7 +22,6 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { openCommandPalette } from "#/features/command/command-palette.tsx";
-import { MEMORY_NAME, NOTES_NAME } from "#/features/notes/marks.tsx";
 import { SpaceDialog } from "#/features/space/space-dialog.tsx";
 import { orpc } from "#/lib/orpc.ts";
 import { sessionQuery } from "#/lib/session.ts";
@@ -37,8 +37,11 @@ export type SidebarVariant = "full" | "rail" | "drawer";
 function SearchTrigger({ compact }: { compact: boolean }) {
   if (compact) {
     return (
-      <Tooltip content="Search (Ctrl K)" side="right">
-        <IconButton label="Search" className="size-10" onClick={openCommandPalette}>
+      <Tooltip
+        content={m.common_with_shortcut({ label: m.nav_search(), keys: m.shell_search_shortcut() })}
+        side="right"
+      >
+        <IconButton label={m.nav_search()} className="size-10" onClick={openCommandPalette}>
           <MagnifyingGlass size={18} />
         </IconButton>
       </Tooltip>
@@ -52,8 +55,8 @@ function SearchTrigger({ compact }: { compact: boolean }) {
       className="flex h-9 items-center gap-2.5 rounded-md border border-line bg-panel px-2.5 text-sm text-subtle transition-colors duration-(--dur-fast) hover:border-line-strong hover:text-muted"
     >
       <MagnifyingGlass size={16} />
-      <span className="flex-1 text-left">Search</span>
-      <Kbd>Ctrl K</Kbd>
+      <span className="flex-1 text-left">{m.nav_search()}</span>
+      <Kbd>{m.shell_search_shortcut()}</Kbd>
     </button>
   );
 }
@@ -92,7 +95,7 @@ function InboxItem({ compact }: { compact: boolean }) {
   return (
     <NavItem
       icon={Tray}
-      label="Inbox"
+      label={m.nav_inbox()}
       link={{ to: "/inbox" }}
       compact={compact}
       count={(data?.pending ?? 0) + (notices?.count ?? 0)}
@@ -108,10 +111,11 @@ export function Sidebar({ variant, className }: { variant: SidebarVariant; class
   const headingId = useId();
   const compact = variant === "rail";
   const canCreateSpace = workspace.role !== "viewer";
+  const toggleLabel = compact ? m.shell_sidebar_expand() : m.shell_sidebar_collapse();
 
   return (
     <aside
-      aria-label="Sidebar"
+      aria-label={m.shell_sidebar_aria()}
       className={cx(
         "flex shrink-0 flex-col gap-3 py-2",
         compact ? "w-[60px] items-center px-2" : "w-[264px] px-2",
@@ -121,16 +125,15 @@ export function Sidebar({ variant, className }: { variant: SidebarVariant; class
       <div className={cx("flex items-center gap-1", compact ? "flex-col" : "pr-0.5")}>
         <WorkspaceSwitcher compact={compact} />
         {variant === "drawer" ? (
-          <IconButton label="Close navigation" onClick={() => setNavOpen(false)} autoFocus>
+          <IconButton label={m.shell_navigation_close()} onClick={() => setNavOpen(false)} autoFocus>
             <X size={16} />
           </IconButton>
         ) : (
-          <Tooltip content={compact ? "Expand sidebar (Ctrl \\)" : "Collapse sidebar (Ctrl \\)"} side="right">
-            <IconButton
-              label={compact ? "Expand sidebar" : "Collapse sidebar"}
-              aria-keyshortcuts="Control+Backslash"
-              onClick={toggleCollapsed}
-            >
+          <Tooltip
+            content={m.common_with_shortcut({ label: toggleLabel, keys: m.shell_sidebar_shortcut() })}
+            side="right"
+          >
+            <IconButton label={toggleLabel} aria-keyshortcuts="Control+Backslash" onClick={toggleCollapsed}>
               <SidebarSimple size={16} />
             </IconButton>
           </Tooltip>
@@ -139,17 +142,17 @@ export function Sidebar({ variant, className }: { variant: SidebarVariant; class
 
       <SearchTrigger compact={compact} />
 
-      <nav aria-label="Main" className="flex flex-col gap-px">
-        <NavItem icon={House} label="Home" link={{ to: "/home" }} exact compact={compact} />
+      <nav aria-label={m.shell_main_nav_aria()} className="flex flex-col gap-px">
+        <NavItem icon={House} label={m.nav_home()} link={{ to: "/home" }} exact compact={compact} />
         <InboxItem compact={compact} />
-        <NavItem icon={Star} label="Favorites" link={{ to: "/favorites" }} compact={compact} />
-        <NavItem icon={Pulse} label="Activity" link={{ to: "/activity" }} compact={compact} />
+        <NavItem icon={Star} label={m.nav_favorites()} link={{ to: "/favorites" }} compact={compact} />
+        <NavItem icon={Pulse} label={m.nav_activity()} link={{ to: "/activity" }} compact={compact} />
       </nav>
 
       {compact ? (
         <div className="flex min-h-0 flex-1 flex-col items-center gap-px overflow-y-auto border-t border-line pt-2">
-          <NavItem icon={LockKey} label={NOTES_NAME} link={{ to: "/notes" }} compact />
-          <NavItem icon={Brain} label={MEMORY_NAME} link={{ to: "/memory" }} compact />
+          <NavItem icon={LockKey} label={m.nav_notes()} link={{ to: "/notes" }} compact />
+          <NavItem icon={Brain} label={m.nav_memory()} link={{ to: "/memory" }} compact />
           <div className="my-1.5 h-px w-6 shrink-0 bg-line" aria-hidden />
           <RailSpaces />
         </div>
@@ -163,11 +166,11 @@ export function Sidebar({ variant, className }: { variant: SidebarVariant; class
                 id={headingId}
                 className="rounded-sm text-xs font-medium text-subtle hover:text-fg"
               >
-                Spaces
+                {m.nav_spaces()}
               </Link>
               {canCreateSpace ? (
                 <IconButton
-                  label="Create space"
+                  label={m.shell_space_create()}
                   size="sm"
                   className="size-6"
                   onClick={() => setCreating(true)}
@@ -187,8 +190,8 @@ export function Sidebar({ variant, className }: { variant: SidebarVariant; class
           compact && "items-center self-stretch",
         )}
       >
-        <NavItem icon={Trash} label="Trash" link={{ to: "/trash" }} compact={compact} />
-        <NavItem icon={GearSix} label="Settings" link={{ to: "/settings" }} compact={compact} />
+        <NavItem icon={Trash} label={m.nav_trash()} link={{ to: "/trash" }} compact={compact} />
+        <NavItem icon={GearSix} label={m.nav_settings()} link={{ to: "/settings" }} compact={compact} />
         {session ? (
           <UserMenu
             name={session.user.name}

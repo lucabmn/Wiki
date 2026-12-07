@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { ArrowSquareOut, Globe, LinkBreak, PencilSimple } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -23,7 +24,11 @@ function LinkSummary({ href }: { href: string }) {
       <>
         <PageIcon icon={page.data?.icon ?? null} />
         <span className="min-w-0 flex-1 truncate text-sm text-fg">
-          {page.data ? page.data.title || "Untitled" : page.isError ? "Page not found" : "…"}
+          {page.data
+            ? page.data.title || m.common_untitled()
+            : page.isError
+              ? m.editor_link_page_not_found()
+              : "…"}
         </span>
       </>
     );
@@ -57,9 +62,13 @@ export function LinkCard({ editor }: { editor: Editor }) {
       options={{ placement: "bottom-start", offset: 6, flip: true, shift: { padding: 8 } }}
       className="z-30 flex w-[min(22rem,calc(100vw-1.5rem))] items-center gap-2 rounded-lg border border-line bg-raised py-1 pr-1 pl-2.5 shadow-pop"
     >
-      {safe ? <LinkSummary href={safe} /> : <span className="flex-1 text-sm text-muted">Invalid link</span>}
+      {safe ? (
+        <LinkSummary href={safe} />
+      ) : (
+        <span className="flex-1 text-sm text-muted">{m.editor_link_invalid()}</span>
+      )}
       <ToolButton
-        label="Open link"
+        label={m.editor_link_open()}
         icon={<ArrowSquareOut size={16} />}
         disabled={!safe}
         onClick={() => {
@@ -70,13 +79,13 @@ export function LinkCard({ editor }: { editor: Editor }) {
         }}
       />
       <ToolButton
-        label="Edit link"
+        label={m.editor_link_edit()}
         shortcut="Mod-k"
         icon={<PencilSimple size={16} />}
         onClick={() => requestEditorUi("link")}
       />
       <ToolButton
-        label="Remove link"
+        label={m.editor_link_remove()}
         icon={<LinkBreak size={16} />}
         onClick={() => editor.chain().focus().extendMarkRange("link").unsetLink().run()}
       />

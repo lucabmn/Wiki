@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import {
   ArrowClockwise,
@@ -12,20 +13,20 @@ import { type NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { type KeyboardEvent, type PointerEvent, useCallback, useRef, useState } from "react";
 import { IMAGE_ACCEPT } from "./actions.ts";
 import { chooseFiles, replaceImage } from "./file-handling.ts";
-import { ToolButton, ToolDivider, useRovingFocus } from "./ui.tsx";
+import { formatPercent, ToolButton, ToolDivider, useRovingFocus } from "./ui.tsx";
 import { cancelUpload, retryUpload, useUploadState } from "./uploads.ts";
 
 const PRESETS = [
-  { label: "S", name: "Small", size: 33 },
-  { label: "M", name: "Medium", size: 50 },
-  { label: "L", name: "Large", size: 75 },
-  { label: "Full", name: "Full width", size: null },
+  { label: m.editor_image_size_small_short, name: m.editor_image_size_small, size: 33 },
+  { label: m.editor_image_size_medium_short, name: m.editor_image_size_medium, size: 50 },
+  { label: m.editor_image_size_large_short, name: m.editor_image_size_large, size: 75 },
+  { label: m.editor_image_size_full_short, name: m.editor_image_size_full, size: null },
 ] as const;
 
 const ALIGN = [
-  { value: "left", label: "Left", icon: TextAlignLeft },
-  { value: null, label: "Centre", icon: TextAlignCenter },
-  { value: "right", label: "Right", icon: TextAlignRight },
+  { value: "left", label: m.editor_image_align_left, icon: TextAlignLeft },
+  { value: null, label: m.editor_image_align_center, icon: TextAlignCenter },
+  { value: "right", label: m.editor_image_align_right, icon: TextAlignRight },
 ] as const;
 
 const clampSize = (value: number) => Math.min(100, Math.max(10, Math.round(value / 5) * 5));
@@ -140,15 +141,17 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
 
         {uploading ? (
           <div className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-md bg-raised/95 px-3 py-2 shadow-pop">
-            <span className="text-xs text-muted">{replacing ? "Replacing" : "Uploading"}</span>
+            <span className="text-xs text-muted">
+              {replacing ? m.editor_image_replacing() : m.editor_image_uploading()}
+            </span>
             <progress
               max={1}
               value={upload.progress}
-              aria-label="Upload progress"
+              aria-label={m.editor_upload_progress_aria()}
               className="upload-progress h-1.5 flex-1"
             />
             <span className="w-9 text-right text-xs text-muted tabular-nums">
-              {Math.round(upload.progress * 100)}%
+              {formatPercent(upload.progress)}
             </span>
           </div>
         ) : null}
@@ -160,7 +163,7 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
           >
             <WarningCircle size={16} weight="fill" className="text-danger" />
             <span className="min-w-0 flex-1 text-sm text-fg">
-              {failed ? upload.message : "Upload stopped. Add the image again."}
+              {failed ? upload.message : m.editor_image_upload_stopped()}
             </span>
             {failed && upload.retryable && uploadId ? (
               <button
@@ -168,7 +171,7 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
                 onClick={() => retryUpload(uploadId)}
                 className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-ink px-2.5 text-xs font-medium text-on-ink"
               >
-                <ArrowClockwise size={14} /> Retry
+                <ArrowClockwise size={14} /> {m.editor_upload_retry()}
               </button>
             ) : null}
             <button
@@ -180,7 +183,7 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
               }}
               className="inline-flex h-7 items-center rounded-sm px-2 text-xs text-muted hover:bg-hover hover:text-fg"
             >
-              {replacing ? "Keep old" : "Remove"}
+              {replacing ? m.editor_image_keep_old() : m.editor_remove()}
             </button>
           </div>
         ) : null}
@@ -191,7 +194,7 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
               <button
                 key={side}
                 type="button"
-                aria-label={`Resize image, ${shown ?? 100}% wide`}
+                aria-label={m.editor_image_resize_aria({ width: formatPercent((shown ?? 100) / 100) })}
                 onPointerDown={startResize(side)}
                 onKeyDown={keyResize}
                 className={cx(
@@ -202,7 +205,7 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
             ))}
             {dragSize !== null ? (
               <span className="absolute top-2 left-1/2 -translate-x-1/2 rounded-sm bg-ink px-2 py-0.5 text-xs font-medium text-on-ink tabular-nums">
-                {dragSize}%
+                {formatPercent(dragSize / 100)}
               </span>
             ) : null}
           </>
@@ -213,16 +216,16 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
         <div
           ref={bar}
           role="toolbar"
-          aria-label="Image"
+          aria-label={m.editor_image_toolbar_aria()}
           onKeyDown={onBarKey}
           contentEditable={false}
           className="image-toolbar absolute top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border border-line bg-raised p-1 whitespace-nowrap shadow-pop"
         >
           {PRESETS.map((preset) => (
             <ToolButton
-              key={preset.label}
-              label={preset.name}
-              text={preset.label}
+              key={preset.size ?? "full"}
+              label={preset.name()}
+              text={preset.label()}
               active={size === preset.size}
               className="min-w-8 justify-center"
               onClick={() => updateAttributes({ size: preset.size, ...(preset.size ? {} : { align: null }) })}
@@ -231,8 +234,8 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
           <ToolDivider />
           {ALIGN.map((a) => (
             <ToolButton
-              key={a.label}
-              label={`Align ${a.label.toLowerCase()}`}
+              key={a.value ?? "center"}
+              label={a.label()}
               icon={<a.icon size={16} />}
               active={Boolean(size) && align === a.value}
               disabled={!size}
@@ -240,10 +243,19 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
             />
           ))}
           <ToolDivider />
-          <ToolButton label="Alt text" text="Alt" active={altOpen} onClick={() => setAltOpen((v) => !v)} />
-          <ToolButton label="Replace image" icon={<ArrowsClockwise size={16} />} onClick={replace} />
           <ToolButton
-            label="Delete image"
+            label={m.editor_image_alt()}
+            text={m.editor_image_alt_short()}
+            active={altOpen}
+            onClick={() => setAltOpen((v) => !v)}
+          />
+          <ToolButton
+            label={m.editor_image_replace()}
+            icon={<ArrowsClockwise size={16} />}
+            onClick={replace}
+          />
+          <ToolButton
+            label={m.editor_image_delete()}
             icon={<Trash size={16} />}
             onClick={() => {
               deleteNode();
@@ -255,11 +267,11 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
 
       {editable && altOpen ? (
         <label contentEditable={false} className="mt-2 block text-xs text-muted">
-          Alt text
+          {m.editor_image_alt()}
           <input
             ref={focusOnMount}
             defaultValue={str(alt)}
-            placeholder="What the image shows, for screen readers"
+            placeholder={m.editor_image_alt_placeholder()}
             onChange={(e) => updateAttributes({ alt: e.target.value || null })}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === "Escape") {
@@ -277,9 +289,9 @@ export function ImageView({ node, updateAttributes, deleteNode, selected, editor
         title || selected ? (
           <input
             contentEditable={false}
-            aria-label="Caption"
+            aria-label={m.editor_image_caption_aria()}
             value={str(title)}
-            placeholder="Add a caption"
+            placeholder={m.editor_image_caption_placeholder()}
             onChange={(e) => updateAttributes({ title: e.target.value || null })}
             onKeyDown={(e) => {
               if (e.key === "Enter") {

@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Avatar } from "@octavo/ui/avatar";
 import { cx } from "@octavo/ui/cx";
 import { Menu, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator } from "@octavo/ui/menu";
@@ -8,7 +9,11 @@ import { useState } from "react";
 import { authClient } from "#/lib/auth-client.ts";
 import { applyTheme, getTheme, type Theme, THEMES } from "#/lib/theme.ts";
 
-export const THEME_LABEL: Record<Theme, string> = { dark: "Dark", light: "Light", system: "Match system" };
+export const THEME_LABEL: Record<Theme, () => string> = {
+  dark: m.shell_theme_dark,
+  light: m.shell_theme_light,
+  system: m.shell_theme_system,
+};
 
 export function UserMenu({
   name,
@@ -37,7 +42,7 @@ export function UserMenu({
             "flex h-10 items-center gap-2.5 rounded-md text-left hover:bg-hover",
             compact ? "w-10 justify-center" : "w-full px-2",
           )}
-          aria-label={`Account: ${name}`}
+          aria-label={m.shell_account_aria({ name })}
         >
           <Avatar name={name} src={image} size={24} />
           {compact ? null : (
@@ -51,10 +56,10 @@ export function UserMenu({
     >
       <MenuLabel>{email}</MenuLabel>
       <MenuItem icon={<UserCircle size={16} />} onClick={() => void navigate({ to: "/settings/profile" })}>
-        Profile
+        {m.settings_nav_profile()}
       </MenuItem>
       <MenuSeparator />
-      <MenuLabel>Theme</MenuLabel>
+      <MenuLabel>{m.shell_theme()}</MenuLabel>
       <MenuRadioGroup
         value={theme}
         onValueChange={(value) => {
@@ -65,7 +70,7 @@ export function UserMenu({
       >
         {THEMES.map((t) => (
           <MenuRadioItem key={t} value={t} closeOnClick={false}>
-            {THEME_LABEL[t]}
+            {THEME_LABEL[t]()}
           </MenuRadioItem>
         ))}
       </MenuRadioGroup>
@@ -78,7 +83,7 @@ export function UserMenu({
           await navigate({ to: "/login" });
         }}
       >
-        Sign out
+        {m.shell_sign_out()}
       </MenuItem>
     </Menu>
   );

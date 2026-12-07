@@ -1,0 +1,346 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "integrations_title": "Integrationen",
+  "integrations_section_connect": "KI-Client verbinden",
+  "integrations_section_clients_all": "Verbundene Clients",
+  "integrations_section_clients_mine": "Deine verbundenen Clients",
+  "integrations_section_permissions": "Berechtigungen",
+  "integrations_section_change_feed": "Änderungsfeed",
+  "integrations_section_activity_all": "Letzte KI-Aktivität",
+  "integrations_section_activity_mine": "Deine letzte KI-Aktivität",
+  "integrations_audit_log_link": "Audit-Log",
+  "integrations_access_off_manage": "Der KI-Zugriff ist aus. Schalte ihn unten ein.",
+  "integrations_access_off_ask": "Der KI-Zugriff ist aus. Ein Admin kann ihn einschalten.",
+
+  "integrations_copy_failed": "Nicht kopiert",
+  "integrations_copy_named": "{label} kopieren",
+
+  "integrations_guide_tab_other": "Andere Clients",
+  "integrations_guide_url_label": "URL des Remote-MCP-Servers",
+  "integrations_guide_no_oauth": "Auf diesem Server ist keine Anmeldung eingerichtet. Nimm einen API-Schlüssel.",
+  "integrations_guide_key_create": "Den Schlüssel erstellst du unter {#link}API-Schlüssel{/link}.",
+  "integrations_guide_terminal": "Terminal",
+  "integrations_guide_terminal_api_key": "Terminal, mit API-Schlüssel",
+  "integrations_guide_claude_step_open": "Öffne {#ui}Customize › Connectors › Add custom connector{/ui}",
+  "integrations_guide_claude_step_url": "Nenn ihn Octavo und füg die URL ein",
+  "integrations_guide_claude_step_connect": "Wähl {#ui}Add{/ui}, dann {#ui}Connect{/ui} und {#ui}Allow{/ui}",
+  "integrations_guide_claude_step_enable": "Schalte Octavo im Tools-Menü eines Chats ein",
+  "integrations_guide_claude_more": "Team-Tarife und Claude Code",
+  "integrations_guide_claude_team_title": "Team und Enterprise",
+  "integrations_guide_claude_team_body": "Ein Inhaber fügt Octavo einmal unter {#ui}Organization settings › Connectors{/ui} hinzu. Danach verbinden alle ihr eigenes Konto.",
+  "integrations_guide_claude_code_run": "Führ dann {#code}{command}{/code} aus, wähl octavo und melde dich an.",
+  "integrations_guide_claude_code_key_title": "Claude Code mit API-Schlüssel",
+  "integrations_guide_langdock_step_open": "Öffne {#ui}Integrations › Create › Integration › Connect remote MCP{/ui}",
+  "integrations_guide_langdock_step_url": "Füg die URL ein und lass {#ui}Streamable HTTP{/ui} ausgewählt",
+  "integrations_guide_langdock_step_oauth": "Wähl {#ui}OAuth 2.0 (Dynamic Client Registration){/ui}, dann {#ui}Connect{/ui} und {#ui}Allow{/ui}",
+  "integrations_guide_langdock_step_key": "Wähl {#ui}API Key{/ui} mit dem Header {#ui}Authorization: Bearer{/ui} und füg einen Schlüssel aus {#link}API-Schlüssel{/link} ein",
+  "integrations_guide_langdock_step_tools": "Wähl {#ui}List Server Features{/ui}, such die Tools aus und klick auf {#ui}Save{/ui}",
+  "integrations_guide_langdock_public": "Langdock braucht eine öffentliche HTTPS-Adresse.",
+  "integrations_guide_langdock_more": "Berechtigungen",
+  "integrations_guide_langdock_more_keys": "Berechtigungen und API-Schlüssel",
+  "integrations_guide_langdock_permission_title": "Berechtigung",
+  "integrations_guide_langdock_permission_body": "Du brauchst in Langdock die Berechtigung „Create integrations“.",
+  "integrations_guide_langdock_key_title": "API-Schlüssel statt Anmeldung",
+  "integrations_guide_langdock_key_body": "Wähl {#ui}API Key{/ui} mit dem Header {#ui}Authorization: Bearer{/ui} und füg einen Schlüssel aus {#link}API-Schlüssel{/link} ein. Alle, die die Integration nutzen, handeln dann als die Person, die den Schlüssel erstellt hat.",
+  "integrations_guide_other_step_url": "Füg die URL als {#ui}Streamable HTTP{/ui}-Server hinzu",
+  "integrations_guide_other_step_sign_in": "Melde dich mit OAuth an oder nimm einen API-Schlüssel",
+  "integrations_guide_other_more": "Konfiguration mit API-Schlüssel und REST API",
+  "integrations_guide_other_config_title": "{file} mit API-Schlüssel",
+  "integrations_guide_other_rest_title": "REST API",
+  "integrations_guide_other_openapi_label": "OpenAPI-Dokument",
+  "integrations_guide_other_rest_body": "Dieselben API-Schlüssel, für Skripte und Tools ohne MCP.",
+
+  "integrations_scope_notes_tooltip": "Kann private Notizen und das KI-Gedächtnis lesen",
+
+  "integrations_consent_expired_title": "Dieser Link ist abgelaufen.",
+  "integrations_consent_expired_subtitle": "Starte noch einmal in der App, die du verbinden wolltest.",
+  "integrations_consent_loading_title": "Einen Moment.",
+  "integrations_consent_error_workspace": "Der Workspace konnte nicht gewechselt werden. Versuch es erneut.",
+  "integrations_consent_error_expired": "Diese Anfrage ist abgelaufen. Geh zurück zur App und verbinde sie erneut.",
+  "integrations_consent_title": "Darf {client} dein Wiki nutzen?",
+  "integrations_consent_acts_as": "Die App handelt als {name} ({email}).",
+  "integrations_consent_acts_as_returns": "Die App handelt als {name} ({email}) und kehrt zu {#host}{host}{/host} zurück.",
+  "integrations_consent_workspace": "Workspace",
+  "integrations_consent_permissions_heading": "Die App kann dann",
+  "integrations_consent_permission_read": "Seiten suchen und lesen, die du sehen kannst",
+  "integrations_consent_permission_write": "Seiten in deinem Namen erstellen und bearbeiten",
+  "integrations_consent_permission_notes": "Deine privaten Notizen und dein KI-Gedächtnis lesen und ergänzen",
+  "integrations_consent_permission_profile": "Deinen Namen und deine E-Mail-Adresse sehen",
+  "integrations_consent_permission_offline": "Verbunden bleiben, bis du sie trennst",
+  "integrations_consent_allow_this": "Das erlauben",
+  "integrations_consent_read_only_role": "In diesem Workspace kannst du nur lesen.",
+  "integrations_consent_write_off": "Hier darf die KI nicht schreiben. Ein Admin kann das einschalten.",
+  "integrations_consent_memory_off": "Das KI-Gedächtnis ist aus, die App kann also nur lesen.",
+  "integrations_consent_access_off": "Der KI-Zugriff ist in {workspace} aus. {client} kann nichts lesen, bis ein Admin ihn einschaltet.",
+  "integrations_consent_allow": "Erlauben",
+  "integrations_consent_deny": "Ablehnen",
+  "integrations_consent_footer": "Trennen kannst du jederzeit unter Einstellungen › Integrationen.",
+
+  "integrations_connections_empty": "Noch nichts verbunden",
+  "integrations_connection_read_write": "Lesen und schreiben",
+  "integrations_connection_read_only": "Nur lesen",
+  "integrations_connection_owner_you": "Du",
+  "integrations_connection_last_used": "Zuletzt genutzt {when}",
+  "integrations_connection_unused": "Verbunden {when}, noch nicht genutzt",
+  "integrations_connection_toast_spaces_saved": "Bereiche gespeichert",
+  "integrations_disconnect": "Trennen",
+  "integrations_disconnect_aria_mine": "{client} von deinem Konto trennen",
+  "integrations_disconnect_aria_other": "{client} vom Konto von {user} trennen",
+  "integrations_disconnect_title": "{client} trennen?",
+  "integrations_disconnect_description_mine": "Die Verbindung funktioniert für dein Konto sofort nicht mehr.",
+  "integrations_disconnect_description_other": "Die Verbindung funktioniert für das Konto von {user} sofort nicht mehr.",
+  "integrations_disconnect_toast_done": "{client} getrennt",
+  "integrations_disconnect_toast_failed": "Nicht getrennt",
+
+  "integrations_setting_toast_not_saved": "Einstellung nicht gespeichert",
+  "integrations_setting_access_title": "KI-Zugriff",
+  "integrations_setting_access_description": "Suchen und lesen, nur was die verbindende Person sehen kann.",
+  "integrations_setting_write_title": "KI darf schreiben",
+  "integrations_setting_write_description": "Seiten erstellen und bearbeiten, nur wo diese Person bearbeiten darf.",
+  "integrations_setting_review_title": "KI-Änderungen erst annehmen",
+  "integrations_setting_review_description": "KI-Änderungen an gemeinsamen Seiten warten in der {#link}Inbox{/link} der Person, bis sie sie annimmt.",
+  "integrations_setting_memory_description": "Die KI darf sich in den privaten Notizen jeder Person Dinge merken und sie dort wieder abrufen.",
+  "integrations_setting_admins_only": "Nur Inhaber und Admins können das ändern.",
+  "integrations_memory_default_title": "Gedächtnis für neue Personen",
+  "integrations_memory_default_description": "Gilt, bis jemand es selbst ein- oder ausschaltet.",
+  "integrations_memory_default_ask": "Jede Person fragen",
+  "integrations_memory_default_on": "Ein",
+  "integrations_memory_cap_title": "Gedächtnis höchstens aufbewahren",
+  "integrations_memory_cap_description": "Ungenutzte Einträge werden danach für alle gelöscht, auch angeheftete.",
+  "integrations_memory_cap_checking": "Wird geprüft, was dadurch gelöscht wird…",
+  "integrations_memory_cap_none": "Unbegrenzt",
+  "integrations_memory_cap_months": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Monat",
+        "countPlural=other": "{count} Monate"
+      }
+    }
+  ],
+  "integrations_memory_cap_confirm_title": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Gedächtnis höchstens {count} Monat aufbewahren?",
+        "countPlural=other": "Gedächtnis höchstens {count} Monate aufbewahren?"
+      }
+    }
+  ],
+  "integrations_memory_cap_confirm_deletes": [
+    {
+      "declarations": [
+        "input entries",
+        "input people",
+        "input date",
+        "local entriesPlural = entries: plural",
+        "local peoplePlural = people: plural"
+      ],
+      "selectors": ["entriesPlural", "peoplePlural"],
+      "match": {
+        "entriesPlural=one, peoplePlural=one": "{entries} Eintrag von {people} Person wird am {date} gelöscht. Bis dahin lässt er sich aus dem Papierkorb wiederherstellen.",
+        "entriesPlural=other, peoplePlural=one": "{entries} Einträge von {people} Person werden am {date} gelöscht. Bis dahin lassen sie sich aus dem Papierkorb wiederherstellen.",
+        "entriesPlural=*, peoplePlural=*": "{entries} Einträge von {people} Personen werden am {date} gelöscht. Bis dahin lassen sie sich aus dem Papierkorb wiederherstellen."
+      }
+    }
+  ],
+  "integrations_memory_cap_confirm_error": "Es ließ sich nicht prüfen, was dadurch gelöscht wird. {reason}",
+  "integrations_memory_cap_confirm_checking": "Wird geprüft…",
+  "integrations_memory_cap_confirm_set": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Monat festlegen",
+        "countPlural=other": "{count} Monate festlegen"
+      }
+    }
+  ],
+
+  "integrations_activity_empty": "Noch keine KI-Aktivität.",
+  "integrations_activity_refused": "Verweigert",
+  "integrations_activity_search": "{#actor}{actor}{/actor} hat gesucht",
+  "integrations_activity_search_query": "{#actor}{actor}{/actor} hat nach „{query}“ gesucht",
+  "integrations_activity_search_refused": "{#actor}{actor}{/actor} hat versucht zu suchen",
+  "integrations_activity_search_query_refused": "{#actor}{actor}{/actor} hat versucht, nach „{query}“ zu suchen",
+  "integrations_activity_fetch": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat {#target}{target}{/target} gelesen",
+        "named=*": "{#actor}{actor}{/actor} hat {#target}eine Seite{/target} gelesen"
+      }
+    }
+  ],
+  "integrations_activity_fetch_refused": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat versucht, {#target}{target}{/target} zu lesen",
+        "named=*": "{#actor}{actor}{/actor} hat versucht, {#target}eine Seite{/target} zu lesen"
+      }
+    }
+  ],
+  "integrations_activity_list_spaces": "{#actor}{actor}{/actor} hat die Bereiche aufgelistet",
+  "integrations_activity_list_spaces_refused": "{#actor}{actor}{/actor} hat versucht, die Bereiche aufzulisten",
+  "integrations_activity_list_pages": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat die Seiten in {#target}{target}{/target} aufgelistet",
+        "named=*": "{#actor}{actor}{/actor} hat Seiten aufgelistet"
+      }
+    }
+  ],
+  "integrations_activity_list_pages_refused": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat versucht, die Seiten in {#target}{target}{/target} aufzulisten",
+        "named=*": "{#actor}{actor}{/actor} hat versucht, Seiten aufzulisten"
+      }
+    }
+  ],
+  "integrations_activity_page_create": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat {#target}{target}{/target} erstellt",
+        "named=*": "{#actor}{actor}{/actor} hat {#target}eine Seite{/target} erstellt"
+      }
+    }
+  ],
+  "integrations_activity_page_create_refused": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat versucht, die Seite {#target}{target}{/target} zu erstellen",
+        "named=*": "{#actor}{actor}{/actor} hat versucht, eine Seite zu erstellen"
+      }
+    }
+  ],
+  "integrations_activity_page_create_proposed": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat die Seite {#target}{target}{/target} vorgeschlagen",
+        "named=*": "{#actor}{actor}{/actor} hat {#target}eine Seite{/target} vorgeschlagen"
+      }
+    }
+  ],
+  "integrations_activity_page_update": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat {#target}{target}{/target} bearbeitet",
+        "named=*": "{#actor}{actor}{/actor} hat {#target}eine Seite{/target} bearbeitet"
+      }
+    }
+  ],
+  "integrations_activity_page_update_refused": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat versucht, {#target}{target}{/target} zu bearbeiten",
+        "named=*": "{#actor}{actor}{/actor} hat versucht, {#target}eine Seite{/target} zu bearbeiten"
+      }
+    }
+  ],
+  "integrations_activity_page_update_proposed": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat eine Änderung an {#target}{target}{/target} vorgeschlagen",
+        "named=*": "{#actor}{actor}{/actor} hat eine Änderung an {#target}einer Seite{/target} vorgeschlagen"
+      }
+    }
+  ],
+  "integrations_activity_other": [
+    {
+      "declarations": ["input actor", "input action", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor}: {action}, {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor}: {action}"
+      }
+    }
+  ],
+
+  "integrations_feed_poll_label": "Änderungen abrufen",
+  "integrations_webhooks_heading": "Webhooks",
+  "integrations_webhooks_empty": "Noch keine Webhooks",
+  "integrations_webhook_add": "Webhook hinzufügen",
+  "integrations_webhook_added_title": "Webhook hinzugefügt",
+  "integrations_webhook_add_description": "Octavo sendet jede Änderung per POST als JSON.",
+  "integrations_webhook_added_description": "Kopier den Signaturschlüssel jetzt. Er wird nur einmal angezeigt.",
+  "integrations_webhook_done": "Fertig",
+  "integrations_webhook_secret_label": "Signaturschlüssel",
+  "integrations_webhook_secret_new_label": "Neuer Signaturschlüssel",
+  "integrations_webhook_secret_replaced": "Der alte Schlüssel funktioniert nicht mehr.",
+  "integrations_webhook_signature_help": "Prüf {#code}{header}{/code}: HMAC-SHA256 von {#code}{payload}{/code} mit diesem Schlüssel.",
+  "integrations_webhook_field_url": "URL",
+  "integrations_webhook_field_note": "Notiz",
+  "integrations_webhook_field_note_placeholder": "Hält den Index der KI-Plattform aktuell",
+  "integrations_webhook_events_legend": "Ereignisse",
+  "integrations_webhook_events_all": "Alle Änderungen",
+  "integrations_webhook_events_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Ereignis",
+        "countPlural=other": "{count} Ereignisse"
+      }
+    }
+  ],
+  "integrations_webhook_group_pages": "Seiten",
+  "integrations_webhook_group_spaces": "Bereiche",
+  "integrations_webhook_event_page_created": "Erstellt",
+  "integrations_webhook_event_page_updated": "Bearbeitet",
+  "integrations_webhook_event_page_moved": "Verschoben",
+  "integrations_webhook_event_page_published": "Veröffentlicht",
+  "integrations_webhook_event_page_trashed": "In den Papierkorb verschoben",
+  "integrations_webhook_event_page_restored": "Wiederhergestellt",
+  "integrations_webhook_event_page_deleted": "Gelöscht",
+  "integrations_webhook_event_space_created": "Erstellt",
+  "integrations_webhook_event_space_updated": "Geändert",
+  "integrations_webhook_event_space_access_changed": "Zugriff geändert",
+  "integrations_webhook_event_space_archived": "Archiviert",
+  "integrations_webhook_error_url": "Gib die vollständige URL ein, beginnend mit https://",
+  "integrations_webhook_error_events": "Wähl mindestens ein Ereignis.",
+  "integrations_webhook_details": "Details",
+  "integrations_webhook_fallback_title": "Webhook",
+  "integrations_webhook_delete": "Löschen",
+  "integrations_webhook_delete_keep": "Behalten",
+  "integrations_webhook_delete_confirm": "Endgültig löschen",
+  "integrations_webhook_new_secret": "Neuer Schlüssel",
+  "integrations_webhook_toast_secret_failed": "Schlüssel nicht ersetzt",
+  "integrations_webhook_toast_deleted": "Webhook gelöscht",
+  "integrations_webhook_toast_not_deleted": "Nicht gelöscht",
+  "integrations_webhook_toast_not_saved": "Nicht gespeichert",
+  "integrations_webhook_toast_test_delivered": "Test zugestellt ({status})",
+  "integrations_webhook_toast_test_failed": "Test fehlgeschlagen",
+  "integrations_webhook_test_answer": "Der Empfänger hat mit {status} geantwortet.",
+  "integrations_webhook_deliveries_heading": "Letzte Zustellungen",
+  "integrations_webhook_deliveries_empty": "Noch nichts gesendet.",
+  "integrations_webhook_delivery_failed": "Fehlgeschlagen",
+  "integrations_webhook_delivery_attempt": "Versuch {attempt}",
+  "integrations_webhook_switched_off": "Abgeschaltet",
+  "integrations_webhook_last_delivery": "Letzte Zustellung {when}",
+  "integrations_webhook_never_sent": "Noch nichts gesendet",
+  "integrations_webhook_send_test": "Test senden",
+  "integrations_webhook_switch_off_aria": "Webhook ausschalten",
+  "integrations_webhook_switch_on_aria": "Webhook einschalten"
+}

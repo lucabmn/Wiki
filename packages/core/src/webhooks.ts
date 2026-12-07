@@ -14,7 +14,7 @@ import {
   WEBHOOK_DELIVERY_JOB,
 } from "./changes.ts";
 import { open, seal } from "./crypto.ts";
-import { invalid, notFound } from "./errors.ts";
+import { DomainError, invalid, notFound } from "./errors.ts";
 import { registerJobHandler } from "./jobs/queue.ts";
 import type { Principal } from "./principal.ts";
 
@@ -49,31 +49,32 @@ export function signatureHeader(secret: string, body: string, timestamp = Math.f
 }
 
 function assertAdmin(principal: Principal) {
-  assert(principal.via === "session", "Manage webhooks in Octavo in your browser.");
-  assert(canManageWorkspace(principal), "Only workspace admins can manage webhooks.");
+  assert(principal.via === "session", "api.browser_only", "Manage webhooks in Octavo in your browser.");
+  assert(canManageWorkspace(principal), "access.admin_only", "Only workspace admins can manage webhooks.");
 }
 
 const outbound = () => ({ trustedOrigins: env.WEBHOOK_TRUSTED_ORIGINS });
 
 async function checkUrl(raw: string, resolve?: (host: string) => Promise<string[]>): Promise<string> {
   try {
-    return (await assertSafeOutbound(raw.trim(), outbound(), "webhook URL", resolve)).toString();
+    return (await assertSafeOutbound(raw.trim(), outbound(), "webhook", resolve)).toString();
   } catch (error) {
     if (!(error instanceof UnsafeUrlError)) throw error;
     // The shared guard names the SSO variable; webhooks have their own.
-    throw invalid(
-      error.message.replace(
-        "AUTH_TRUSTED_IDP_ORIGINS if this identity provider runs",
-        "WEBHOOK_TRUSTED_ORIGINS if it runs",
-      ),
+    const message = error.message.replace(
+      "AUTH_TRUSTED_IDP_ORIGINS if this identity provider runs",
+      "WEBHOOK_TRUSTED_ORIGINS if it runs",
     );
+    const details = "setting" in error.details ? { setting: "WEBHOOK_TRUSTED_ORIGINS" } : {};
+    throw new DomainError("INVALID", message, { ...error.details, ...details }, error.reason);
   }
 }
 
 function eventsOf(events: string[] | undefined): ChangeType[] {
   const list = [...new Set(events ?? [])];
   for (const e of list) {
-    if (!(CHANGE_TYPES as readonly string[]).includes(e)) throw invalid(`Unknown event type "${e}".`);
+    if (!(CHANGE_TYPES as readonly string[]).includes(e))
+      throw invalid("webhook.event_unknown", `Unknown event type "${e}".`, { event: e });
   }
   return list as ChangeType[];
 }
@@ -119,7 +120,10 @@ export async function createWebhook(
     .select({ n: sql<number>`count(*)::int` })
     .from(webhook)
     .where(eq(webhook.organizationId, principal.organizationId));
-  if (n >= MAX_WEBHOOKS) throw invalid(`A workspace can have at most ${MAX_WEBHOOKS} webhooks.`);
+  if (n >= MAX_WEBHOOKS)
+    throw invalid("webhook.too_many", `A workspace can have at most ${MAX_WEBHOOKS} webhooks.`, {
+      max: MAX_WEBHOOKS,
+    });
   const url = await checkUrl(input.url, resolve);
   const secret = newSecret();
   const [row] = await db
@@ -149,7 +153,7 @@ async function own(db: Database, principal: Principal, id: string) {
     .from(webhook)
     .where(and(eq(webhook.id, id), eq(webhook.organizationId, principal.organizationId)))
     .limit(1);
-  if (!row) throw notFound("Webhook");
+  if (!row) throw notFound("webhook");
   return row;
 }
 
@@ -173,7 +177,7 @@ export async function updateWebhook(
       : {}),
   };
   const [row] = await db.update(webhook).set(values).where(eq(webhook.id, id)).returning(publicColumns);
-  if (!row) throw notFound("Webhook");
+  if (!row) throw notFound("webhook");
   await appendAudit(
     db,
     principal,

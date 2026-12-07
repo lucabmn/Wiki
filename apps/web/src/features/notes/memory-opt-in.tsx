@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { cx } from "@octavo/ui/cx";
 import {
@@ -12,11 +13,11 @@ import {
 import { createElement, useId } from "react";
 import { docsLink } from "#/lib/docs.ts";
 
-const POINTS: { icon: Icon; text: string }[] = [
-  { icon: LockKey, text: "Only you can see it" },
-  { icon: PencilSimpleLine, text: "Read, edit, hide or delete anything" },
-  { icon: Prohibit, text: "Never used to train models" },
-  { icon: Power, text: "Turn it off any time; your AI then sees nothing" },
+const POINTS: { id: string; icon: Icon; text: () => string }[] = [
+  { id: "private", icon: LockKey, text: m.notes_opt_in_point_private },
+  { id: "control", icon: PencilSimpleLine, text: m.notes_opt_in_point_control },
+  { id: "training", icon: Prohibit, text: m.notes_opt_in_point_training },
+  { id: "off", icon: Power, text: m.notes_opt_in_point_off },
 ];
 
 export const PRIVACY_DOCS = docsLink("connect-ai/memory-privacy/");
@@ -37,7 +38,7 @@ export function MemoryOptIn({
   className?: string;
 }) {
   const titleId = useId();
-  const title = compact ? "Turn on AI memory?" : "Let your AI remember";
+  const title = compact ? m.notes_opt_in_title_compact() : m.notes_opt_in_title();
   return (
     <section
       aria-labelledby={titleId}
@@ -63,9 +64,9 @@ export function MemoryOptIn({
         )}
       >
         {POINTS.map((point) => (
-          <li key={point.text} className="flex items-center gap-2.5">
+          <li key={point.id} className="flex items-center gap-2.5">
             {createElement(point.icon, { size: 16, "aria-hidden": true, className: "shrink-0 text-subtle" })}
-            {point.text}
+            {point.text()}
           </li>
         ))}
       </ul>
@@ -76,7 +77,7 @@ export function MemoryOptIn({
           onClick={() => onChoose(true)}
           className="[@media(pointer:coarse)]:h-10"
         >
-          Turn on
+          {m.notes_opt_in_turn_on()}
         </Button>
         <Button
           variant="ghost"
@@ -84,7 +85,7 @@ export function MemoryOptIn({
           onClick={() => onChoose(false)}
           className="[@media(pointer:coarse)]:h-10"
         >
-          Not now
+          {m.notes_opt_in_not_now()}
         </Button>
         <a
           href={PRIVACY_DOCS}
@@ -95,9 +96,9 @@ export function MemoryOptIn({
             compact && "sm:ml-auto",
           )}
         >
-          Privacy details
+          {m.notes_opt_in_privacy_link()}
           <ArrowUpRight size={12} aria-hidden />
-          <span className="sr-only">(opens the privacy docs in a new tab)</span>
+          <span className="sr-only">{m.notes_opt_in_privacy_link_hint()}</span>
         </a>
       </div>
     </section>

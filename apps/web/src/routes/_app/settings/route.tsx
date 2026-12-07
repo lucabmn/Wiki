@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { TopBar } from "#/components/shell/top-bar.tsx";
 import { SettingsNav, useCurrentSettingsItem } from "#/features/settings/settings-nav.tsx";
@@ -10,8 +11,8 @@ export const Route = createFileRoute("/_app/settings")({
       <>
         <TopBar
           crumbs={[
-            { label: "Settings", link: { to: "/settings/profile" } },
-            ...(current ? [{ label: current.label }] : []),
+            { label: m.nav_settings(), link: { to: "/settings/profile" } },
+            ...(current ? [{ label: current.label() }] : []),
           ]}
         />
         <div className="flex flex-1 flex-col md:flex-row">

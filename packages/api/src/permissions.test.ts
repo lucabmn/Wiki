@@ -67,14 +67,12 @@ beforeAll(async () => {
     await db.insert(user).values({ id, name: id.slice(2), email: `${id}@example.test` });
     await db.insert(member).values({ id: `m_${id}`, organizationId: ORG, userId: id, role, createdAt: now });
   }
-  await db
-    .insert(oauthClient)
-    .values({
-      id: "oc_1",
-      clientId: "client_claude",
-      name: "Claude",
-      redirectUris: ["https://claude.ai/cb"],
-    });
+  await db.insert(oauthClient).values({
+    id: "oc_1",
+    clientId: "client_claude",
+    name: "Claude",
+    redirectUris: ["https://claude.ai/cb"],
+  });
   await db.insert(oauthConsent).values({
     id: "consent_1",
     clientId: "client_claude",
@@ -103,8 +101,22 @@ describe("groups API", () => {
     expect((await jonas.groups.removeMember({ id: group.id, userId: "u_theo" })).memberCount).toBe(1);
     expect((await jonas.groups.update({ id: group.id, description: "HR" })).description).toBe("HR");
     expect((await as("u_ines").groups.list()).map((g) => g.name)).toEqual(["People team"]);
-    await expect(as("u_ines").groups.create({ name: "Mine" })).rejects.toThrow();
-    await expect(jonas.groups.create({ name: "people TEAM" })).rejects.toThrow();
+    // Refusals carry the English API text and, for the web app's translation, a stable reason with details.
+    await expect(as("u_ines").groups.create({ name: "Mine" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: "Only workspace admins can do this.",
+      data: { reason: "access.admin_only" },
+    });
+    await expect(jonas.groups.create({ name: "people TEAM" })).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: 'A group named "people TEAM" already exists.',
+      data: { reason: "group.name_taken", name: "people TEAM" },
+    });
+    await expect(jonas.groups.update({ id: "g_missing", name: "x" })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message: "Group not found.",
+      data: { reason: "not_found.group" },
+    });
   });
 });
 

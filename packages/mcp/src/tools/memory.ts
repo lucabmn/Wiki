@@ -212,20 +212,27 @@ export function registerMemoryTools(server: McpServer, ctx: ToolContext) {
         async () => {
           if (query && (around || kind || tag || since || until)) {
             throw invalid(
+              "mcp.recall_arguments",
               "A query searches your memory and the private notes; it cannot be combined with around, kind, tag, " +
                 "since or until. Leave out query to list or narrow the index, or search without these filters.",
             );
           }
           if (around && (since || until || tag)) {
-            throw invalid("around already picks the time: leave out since, until and tag (kind may stay).");
+            throw invalid(
+              "mcp.recall_arguments",
+              "around already picks the time: leave out since, until and tag (kind may stay).",
+            );
           }
           if (!around && (before !== undefined || after !== undefined)) {
-            throw invalid("before and after only work with around (the id of the entry to centre on).");
+            throw invalid(
+              "mcp.recall_arguments",
+              "before and after only work with around (the id of the entry to centre on).",
+            );
           }
           const sinceDate = since ? parseDate(since, false) : undefined;
           const untilDate = until ? parseDate(until, true) : undefined;
           if (sinceDate && untilDate && sinceDate >= untilDate) {
-            throw invalid("since must be earlier than until.");
+            throw invalid("mcp.recall_arguments", "since must be earlier than until.");
           }
           const empty = { results: [], mode: "hybrid" as const, best: "none" as const };
           // While memory is off (workspace, person, or not decided yet) memory entries do not exist for AI

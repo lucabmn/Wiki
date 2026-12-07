@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Field } from "@octavo/ui/field";
 import { Input } from "@octavo/ui/input";
@@ -7,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { authClient } from "#/lib/auth-client.ts";
+import { authErrorMessage } from "./auth-call.ts";
 import { FormError } from "./form-bits.tsx";
 
 const toSlug = (value: string) =>
@@ -31,8 +33,8 @@ export function OnboardingForm({ initialName, initialSlug }: { initialName: stri
     event.preventDefault();
     const next = { name: name.trim(), slug: toSlug(slug) };
     const found = {
-      ...(next.name ? {} : { name: "Give the workspace a name." }),
-      ...(next.slug.length >= 2 ? {} : { slug: "Use at least 2 letters or digits." }),
+      ...(next.name ? {} : { name: m.auth_onboarding_error_name() }),
+      ...(next.slug.length >= 2 ? {} : { slug: m.auth_onboarding_error_slug() }),
     };
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -44,19 +46,23 @@ export function OnboardingForm({ initialName, initialSlug }: { initialName: stri
       setPending(false);
       setErrors(
         /slug/i.test(error.code ?? error.message ?? "")
-          ? { slug: "That address is taken. Try another one." }
-          : { form: error.message ?? "The workspace could not be saved. Try again." },
+          ? { slug: m.auth_onboarding_error_slug_taken() }
+          : { form: authErrorMessage(error, m.auth_onboarding_error_save()) },
       );
       return;
     }
     await queryClient.invalidateQueries();
-    toast.add({ title: "Workspace ready" });
+    toast.add({ title: m.auth_onboarding_toast_ready() });
     await navigate({ to: "/home" });
   }
 
   return (
     <form method="post" onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
-      <Field label="Workspace name" description="You can change it later." error={errors.name}>
+      <Field
+        label={m.auth_onboarding_name_label()}
+        description={m.auth_onboarding_name_hint()}
+        error={errors.name}
+      >
         <Input
           name="workspace"
           autoComplete="organization"
@@ -69,7 +75,11 @@ export function OnboardingForm({ initialName, initialSlug }: { initialName: stri
           autoFocus
         />
       </Field>
-      <Field label="Short name" description="Used in links and for single sign-on." error={errors.slug}>
+      <Field
+        label={m.auth_onboarding_slug_label()}
+        description={m.auth_onboarding_slug_hint()}
+        error={errors.slug}
+      >
         <Input
           name="slug"
           value={slug}
@@ -85,8 +95,8 @@ export function OnboardingForm({ initialName, initialSlug }: { initialName: stri
       </Field>
       <FormError>{errors.form}</FormError>
       <Button type="submit" variant="mark" size="lg" disabled={pending} className="w-full">
-        {pending ? <Spinner label="Saving" /> : null}
-        Create workspace
+        {pending ? <Spinner label={m.common_saving()} /> : null}
+        {m.auth_onboarding_submit()}
       </Button>
     </form>
   );

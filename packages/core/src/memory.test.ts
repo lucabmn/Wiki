@@ -194,4 +194,10 @@ describe("memory notices", () => {
       "/memory?via=Claude+Code&since=2026-12-07",
     );
   });
+
+  it("words a client without a name itself and does not filter by it", () => {
+    expect(memoryNoticeTitle({ day: "2026-12-07", forgotten: 1 })).toBe("An AI client forgot 1 thing");
+    expect(memoryNoticeLink({ day: "2026-12-07" })).toBe("/memory?since=2026-12-07");
+    expect(memoryNoticeLink({ client: "An AI client", day: "2026-12-07" })).toBe("/memory?since=2026-12-07");
+  });
 });

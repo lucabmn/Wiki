@@ -1,9 +1,12 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthLayout } from "#/features/auth/auth-layout.tsx";
 import { getAuthScreenConfig } from "#/features/auth/auth-server.ts";
 import { safeRedirect, TextLink } from "#/features/auth/form-bits.tsx";
 import { LoginForm } from "#/features/auth/login-form.tsx";
+import { pageTitle } from "#/lib/format.ts";
 import { sessionQuery } from "#/lib/session.ts";
 
 export const Route = createFileRoute("/login")({
@@ -19,7 +22,7 @@ export const Route = createFileRoute("/login")({
     if (session && !("sig" in search)) throw redirect({ href: safeRedirect(search.redirect) });
   },
   loader: () => getAuthScreenConfig(),
-  head: () => ({ meta: [{ title: "Sign in · Octavo" }] }),
+  head: () => ({ meta: [{ title: pageTitle(m.auth_login_meta_title()) }] }),
   component: LoginPage,
 });
 
@@ -29,15 +32,16 @@ function LoginPage() {
   const connecting = "client_id" in search;
   return (
     <AuthLayout
-      title="Welcome back."
-      subtitle={connecting ? "Sign in to connect the app. You choose what it may do next." : undefined}
+      title={m.auth_login_title()}
+      subtitle={connecting ? m.auth_login_subtitle_connecting() : undefined}
       footer={
         config.signup !== "invite-only" ? (
-          <>
-            New here? <TextLink to="/signup">Create an account</TextLink>
-          </>
+          <ParaglideMessage
+            message={m.auth_login_footer_signup}
+            markup={{ link: ({ children }) => <TextLink to="/signup">{children}</TextLink> }}
+          />
         ) : (
-          "No account? Ask an admin for an invitation."
+          m.auth_login_footer_invite_only()
         )
       }
     >

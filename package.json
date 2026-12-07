@@ -7,8 +7,9 @@
     "dev": "vp run @octavo/web#dev",
     "build": "vp run @octavo/web#build",
     "start": "vp run @octavo/web#start",
-    "check": "vp check",
-    "test": "vp test",
+    "check": "pnpm i18n:compile && vp check",
+    "test": "pnpm i18n:compile && vp test",
+    "i18n:compile": "vp run @octavo/i18n#compile",
     "db:generate": "vp run @octavo/db#generate",
     "db:seed": "vp run @octavo/core#seed",
     "db:reset": "vp run @octavo/db#reset"

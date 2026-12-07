@@ -1,0 +1,346 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "integrations_title": "Integrations",
+  "integrations_section_connect": "Connect an AI client",
+  "integrations_section_clients_all": "Connected clients",
+  "integrations_section_clients_mine": "Your connected clients",
+  "integrations_section_permissions": "Permissions",
+  "integrations_section_change_feed": "Change feed",
+  "integrations_section_activity_all": "Recent AI activity",
+  "integrations_section_activity_mine": "Your recent AI activity",
+  "integrations_audit_log_link": "Audit log",
+  "integrations_access_off_manage": "AI access is off. Turn it on below.",
+  "integrations_access_off_ask": "AI access is off. Ask an admin to turn it on.",
+
+  "integrations_copy_failed": "Copy failed",
+  "integrations_copy_named": "Copy {label}",
+
+  "integrations_guide_tab_other": "Other clients",
+  "integrations_guide_url_label": "Remote MCP server URL",
+  "integrations_guide_no_oauth": "Sign-in is not set up on this server. Use an API key.",
+  "integrations_guide_key_create": "Create the key in {#link}API keys{/link}.",
+  "integrations_guide_terminal": "Terminal",
+  "integrations_guide_terminal_api_key": "Terminal, with an API key",
+  "integrations_guide_claude_step_open": "Open {#ui}Customize › Connectors › Add custom connector{/ui}",
+  "integrations_guide_claude_step_url": "Name it Octavo, paste the URL",
+  "integrations_guide_claude_step_connect": "Choose {#ui}Add{/ui}, then {#ui}Connect{/ui} and {#ui}Allow{/ui}",
+  "integrations_guide_claude_step_enable": "Turn Octavo on in a chat’s tools menu",
+  "integrations_guide_claude_more": "Team plans and Claude Code",
+  "integrations_guide_claude_team_title": "Team and Enterprise",
+  "integrations_guide_claude_team_body": "An owner adds it once under {#ui}Organization settings › Connectors{/ui}. Everyone then connects their own account.",
+  "integrations_guide_claude_code_run": "Then run {#code}{command}{/code}, pick octavo and sign in.",
+  "integrations_guide_claude_code_key_title": "Claude Code with an API key",
+  "integrations_guide_langdock_step_open": "Open {#ui}Integrations › Create › Integration › Connect remote MCP{/ui}",
+  "integrations_guide_langdock_step_url": "Paste the URL, keep {#ui}Streamable HTTP{/ui}",
+  "integrations_guide_langdock_step_oauth": "Choose {#ui}OAuth 2.0 (Dynamic Client Registration){/ui}, then {#ui}Connect{/ui} and {#ui}Allow{/ui}",
+  "integrations_guide_langdock_step_key": "Choose {#ui}API Key{/ui}, header {#ui}Authorization: Bearer{/ui}, paste a key from {#link}API keys{/link}",
+  "integrations_guide_langdock_step_tools": "Choose {#ui}List Server Features{/ui}, pick tools, {#ui}Save{/ui}",
+  "integrations_guide_langdock_public": "Langdock needs a public HTTPS address.",
+  "integrations_guide_langdock_more": "Permissions",
+  "integrations_guide_langdock_more_keys": "Permissions and API keys",
+  "integrations_guide_langdock_permission_title": "Permission",
+  "integrations_guide_langdock_permission_body": "You need “Create integrations” in Langdock.",
+  "integrations_guide_langdock_key_title": "API key instead of sign-in",
+  "integrations_guide_langdock_key_body": "Choose {#ui}API Key{/ui} with header {#ui}Authorization: Bearer{/ui} and paste a key from {#link}API keys{/link}. Everyone using the integration then acts as the person who made the key.",
+  "integrations_guide_other_step_url": "Add the URL as a {#ui}Streamable HTTP{/ui} server",
+  "integrations_guide_other_step_sign_in": "Sign in with OAuth, or use an API key",
+  "integrations_guide_other_more": "API key config and REST API",
+  "integrations_guide_other_config_title": "{file} with an API key",
+  "integrations_guide_other_rest_title": "REST API",
+  "integrations_guide_other_openapi_label": "OpenAPI document",
+  "integrations_guide_other_rest_body": "Same API keys, for scripts and tools without MCP.",
+
+  "integrations_scope_notes_tooltip": "Can read private notes and AI memory",
+
+  "integrations_consent_expired_title": "This link has expired.",
+  "integrations_consent_expired_subtitle": "Start again from the app you were connecting.",
+  "integrations_consent_loading_title": "One moment.",
+  "integrations_consent_error_workspace": "Could not switch the workspace. Try again.",
+  "integrations_consent_error_expired": "This request has expired. Go back to the app and connect again.",
+  "integrations_consent_title": "Allow {client} to use your wiki?",
+  "integrations_consent_acts_as": "It acts as {name} ({email}).",
+  "integrations_consent_acts_as_returns": "It acts as {name} ({email}) and returns to {#host}{host}{/host}.",
+  "integrations_consent_workspace": "Workspace",
+  "integrations_consent_permissions_heading": "It will be able to",
+  "integrations_consent_permission_read": "Search and read pages you can see",
+  "integrations_consent_permission_write": "Create and edit pages as you",
+  "integrations_consent_permission_notes": "Read and add to your private notes and AI memory",
+  "integrations_consent_permission_profile": "See your name and email address",
+  "integrations_consent_permission_offline": "Stay connected until you disconnect it",
+  "integrations_consent_allow_this": "Allow this",
+  "integrations_consent_read_only_role": "You can only read in this workspace.",
+  "integrations_consent_write_off": "AI writing is off here. An admin can turn it on.",
+  "integrations_consent_memory_off": "AI memory is off, so it can only read.",
+  "integrations_consent_access_off": "AI access is off in {workspace}. {client} cannot read anything until an admin turns it on.",
+  "integrations_consent_allow": "Allow",
+  "integrations_consent_deny": "Deny",
+  "integrations_consent_footer": "Disconnect any time in Settings › Integrations.",
+
+  "integrations_connections_empty": "Nothing connected yet",
+  "integrations_connection_read_write": "Read and write",
+  "integrations_connection_read_only": "Read only",
+  "integrations_connection_owner_you": "You",
+  "integrations_connection_last_used": "Last used {when}",
+  "integrations_connection_unused": "Connected {when}, not used yet",
+  "integrations_connection_toast_spaces_saved": "Spaces saved",
+  "integrations_disconnect": "Disconnect",
+  "integrations_disconnect_aria_mine": "Disconnect {client} from your account",
+  "integrations_disconnect_aria_other": "Disconnect {client} from the account of {user}",
+  "integrations_disconnect_title": "Disconnect {client}?",
+  "integrations_disconnect_description_mine": "It stops working for your account right away.",
+  "integrations_disconnect_description_other": "It stops working for the account of {user} right away.",
+  "integrations_disconnect_toast_done": "{client} disconnected",
+  "integrations_disconnect_toast_failed": "Not disconnected",
+
+  "integrations_setting_toast_not_saved": "Setting not saved",
+  "integrations_setting_access_title": "AI access",
+  "integrations_setting_access_description": "Search and read, only what the connecting person can see.",
+  "integrations_setting_write_title": "Allow AI to write",
+  "integrations_setting_write_description": "Create and edit pages, only where that person can edit.",
+  "integrations_setting_review_title": "Approve AI changes",
+  "integrations_setting_review_description": "AI changes to shared pages wait in the person's {#link}Inbox{/link} until they approve them.",
+  "integrations_setting_memory_description": "Let AI remember and recall in each person's private notes.",
+  "integrations_setting_admins_only": "Only owners and admins can change these.",
+  "integrations_memory_default_title": "Memory for new people",
+  "integrations_memory_default_description": "Until someone turns it on or off themselves.",
+  "integrations_memory_default_ask": "Ask each person",
+  "integrations_memory_default_on": "On",
+  "integrations_memory_cap_title": "Keep memory at most",
+  "integrations_memory_cap_description": "Unused entries are deleted for everyone after this, pinned ones too.",
+  "integrations_memory_cap_checking": "Checking what this deletes…",
+  "integrations_memory_cap_none": "No limit",
+  "integrations_memory_cap_months": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} month",
+        "countPlural=other": "{count} months"
+      }
+    }
+  ],
+  "integrations_memory_cap_confirm_title": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Keep memory at most {count} month?",
+        "countPlural=other": "Keep memory at most {count} months?"
+      }
+    }
+  ],
+  "integrations_memory_cap_confirm_deletes": [
+    {
+      "declarations": [
+        "input entries",
+        "input people",
+        "input date",
+        "local entriesPlural = entries: plural",
+        "local peoplePlural = people: plural"
+      ],
+      "selectors": ["entriesPlural", "peoplePlural"],
+      "match": {
+        "entriesPlural=one, peoplePlural=one": "{entries} entry of {people} person will be deleted on {date}. They can restore it from the trash until then.",
+        "entriesPlural=other, peoplePlural=one": "{entries} entries of {people} person will be deleted on {date}. They can restore them from the trash until then.",
+        "entriesPlural=*, peoplePlural=*": "{entries} entries of {people} people will be deleted on {date}. They can restore them from the trash until then."
+      }
+    }
+  ],
+  "integrations_memory_cap_confirm_error": "Could not check what this deletes. {reason}",
+  "integrations_memory_cap_confirm_checking": "Checking…",
+  "integrations_memory_cap_confirm_set": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Set {count} month",
+        "countPlural=other": "Set {count} months"
+      }
+    }
+  ],
+
+  "integrations_activity_empty": "No AI activity yet.",
+  "integrations_activity_refused": "Refused",
+  "integrations_activity_search": "{#actor}{actor}{/actor} searched",
+  "integrations_activity_search_query": "{#actor}{actor}{/actor} searched for “{query}”",
+  "integrations_activity_search_refused": "{#actor}{actor}{/actor} tried to search",
+  "integrations_activity_search_query_refused": "{#actor}{actor}{/actor} tried to search for “{query}”",
+  "integrations_activity_fetch": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} read {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} read {#target}a page{/target}"
+      }
+    }
+  ],
+  "integrations_activity_fetch_refused": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} tried to read {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} tried to read {#target}a page{/target}"
+      }
+    }
+  ],
+  "integrations_activity_list_spaces": "{#actor}{actor}{/actor} listed spaces",
+  "integrations_activity_list_spaces_refused": "{#actor}{actor}{/actor} tried to list spaces",
+  "integrations_activity_list_pages": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} listed pages in {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} listed pages"
+      }
+    }
+  ],
+  "integrations_activity_list_pages_refused": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} tried to list pages in {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} tried to list pages"
+      }
+    }
+  ],
+  "integrations_activity_page_create": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} created {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} created {#target}a page{/target}"
+      }
+    }
+  ],
+  "integrations_activity_page_create_refused": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} tried to create the page {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} tried to create a page"
+      }
+    }
+  ],
+  "integrations_activity_page_create_proposed": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} proposed the page {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} proposed {#target}a page{/target}"
+      }
+    }
+  ],
+  "integrations_activity_page_update": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} edited {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} edited {#target}a page{/target}"
+      }
+    }
+  ],
+  "integrations_activity_page_update_refused": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} tried to edit {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} tried to edit {#target}a page{/target}"
+      }
+    }
+  ],
+  "integrations_activity_page_update_proposed": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} proposed an edit to {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} proposed an edit to {#target}a page{/target}"
+      }
+    }
+  ],
+  "integrations_activity_other": [
+    {
+      "declarations": ["input actor", "input action", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor}: {action}, {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor}: {action}"
+      }
+    }
+  ],
+
+  "integrations_feed_poll_label": "Poll for changes",
+  "integrations_webhooks_heading": "Webhooks",
+  "integrations_webhooks_empty": "No webhooks yet",
+  "integrations_webhook_add": "Add webhook",
+  "integrations_webhook_added_title": "Webhook added",
+  "integrations_webhook_add_description": "Octavo POSTs each change as JSON.",
+  "integrations_webhook_added_description": "Copy the signing secret now. It is shown only once.",
+  "integrations_webhook_done": "Done",
+  "integrations_webhook_secret_label": "Signing secret",
+  "integrations_webhook_secret_new_label": "New signing secret",
+  "integrations_webhook_secret_replaced": "The old secret stopped working.",
+  "integrations_webhook_signature_help": "Verify {#code}{header}{/code}: HMAC-SHA256 of {#code}{payload}{/code} with this secret.",
+  "integrations_webhook_field_url": "URL",
+  "integrations_webhook_field_note": "Note",
+  "integrations_webhook_field_note_placeholder": "Keeps the AI platform index fresh",
+  "integrations_webhook_events_legend": "Events",
+  "integrations_webhook_events_all": "All changes",
+  "integrations_webhook_events_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} event",
+        "countPlural=other": "{count} events"
+      }
+    }
+  ],
+  "integrations_webhook_group_pages": "Pages",
+  "integrations_webhook_group_spaces": "Spaces",
+  "integrations_webhook_event_page_created": "Created",
+  "integrations_webhook_event_page_updated": "Edited",
+  "integrations_webhook_event_page_moved": "Moved",
+  "integrations_webhook_event_page_published": "Published",
+  "integrations_webhook_event_page_trashed": "Trashed",
+  "integrations_webhook_event_page_restored": "Restored",
+  "integrations_webhook_event_page_deleted": "Deleted",
+  "integrations_webhook_event_space_created": "Created",
+  "integrations_webhook_event_space_updated": "Changed",
+  "integrations_webhook_event_space_access_changed": "Access changed",
+  "integrations_webhook_event_space_archived": "Archived",
+  "integrations_webhook_error_url": "Enter the full URL, starting with https://",
+  "integrations_webhook_error_events": "Pick at least one event.",
+  "integrations_webhook_details": "Details",
+  "integrations_webhook_fallback_title": "Webhook",
+  "integrations_webhook_delete": "Delete",
+  "integrations_webhook_delete_keep": "Keep it",
+  "integrations_webhook_delete_confirm": "Delete for good",
+  "integrations_webhook_new_secret": "New secret",
+  "integrations_webhook_toast_secret_failed": "Secret not replaced",
+  "integrations_webhook_toast_deleted": "Webhook deleted",
+  "integrations_webhook_toast_not_deleted": "Not deleted",
+  "integrations_webhook_toast_not_saved": "Not saved",
+  "integrations_webhook_toast_test_delivered": "Test delivered ({status})",
+  "integrations_webhook_toast_test_failed": "Test failed",
+  "integrations_webhook_test_answer": "The receiver answered {status}.",
+  "integrations_webhook_deliveries_heading": "Recent deliveries",
+  "integrations_webhook_deliveries_empty": "Nothing sent yet.",
+  "integrations_webhook_delivery_failed": "Failed",
+  "integrations_webhook_delivery_attempt": "try {attempt}",
+  "integrations_webhook_switched_off": "Switched off",
+  "integrations_webhook_last_delivery": "Last delivery {when}",
+  "integrations_webhook_never_sent": "Nothing sent yet",
+  "integrations_webhook_send_test": "Send test",
+  "integrations_webhook_switch_off_aria": "Switch webhook off",
+  "integrations_webhook_switch_on_aria": "Switch webhook on"
+}

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "ui_close": "Schließen",
+  "ui_dismiss": "Ausblenden",
+  "ui_loading": "Wird geladen"
+}

@@ -30,6 +30,7 @@ import {
 } from "./access.ts";
 import { appendAudit, type AuditEntry, type RequestMeta } from "./audit.ts";
 import { changeTypeOf, recordChange } from "./changes.ts";
+import type { ErrorReason } from "./error-reasons.ts";
 import { forbidden, invalid, notFound } from "./errors.ts";
 import { assertSubjects, describeSubjects, type Subject, type SubjectView } from "./groups.ts";
 import { hasScope, type Principal } from "./principal.ts";
@@ -108,7 +109,7 @@ export const PERSONAL_SPACE = { name: "My notes", icon: "Lock", color: "plum" } 
  * it the private space does not exist for the caller.
  */
 export async function ensurePersonalSpace(db: Database, principal: Principal): Promise<SpaceWithAccess> {
-  if (!hasScope(principal, "notes")) throw notFound("Private space");
+  if (!hasScope(principal, "notes")) throw notFound("private_space");
   const mine = and(
     eq(space.organizationId, principal.organizationId),
     eq(space.kind, "personal"),
@@ -153,7 +154,7 @@ export async function getSpace(db: Database, principal: Principal, ref: SpaceRef
     const [asThem] = await spacesWithAccess(db, asPerson(principal), where);
     if (asThem?.kind === "standard") throw aiHiddenError(asThem);
   }
-  throw notFound("Space");
+  throw notFound("space");
 }
 
 export type SpaceInput = {
@@ -176,12 +177,12 @@ const defaultAccessOf = (input: Partial<SpaceInput>): DefaultAccess | undefined 
 
 /** AI clients never change who may see what. */
 const assertSessionForAccess = (principal: Principal) =>
-  assert(principal.via === "session", "Change who has access in Octavo in your browser.");
+  assert(principal.via === "session", "api.browser_only", "Change who has access in Octavo in your browser.");
 
 export async function createSpace(db: Database, principal: Principal, input: SpaceInput, meta?: RequestMeta) {
-  assert(canCreateSpace(principal), "Only editors and admins can create spaces.");
+  assert(canCreateSpace(principal), "space.create_not_allowed", "Only editors and admins can create spaces.");
   const name = input.name.trim();
-  if (!name) throw invalid("A space needs a name.");
+  if (!name) throw invalid("space.name_missing", "A space needs a name.");
   const defaultAccess = defaultAccessOf(input) ?? "edit";
   const aiAccess = input.aiAccess ?? (defaultAccess === "none" ? "off" : "inherit");
   // AI clients may create spaces, but the AI setting is for people to choose.
@@ -232,11 +233,17 @@ export async function createSpace(db: Database, principal: Principal, input: Spa
 }
 
 /** A standard space the caller manages. */
-async function managedSpace(db: Database, principal: Principal, spaceId: string, message: string) {
+async function managedSpace(
+  db: Database,
+  principal: Principal,
+  spaceId: string,
+  reason: ErrorReason,
+  message: string,
+) {
   const access = await spaceAccessFor(db, principal, spaceId);
-  if (!access?.level) throw notFound("Space");
-  if (access.space.kind === "personal") throw forbidden(PERSONAL_LOCKED);
-  assert(canManageSpace(access.level, principal), message);
+  if (!access?.level) throw notFound("space");
+  if (access.space.kind === "personal") throw forbidden("space.personal_locked", PERSONAL_LOCKED);
+  assert(canManageSpace(access.level, principal), reason, message);
   return access.space;
 }
 
@@ -247,7 +254,13 @@ export async function updateSpace(
   input: Partial<SpaceInput>,
   meta?: RequestMeta,
 ) {
-  const current = await managedSpace(db, principal, spaceId, "Only space managers can change this space.");
+  const current = await managedSpace(
+    db,
+    principal,
+    spaceId,
+    "space.manager_only",
+    "Only space managers can change this space.",
+  );
   const defaultAccess = defaultAccessOf(input);
   const accessChange =
     (defaultAccess !== undefined && defaultAccess !== current.defaultAccess) ||
@@ -276,7 +289,13 @@ export async function updateSpace(
 }
 
 export async function archiveSpace(db: Database, principal: Principal, spaceId: string, meta?: RequestMeta) {
-  const current = await managedSpace(db, principal, spaceId, "Only space managers can archive this space.");
+  const current = await managedSpace(
+    db,
+    principal,
+    spaceId,
+    "space.manager_only",
+    "Only space managers can archive this space.",
+  );
   await db.update(space).set({ archivedAt: new Date() }).where(eq(space.id, spaceId));
   await auditSpace(
     db,
@@ -321,7 +340,13 @@ export async function getSpaceAccess(
   principal: Principal,
   spaceId: string,
 ): Promise<SpaceAccessSettings> {
-  const current = await managedSpace(db, principal, spaceId, "Only space managers can see who has access.");
+  const current = await managedSpace(
+    db,
+    principal,
+    spaceId,
+    "space.manager_only",
+    "Only space managers can see who has access.",
+  );
   return {
     spaceId,
     defaultAccess: current.defaultAccess,
@@ -343,6 +368,7 @@ export async function setSpaceGrant(
     db,
     principal,
     spaceId,
+    "space.manager_only",
     "Only space managers can change who has access.",
   );
   const subject: Subject = { type: input.subjectType, id: input.subjectId };
@@ -387,7 +413,7 @@ export async function setSpaceGrant(
 
 export async function listSpaceMembers(db: Database, principal: Principal, spaceId: string) {
   const access = await spaceAccessFor(db, principal, spaceId);
-  if (!access?.level) throw notFound("Space");
+  if (!access?.level) throw notFound("space");
   const grants = await grantsOf(db, principal.organizationId, spaceId);
   return grants
     .filter((g) => g.type === "user")

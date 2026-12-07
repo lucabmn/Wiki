@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { outlineOf, plainText, type TiptapNode, tiptapToMarkdown } from "@octavo/core/markdown";
 import { Button } from "@octavo/ui/button";
 import { SpaceTile } from "@octavo/ui/space-tile";
@@ -24,6 +25,7 @@ import { PageLinks } from "#/features/notes/page-links.tsx";
 import { PagePrivacy } from "#/features/notes/page-privacy.tsx";
 import { PublishNoteButton } from "#/features/notes/publish-note-dialog.tsx";
 import { hasPendingUploads, withoutPendingUploads } from "#/features/editor/uploads.ts";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { ConflictDialog, type ConflictInfo } from "./conflict-dialog.tsx";
 import { docShape } from "./doc-shape.ts";
@@ -159,7 +161,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
     shouldBlockFn: async () => {
       if (!editing) return false;
       if (await flushAll()) return false;
-      return !window.confirm("Your latest changes are not saved yet. Leave this page anyway?");
+      return !window.confirm(m.page_leave_confirm());
     },
     enableBeforeUnload: () => editing && (autosave.hasUnsaved() || editDirty.current),
   });
@@ -189,8 +191,8 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
   const finishEditing = async () => {
     if (editorRef.current && hasPendingUploads(editorRef.current.getJSON() as TiptapNode)) {
       toast.add({
-        title: "Uploads are still running",
-        description: "Wait until they finish, then select Done again.",
+        title: m.page_toast_uploads_running_title(),
+        description: m.page_toast_uploads_running_body(),
       });
       return;
     }
@@ -198,8 +200,8 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
     else if (autosave.status !== "conflict")
       toast.add({
         type: "error",
-        title: "Not saved yet",
-        description: "Your changes are kept here. Octavo keeps retrying.",
+        title: m.page_toast_not_saved_title(),
+        description: m.page_toast_not_saved_body(),
       });
   };
 
@@ -209,12 +211,12 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
       const record = await client.page.publish({ id });
       if (record) setVersion(record.version);
       await queryClient.invalidateQueries({ queryKey: pageKey });
-      toast.add({ title: "Published" });
+      toast.add({ title: m.page_toast_published() });
     } catch (error) {
       toast.add({
         type: "error",
-        title: "Could not publish",
-        description: error instanceof Error ? error.message : undefined,
+        title: m.page_toast_not_published(),
+        description: errorMessage(error),
       });
     }
   };
@@ -251,8 +253,8 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
     if (ok) {
       setConflictOpen(false);
       toast.add({
-        title: "Saved",
-        description: "Your version is now the current one. Theirs is in the history.",
+        title: m.page_conflict_toast_kept_title(),
+        description: m.page_conflict_toast_kept_body(),
       });
     }
   };
@@ -267,7 +269,8 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
 
   const crumbs: Crumb[] = [
     {
-      label: page.space.name,
+      // The private space is stored under an English name; the app has its own.
+      label: page.space.kind === "personal" ? m.nav_notes() : page.space.name,
       leading: <SpaceTile color={page.space.color} icon={page.space.icon} size={18} />,
       link: { to: "/spaces/$spaceSlug", params: { spaceSlug: page.space.slug } },
     },
@@ -275,9 +278,9 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
     ...page.breadcrumb.map((b): Crumb =>
       b.hidden
         ? { label: "…" }
-        : { label: b.title || "Untitled", link: { to: "/pages/$pageId", params: { pageId: b.id } } },
+        : { label: b.title || m.common_untitled(), link: { to: "/pages/$pageId", params: { pageId: b.id } } },
     ),
-    { label: (editing ? title : page.title) || "Untitled" },
+    { label: (editing ? title : page.title) || m.common_untitled() },
   ];
 
   const readView = <ContentView doc={page.content} />;
@@ -299,7 +302,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
             <OutlinePopover items={outline} />
             {page.canEdit && page.status === "draft" ? (
               <Button variant="mark" size="sm" onClick={() => void publish()}>
-                Publish
+                {m.page_action_publish()}
               </Button>
             ) : null}
             <PublishNoteButton pageId={page.id} />
@@ -314,11 +317,11 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
             {page.canEdit ? (
               editing ? (
                 <Button variant="primary" size="sm" onClick={() => void finishEditing()}>
-                  <Check size={14} weight="bold" /> Done
+                  <Check size={14} weight="bold" /> {m.page_action_done()}
                 </Button>
               ) : (
                 <Button variant="secondary" size="sm" onClick={() => void startEditing()}>
-                  <PencilSimple size={14} /> Edit
+                  <PencilSimple size={14} /> {m.page_action_edit()}
                 </Button>
               )
             ) : null}
@@ -334,13 +337,13 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
                 try {
                   await client.page.trash({ id });
                   await queryClient.invalidateQueries();
-                  toast.add({ title: "Moved to trash" });
+                  toast.add({ title: m.page_toast_trashed() });
                   await navigate({ to: "/spaces/$spaceSlug", params: { spaceSlug: page.space.slug } });
                 } catch (error) {
                   toast.add({
                     type: "error",
-                    title: "Could not move to trash",
-                    description: error instanceof Error ? error.message : undefined,
+                    title: m.page_toast_not_trashed(),
+                    description: errorMessage(error),
                   });
                 }
               }}
@@ -439,7 +442,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
         onOverwrite={keepMine}
         onLoadTheirs={() => void loadTheirs()}
         onCopyMine={async () => {
-          await navigator.clipboard.writeText(`# ${title || "Untitled"}\n\n${markdown()}`);
+          await navigator.clipboard.writeText(`# ${title || m.common_untitled()}\n\n${markdown()}`);
         }}
       />
     </>

@@ -87,12 +87,13 @@ export async function uploadFile(
   const pageId = input.pageId || null;
   const access = pageId ? await pageAccess(db, principal, pageId) : null;
   const level = access?.level ?? null;
-  if (pageId && level === null) throw notFound("Page");
+  if (pageId && level === null) throw notFound("page");
   if (!canUploadFile(principal, level, Boolean(pageId), access?.editBlocked)) {
-    throw forbidden("You cannot upload files here.");
+    throw forbidden("file.upload_not_allowed", "You cannot upload files here.");
   }
   if (input.bytes.byteLength > options.maxBytes) {
-    throw new UploadRejected(413, `Files can be at most ${Math.floor(options.maxBytes / 1_048_576)} MB.`);
+    const maxMb = Math.floor(options.maxBytes / 1_048_576);
+    throw new UploadRejected(413, `Files can be at most ${maxMb} MB.`, { reason: "upload.too_large", maxMb });
   }
 
   const sniffed = await sniffUpload(input.bytes, input.name);
@@ -143,8 +144,8 @@ export async function getFile(db: Database, principal: Principal, id: string): P
     .from(file)
     .where(and(eq(file.id, id), eq(file.organizationId, principal.organizationId)))
     .limit(1);
-  if (!row) throw notFound("File");
+  if (!row) throw notFound("file");
   const level = row.pageId ? ((await pageAccess(db, principal, row.pageId))?.level ?? null) : null;
-  if (!canReadFile(principal, row, level)) throw notFound("File");
+  if (!canReadFile(principal, row, level)) throw notFound("file");
   return row;
 }

@@ -14,6 +14,7 @@ import {
   workspaceSettings,
 } from "@octavo/db/schema";
 import { and, eq, inArray, isNotNull, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import type { ErrorReason } from "./error-reasons.ts";
 import { DomainError, forbidden } from "./errors.ts";
 import {
   hasScope,
@@ -249,14 +250,19 @@ export async function assertAiMayWrite(
   if (principal.via === "session") return;
   const policy = await workspacePolicy(db, principal);
   const reason = aiWriteDenial(principal, policy, target);
-  if (reason) throw new DomainError("FORBIDDEN", AI_WRITE_DENIED[reason], { reason });
+  if (reason) throw new DomainError("FORBIDDEN", AI_WRITE_DENIED[reason], { reason }, "ai.write_denied");
   if (aiWriteNeedsReview(principal, policy, target)) {
-    throw new DomainError("FORBIDDEN", AI_REVIEW_REQUIRED, { reason: "reviewRequired" });
+    throw new DomainError(
+      "FORBIDDEN",
+      AI_REVIEW_REQUIRED,
+      { reason: "reviewRequired" },
+      "ai.review_required",
+    );
   }
 }
 
-export function assert(condition: boolean, message?: string): asserts condition {
-  if (!condition) throw forbidden(message);
+export function assert(condition: boolean, reason: ErrorReason, message: string): asserts condition {
+  if (!condition) throw forbidden(reason, message);
 }
 
 // ---------------------------------------------------------------------------
@@ -354,8 +360,13 @@ export const asPerson = (principal: Principal): Principal => ({
 /** Why a shared space the person can open in Octavo does not exist for this AI caller. */
 export function aiHiddenError(target: Pick<SpaceAccessTarget, "aiAccess">): DomainError {
   return target.aiAccess === "off"
-    ? new DomainError("FORBIDDEN", AI_HIDDEN.spaceAiOff, { reason: "spaceAiOff" })
-    : new DomainError("FORBIDDEN", AI_HIDDEN.credentialSpaces, { reason: "credentialSpaces" });
+    ? new DomainError("FORBIDDEN", AI_HIDDEN.spaceAiOff, { reason: "spaceAiOff" }, "ai.space_hidden")
+    : new DomainError(
+        "FORBIDDEN",
+        AI_HIDDEN.credentialSpaces,
+        { reason: "credentialSpaces" },
+        "ai.space_hidden",
+      );
 }
 
 // ---------------------------------------------------------------------------

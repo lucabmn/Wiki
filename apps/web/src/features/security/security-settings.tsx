@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { useQuery } from "@tanstack/react-query";
 import { authCall } from "#/features/auth/auth-call.ts";
 import { SettingsPage } from "#/features/settings/settings-page.tsx";
@@ -26,11 +27,11 @@ async function loadOverview(): Promise<Overview> {
 export function SecuritySettings() {
   const overview = useQuery({ queryKey: ["security", "overview"], queryFn: loadOverview });
   return (
-    <SettingsPage title="Security">
+    <SettingsPage title={m.common_security()}>
       {overview.isPending ? (
-        <p className="text-sm text-muted">Loading…</p>
+        <p className="text-sm text-muted">{m.common_loading()}</p>
       ) : overview.isError ? (
-        <p className="text-sm text-danger">Security settings could not load. Reload the page.</p>
+        <p className="text-sm text-danger">{m.security_error_load()}</p>
       ) : (
         <>
           <PasswordSection hasPassword={overview.data.hasPassword} email={overview.data.email} />

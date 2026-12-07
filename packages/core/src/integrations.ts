@@ -22,10 +22,12 @@ import { parseScopes, parseSpaceIds, type Principal, principalFromSession, type 
 
 /** Settings screens are for people in a browser, never for API keys or AI clients. */
 function assertSession(principal: Principal) {
-  assert(principal.via === "session", "Manage integrations from Octavo in your browser.");
+  assert(principal.via === "session", "api.browser_only", "Manage integrations from Octavo in your browser.");
 }
 
 const mayManageOthers = (principal: Principal) => canManageWorkspace(principal);
+
+const MAX_KEY_SPACES = 200;
 
 /**
  * A credential's space list as given (null: no limit), checked against what the person can read: only shared
@@ -38,14 +40,22 @@ export async function checkCredentialSpaces(
 ): Promise<string[] | null> {
   if (spaceIds === null || spaceIds === undefined) return null;
   const ids = [...new Set(spaceIds)];
-  if (ids.length > 200) throw invalid("Choose at most 200 spaces.");
+  if (ids.length > MAX_KEY_SPACES) {
+    throw invalid("integration.too_many_spaces", `Choose at most ${MAX_KEY_SPACES} spaces.`, {
+      max: MAX_KEY_SPACES,
+    });
+  }
   if (!ids.length) return [];
   const asPerson: Principal = { ...person, via: "session", spaceIds: null };
   const rows = await db
     .select({ id: space.id })
     .from(space)
     .where(and(inArray(space.id, ids), eq(space.kind, "standard"), readableSpaceCondition(asPerson)));
-  if (rows.length !== ids.length) throw invalid("Choose only shared spaces the person can open in Octavo.");
+  if (rows.length !== ids.length)
+    throw invalid(
+      "integration.spaces_not_shared",
+      "Choose only shared spaces the person can open in Octavo.",
+    );
   return ids;
 }
 
@@ -165,7 +175,11 @@ export async function revokeConnection(
 ) {
   assertSession(principal);
   if (input.userId !== principal.userId) {
-    assert(mayManageOthers(principal), "Only workspace admins can disconnect other people's clients.");
+    assert(
+      mayManageOthers(principal),
+      "integration.others_admin_only",
+      "Only workspace admins can disconnect other people's clients.",
+    );
   }
   const grant = and(
     eq(oauthConsent.clientId, input.clientId),
@@ -178,7 +192,7 @@ export async function revokeConnection(
     .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
     .where(grant)
     .limit(1);
-  if (!client) throw notFound("Connection");
+  if (!client) throw notFound("connection");
   const now = new Date();
   await db.delete(oauthConsent).where(grant);
   await db
@@ -236,7 +250,11 @@ export async function setConnectionSpaces(
 ) {
   assertSession(principal);
   if (input.userId !== principal.userId) {
-    assert(mayManageOthers(principal), "Only workspace admins can change other people's connections.");
+    assert(
+      mayManageOthers(principal),
+      "integration.others_admin_only",
+      "Only workspace admins can change other people's connections.",
+    );
   }
   const [consent] = await db
     .select({ name: oauthClient.name })
@@ -250,7 +268,7 @@ export async function setConnectionSpaces(
       ),
     )
     .limit(1);
-  if (!consent) throw notFound("Connection");
+  if (!consent) throw notFound("connection");
   const person =
     input.userId === principal.userId
       ? principal
@@ -324,10 +342,11 @@ export function allowedKeyScopes(principal: Principal): Scope[] {
 
 export function assertMayCreateApiKey(principal: Principal, scopes: Scope[]) {
   assertSession(principal);
-  if (!scopes.includes("wiki:read")) throw forbidden("Every key needs read access to the wiki.");
+  if (!scopes.includes("wiki:read"))
+    throw forbidden("integration.key_needs_read", "Every key needs read access to the wiki.");
   const allowed = allowedKeyScopes(principal);
   if (scopes.some((s) => !allowed.includes(s)))
-    throw forbidden("Viewers cannot create keys that edit the wiki.");
+    throw forbidden("integration.key_viewer_write", "Viewers cannot create keys that edit the wiki.");
 }
 
 export type ApiKeyRow = {
@@ -395,11 +414,15 @@ export async function updateApiKey(
   meta?: RequestMeta,
 ) {
   const key = (await listApiKeys(db, principal)).find((k) => k.id === id);
-  if (!key) throw notFound("API key");
-  assert(key.mine, "You can only change your own keys. Admins can revoke other people's keys.");
+  if (!key) throw notFound("api_key");
+  assert(
+    key.mine,
+    "integration.key_own_only",
+    "You can only change your own keys. Admins can revoke other people's keys.",
+  );
   const [row] = await db.select({ metadata: apikey.metadata }).from(apikey).where(eq(apikey.id, id)).limit(1);
   const current = parseKeyMetadata(row?.metadata);
-  if (!current) throw notFound("API key");
+  if (!current) throw notFound("api_key");
   const spaceIds =
     input.spaceIds === undefined
       ? (current.spaceIds ?? null)
@@ -429,7 +452,7 @@ export async function updateApiKey(
 export async function revokeApiKey(db: Database, principal: Principal, id: string, meta?: RequestMeta) {
   const keys = await listApiKeys(db, principal);
   const key = keys.find((k) => k.id === id);
-  if (!key) throw notFound("API key");
+  if (!key) throw notFound("api_key");
   await db.delete(apikey).where(eq(apikey.id, id));
   await appendAudit(
     db,
@@ -516,7 +539,7 @@ export async function consentContext(
     .from(oauthClient)
     .where(eq(oauthClient.clientId, input.clientId))
     .limit(1);
-  if (!client || client.disabled) throw notFound("Application");
+  if (!client || client.disabled) throw notFound("application");
   const redirect =
     (input.redirectUri && client.redirectUris.find((r) => sameRedirect(input.redirectUri ?? "", r))
       ? input.redirectUri

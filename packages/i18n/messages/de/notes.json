@@ -1,0 +1,497 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "notes_new": "Neue Notiz",
+  "notes_new_shortcut": "Strg Alt N",
+  "notes_toast_not_created": "Notiz nicht erstellt",
+  "notes_list_heading": "Notizen",
+  "notes_empty_title": "Schreib deine erste Notiz",
+  "notes_draft_badge": "Entwurf",
+  "notes_entries_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Eintrag",
+        "countPlural=other": "{count} Einträge"
+      }
+    }
+  ],
+  "notes_load_failed": "Nicht geladen.",
+  "notes_show_more": "Mehr anzeigen",
+  "notes_show_more_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Mehr anzeigen ({count})",
+        "countPlural=other": "Mehr anzeigen ({count})"
+      }
+    }
+  ],
+
+  "notes_mark_private": "Nur du",
+  "notes_mark_private_tip": "Nur du kannst das sehen",
+  "notes_mark_memory_tip": "KI-Gedächtnis, nur du kannst das sehen",
+  "notes_ai_text": [
+    {
+      "declarations": ["input client", "input editor", "input verb", "input after"],
+      "selectors": ["verb", "after"],
+      "match": {
+        "verb=written, after=none": "Geschrieben von {client}",
+        "verb=written, after=you": "Geschrieben von {client} · von dir bearbeitet",
+        "verb=written, after=*": "Geschrieben von {client} · bearbeitet von {editor}",
+        "verb=*, after=none": "Bearbeitet von {client}",
+        "verb=*, after=you": "Bearbeitet von {client} · von dir bearbeitet",
+        "verb=*, after=*": "Bearbeitet von {client} · bearbeitet von {editor}"
+      }
+    }
+  ],
+  "notes_ai_label": [
+    {
+      "declarations": ["input client", "input editor", "input date", "input verb", "input detail"],
+      "selectors": ["verb", "detail"],
+      "match": {
+        "verb=written, detail=undated": "Geschrieben vom KI-Client {client}",
+        "verb=written, detail=dated": "Geschrieben vom KI-Client {client} am {date}",
+        "verb=written, detail=you": "Geschrieben vom KI-Client {client} am {date}, danach von dir bearbeitet",
+        "verb=written, detail=*": "Geschrieben vom KI-Client {client} am {date}, danach bearbeitet von {editor}",
+        "verb=*, detail=undated": "Bearbeitet vom KI-Client {client}",
+        "verb=*, detail=dated": "Bearbeitet vom KI-Client {client} am {date}",
+        "verb=*, detail=you": "Bearbeitet vom KI-Client {client} am {date}, danach von dir bearbeitet",
+        "verb=*, detail=*": "Bearbeitet vom KI-Client {client} am {date}, danach bearbeitet von {editor}"
+      }
+    }
+  ],
+  "notes_ai_client_unnamed": "KI",
+  "notes_via": "über {client}",
+  "notes_via_written_tip": "Geschrieben von {client}",
+  "notes_via_changed_tip": "Zuletzt geändert von {client}",
+
+  "notes_publish": "Veröffentlichen",
+  "notes_publish_tip": "In einem gemeinsamen Bereich veröffentlichen",
+  "notes_publish_named_aria": "{title} veröffentlichen",
+  "notes_publish_title": "„{title}“ veröffentlichen",
+  "notes_publish_description": "Versionsverlauf und Kommentare der Notiz werden dabei gelöscht.",
+  "notes_publish_no_space": "Es gibt keinen Bereich, in dem du schreiben kannst.",
+  "notes_publish_field_space": "Bereich",
+  "notes_publish_field_inside": "Übergeordnete Seite",
+  "notes_publish_top_level": "Oberste Ebene",
+  "notes_publish_toast_done": "Veröffentlicht",
+  "notes_publish_toast_failed": "Nicht veröffentlicht",
+
+  "notes_links_aria": "Links",
+  "notes_links_from": "Verlinkt von",
+  "notes_links_to": "Verlinkt auf",
+
+  "notes_kind_preference": "Vorliebe",
+  "notes_kind_fact": "Fakt",
+  "notes_kind_decision": "Entscheidung",
+  "notes_kind_status": "Status",
+  "notes_kind_pitfall": "Stolperfalle",
+  "notes_kind_howto": "Anleitung",
+  "notes_kind_handoff": "Übergabe",
+  "notes_kind_untyped": "Ohne Art",
+  "notes_kind_none": "Keine Art",
+  "notes_kind_all": "Alle",
+  "notes_kind_filter_aria": "Art",
+  "notes_kind_menu_aria": "Art: {kind}. Art von {title} ändern",
+  "notes_kind_toast_changed": [
+    {
+      "declarations": ["input title", "input kind"],
+      "selectors": ["kind"],
+      "match": {
+        "kind=preference": "{title} ist jetzt als Vorliebe eingeordnet",
+        "kind=fact": "{title} ist jetzt als Fakt eingeordnet",
+        "kind=decision": "{title} ist jetzt als Entscheidung eingeordnet",
+        "kind=status": "{title} ist jetzt als Status eingeordnet",
+        "kind=pitfall": "{title} ist jetzt als Stolperfalle eingeordnet",
+        "kind=howto": "{title} ist jetzt als Anleitung eingeordnet",
+        "kind=handoff": "{title} ist jetzt als Übergabe eingeordnet",
+        "kind=*": "{title} hat jetzt keine Art mehr"
+      }
+    }
+  ],
+  "notes_kind_toast_failed": "Art nicht geändert",
+
+  "notes_hidden_from_ai": "Für KI verborgen",
+  "notes_pinned": "Angeheftet",
+  "notes_pinned_show_all": "Alle {count} angehefteten",
+
+  "notes_switch_on": "Ein",
+  "notes_switch_off": "Aus",
+  "notes_switch_blocked": "Für diesen Workspace aus",
+  "notes_switch_tip_on": "Deine KI kann Einträge lesen und hinzufügen",
+  "notes_switch_tip_off": "Deine KI kann Einträge weder sehen noch hinzufügen",
+  "notes_switch_tip_blocked": "Ein Admin hat das KI-Gedächtnis ausgeschaltet: Deine KI sieht nichts davon",
+  "notes_settings_toast_on": "KI-Gedächtnis eingeschaltet",
+  "notes_settings_toast_off": "KI-Gedächtnis ausgeschaltet",
+  "notes_settings_toast_off_body": "Deine KI kann Einträge weder sehen noch hinzufügen.",
+  "notes_settings_toast_failed": "Einstellung nicht gespeichert",
+
+  "notes_search_placeholder": "Gedächtnis durchsuchen",
+  "notes_sort_aria": "Sortierung",
+  "notes_sort_newest": "Neueste",
+  "notes_sort_updated": "Zuletzt geändert",
+  "notes_sort_title": "Titel",
+  "notes_client_filter_aria": "Geschrieben von",
+  "notes_client_filter_all": "Alle Clients",
+
+  "notes_filter_button": "Filter",
+  "notes_filter_button_active_aria": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Filter, {count} aktiv",
+        "countPlural=other": "Filter, {count} aktiv"
+      }
+    }
+  ],
+  "notes_filter_group_show": "Anzeigen",
+  "notes_filter_group_tag": "Tag",
+  "notes_filter_show_all": "Alle Einträge",
+  "notes_filter_tag_search": "Tag suchen",
+  "notes_filter_tag_no_match": "Kein passendes Tag",
+  "notes_filter_tag_empty": "Noch keine Tags",
+  "notes_filter_active_aria": "Aktive Filter",
+  "notes_filter_remove_aria": "Filter entfernen: {filter}",
+  "notes_filter_chip_tag": "Tag {tag}",
+  "notes_filter_chip_since": "Seit {date}",
+  "notes_filter_clear": "Filter zurücksetzen",
+
+  "notes_memory_toast_restored": "Eintrag wiederhergestellt",
+  "notes_memory_toast_not_restored": "Nicht wiederhergestellt",
+  "notes_memory_toast_deleted": "Eintrag gelöscht",
+  "notes_memory_toast_undo": "Rückgängig",
+  "notes_memory_toast_not_deleted": "Nicht gelöscht",
+  "notes_memory_toast_hidden": "{title} ist für KI verborgen",
+  "notes_memory_toast_visible": "{title} ist für KI sichtbar",
+  "notes_memory_toast_unpinned": "{title} ist nicht mehr angeheftet",
+  "notes_memory_toast_not_changed": "Nicht geändert",
+  "notes_memory_load_failed": "Das KI-Gedächtnis wurde nicht geladen.",
+  "notes_memory_off_banner": "Aus: Deine KI kann diese Einträge nicht sehen",
+  "notes_memory_empty_filtered": "Kein Eintrag passt",
+  "notes_memory_empty_off": "Das KI-Gedächtnis ist aus",
+  "notes_memory_empty": "Hier landet, was sich deine KI merkt",
+  "notes_memory_connect": "KI verbinden",
+  "notes_live_new": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} neuer",
+        "countPlural=other": "{count} neue"
+      }
+    }
+  ],
+  "notes_live_new_entries": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} neuer Eintrag",
+        "countPlural=other": "{count} neue Einträge"
+      }
+    }
+  ],
+
+  "notes_day_today": "Heute",
+  "notes_day_yesterday": "Gestern",
+  "notes_day_weekday_day": "{weekday}. {day}.",
+  "notes_handoff_label": "Letztes Gespräch",
+  "notes_expiry_expired": "Abgelaufen",
+  "notes_expiry_today": "Läuft heute ab",
+  "notes_expiry_tomorrow": "Läuft morgen ab",
+  "notes_expiry_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Läuft in {count} Tag ab",
+        "countPlural=other": "Läuft in {count} Tagen ab"
+      }
+    }
+  ],
+
+  "notes_entry_edit": "Bearbeiten",
+  "notes_entry_pin": "Anheften",
+  "notes_entry_unpin": "Nicht mehr anheften",
+  "notes_entry_pin_aria": "{title} anheften",
+  "notes_entry_hide_from_ai": "Vor KI verbergen",
+  "notes_entry_show_to_ai": "Für KI sichtbar machen",
+  "notes_entry_show_to_ai_aria": "{title} für KI sichtbar machen",
+  "notes_entry_tags_edit": "Tags bearbeiten",
+  "notes_entry_tags_add": "Tags hinzufügen",
+  "notes_entry_tags_aria": "Tags von {title}",
+  "notes_entry_keep": "Behalten, ohne Ablauf",
+  "notes_entry_delete": "Löschen",
+  "notes_entry_more_aria": "Weitere Aktionen für {title}",
+  "notes_entry_links_aria": "Verlinkte Seiten",
+  "notes_entry_links_more_aria": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} weitere verlinkte Seite",
+        "countPlural=other": "{count} weitere verlinkte Seiten"
+      }
+    }
+  ],
+  "notes_entry_read": "Von KI gelesen {#time}{when}{/time}",
+  "notes_entry_read_count_aria": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Mal",
+        "countPlural=other": "{count} Mal"
+      }
+    }
+  ],
+
+  "notes_tags_aria": "Tags",
+  "notes_tags_filter_aria": "Einträge mit dem Tag {tag} anzeigen",
+  "notes_tags_remove_aria": "Tag {tag} entfernen",
+  "notes_tags_placeholder": "Tags hinzufügen",
+  "notes_tags_placeholder_more": "Tag hinzufügen",
+  "notes_tags_placeholder_full": "{count} von {max}",
+  "notes_tags_done": "Fertig",
+  "notes_tags_suggested_aria": "Vorgeschlagene Tags",
+
+  "notes_opt_in_title": "Gib deiner KI ein Gedächtnis",
+  "notes_opt_in_title_compact": "KI-Gedächtnis einschalten?",
+  "notes_opt_in_point_private": "Nur du kannst es sehen",
+  "notes_opt_in_point_control": "Du kannst alles lesen, bearbeiten, verbergen oder löschen",
+  "notes_opt_in_point_training": "Wird nie zum Trainieren von Modellen verwendet",
+  "notes_opt_in_point_off": "Jederzeit ausschaltbar; deine KI sieht dann nichts mehr",
+  "notes_opt_in_turn_on": "Einschalten",
+  "notes_opt_in_not_now": "Nicht jetzt",
+  "notes_opt_in_privacy_link": "Details zum Datenschutz",
+  "notes_opt_in_privacy_link_hint": "(öffnet die Datenschutz-Dokumentation in einem neuen Tab)",
+
+  "notes_index_title": "Was deine KI sieht",
+  "notes_index_aria": "Gedächtnis-Index",
+  "notes_index_off": "KI-Gedächtnis ist aus",
+  "notes_index_off_title": "Solange das KI-Gedächtnis aus ist, sieht deine KI nichts",
+  "notes_index_tokens_approx": "≈ {tokens} Tokens",
+  "notes_index_tokens_exact": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Token",
+        "countPlural=other": "{count} Tokens"
+      }
+    }
+  ],
+  "notes_index_copy": "Index kopieren",
+
+  "notes_import_open": "Importieren",
+  "notes_import_title": "Gedächtnis importieren",
+  "notes_import_title_review": "Import prüfen",
+  "notes_import_text_label": "Inhalt für den Import",
+  "notes_import_text_placeholder": "Füg ein, was ChatGPT oder Claude über dich gespeichert hat, eine Markdown-Liste oder JSON",
+  "notes_import_drop": "Zum Importieren ablegen",
+  "notes_import_choose_file": "Datei auswählen",
+  "notes_import_file_hint": ".txt, .md oder .json – oder oben ablegen",
+  "notes_import_characters": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} Zeichen",
+        "countPlural=other": "{countText} Zeichen"
+      }
+    }
+  ],
+  "notes_import_hint_chatgpt": "Einstellungen › Personalisierung › Erinnerungen verwalten, dann alle kopieren",
+  "notes_import_hint_claude": "„Settings“ › „Capabilities“ › „Memory“, dann die Zusammenfassung kopieren",
+  "notes_import_error_file_type": "Wähl eine .txt-, .md- oder .json-Datei.",
+  "notes_import_error_too_long": "Die Datei ist zu lang: höchstens {max} Zeichen auf einmal.",
+  "notes_import_error_nothing": "In diesem Text wurde nichts zum Importieren gefunden.",
+  "notes_import_review_hint": "Gespeichert wird erst, nachdem du alles geprüft hast",
+  "notes_import_review": "Prüfen",
+  "notes_import_reading": "Wird gelesen…",
+  "notes_import_back": "Zurück",
+  "notes_import_importing": "Wird importiert…",
+  "notes_import_submit": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Eintrag importieren",
+        "countPlural=other": "{count} Einträge importieren"
+      }
+    }
+  ],
+  "notes_import_list_aria": "Einträge für den Import",
+  "notes_import_select_all": "Alle auswählen",
+  "notes_import_select_none": "Auswahl aufheben",
+  "notes_import_all": "Alle",
+  "notes_import_none": "Keine",
+  "notes_import_selected": [
+    {
+      "declarations": ["input selected", "input total", "local selectedPlural = selected: plural"],
+      "selectors": ["selectedPlural"],
+      "match": {
+        "selectedPlural=one": "{selected} von {total} ausgewählt",
+        "selectedPlural=other": "{selected} von {total} ausgewählt"
+      }
+    }
+  ],
+  "notes_import_flagged": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} markiert und ausgelassen",
+        "countPlural=other": "{count} markiert und ausgelassen"
+      }
+    }
+  ],
+  "notes_import_truncated": "{total} gefunden, die ersten {shown} stehen hier. Importier den Rest danach.",
+  "notes_import_row_select_aria": "Nr. {position} importieren: {title}",
+  "notes_import_row_title_aria": "Titel von Nr. {position}",
+  "notes_import_row_title_placeholder": "Titel",
+  "notes_import_row_kind_aria": "Art von Nr. {position}",
+  "notes_import_row_tags_aria": "Tags von Nr. {position}",
+  "notes_import_row_section": "in „{section}“",
+  "notes_import_flag_empty": "Leer",
+  "notes_import_flag_long": "Lang, wird gekürzt",
+  "notes_import_duplicate_similar": "Ähnlich wie „{title}“",
+  "notes_import_duplicate_saved": "Schon gespeichert als „{title}“",
+  "notes_import_duplicate_same": "Identisch mit Nr. {position}",
+  "notes_import_secrets_removed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Geheimnis entfernt",
+        "countPlural=other": "{count} Geheimnisse entfernt"
+      }
+    }
+  ],
+  "notes_import_show_all": "Alles anzeigen",
+  "notes_import_show_less": "Weniger anzeigen",
+  "notes_import_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Eintrag importiert",
+        "countPlural=other": "{count} Einträge importiert"
+      }
+    }
+  ],
+  "notes_import_done_skipped": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} leerer übersprungen",
+        "countPlural=other": "{count} leere übersprungen"
+      }
+    }
+  ],
+  "notes_import_done_back": "Zurück zum KI-Gedächtnis",
+  "notes_import_done_more": "Weitere importieren",
+
+  "notes_privacy_download": "Herunterladen",
+  "notes_privacy_download_hint": "Alle Einträge mit ihrem Verlauf, auch die aus dem Papierkorb.",
+  "notes_privacy_download_preparing": "Wird vorbereitet…",
+  "notes_privacy_download_part": "Teil {part} von {parts}…",
+  "notes_privacy_download_failed": "Download fehlgeschlagen",
+  "notes_privacy_retention": "Automatisch löschen",
+  "notes_privacy_retention_control": "{#label}Löschen nach{/label} {#options/} {#unit}Monaten{/unit}",
+  "notes_privacy_retention_off": "Aus",
+  "notes_privacy_retention_months_aria": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Monat",
+        "countPlural=other": "{count} Monate"
+      }
+    }
+  ],
+  "notes_privacy_retention_hint": "Gelöscht werden Einträge, die so lange weder geändert noch von einer KI gelesen wurden. Angeheftete bleiben.",
+  "notes_privacy_retention_capped": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Dein Workspace löscht Einträge nach spätestens {count} Monat, auch angeheftete.",
+        "countPlural=other": "Dein Workspace löscht Einträge nach spätestens {count} Monaten, auch angeheftete."
+      }
+    }
+  ],
+  "notes_privacy_notices": "Hinweise",
+  "notes_privacy_notices_title": "Hinweise in der Inbox",
+  "notes_privacy_notices_description": "Wenn eine KI Einträge speichert oder ändert.",
+  "notes_privacy_activity": "KI-Aktivität",
+  "notes_privacy_erase": "Alles löschen",
+  "notes_privacy_erase_button": "Gesamtes KI-Gedächtnis löschen",
+  "notes_privacy_erase_summary": [
+    {
+      "declarations": ["input count", "input trashed", "input trash", "local countPlural = count: plural"],
+      "selectors": ["trash", "countPlural"],
+      "match": {
+        "trash=none, countPlural=one": "{count} Eintrag. Notizen, die nicht zum KI-Gedächtnis gehören, bleiben erhalten.",
+        "trash=none, countPlural=other": "{count} Einträge. Notizen, die nicht zum KI-Gedächtnis gehören, bleiben erhalten.",
+        "trash=*, countPlural=one": "{count} Eintrag, davon {trashed} im Papierkorb. Notizen, die nicht zum KI-Gedächtnis gehören, bleiben erhalten.",
+        "trash=*, countPlural=other": "{count} Einträge, davon {trashed} im Papierkorb. Notizen, die nicht zum KI-Gedächtnis gehören, bleiben erhalten."
+      }
+    }
+  ],
+  "notes_privacy_erase_title": "Gesamtes KI-Gedächtnis löschen?",
+  "notes_privacy_erase_description": [
+    {
+      "declarations": ["input count", "input trashed", "input trash", "local countPlural = count: plural"],
+      "selectors": ["trash", "countPlural"],
+      "match": {
+        "trash=none, countPlural=one": "{count} Eintrag. Er wird endgültig gelöscht und lässt sich nicht wiederherstellen.",
+        "trash=none, countPlural=other": "{count} Einträge. Sie werden endgültig gelöscht und lassen sich nicht wiederherstellen.",
+        "trash=*, countPlural=one": "{count} Eintrag, davon {trashed} im Papierkorb. Er wird endgültig gelöscht und lässt sich nicht wiederherstellen.",
+        "trash=*, countPlural=other": "{count} Einträge, davon {trashed} im Papierkorb. Sie werden endgültig gelöscht und lassen sich nicht wiederherstellen."
+      }
+    }
+  ],
+  "notes_privacy_erase_download_first": "Vorher herunterladen",
+  "notes_privacy_erase_confirm_label": "Gib zur Bestätigung {#code}{phrase}{/code} ein",
+  "notes_privacy_erase_confirm": "Alles löschen",
+  "notes_privacy_erase_deleting": "Wird gelöscht…",
+  "notes_privacy_erase_toast_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Eintrag endgültig gelöscht",
+        "countPlural=other": "{count} Einträge endgültig gelöscht"
+      }
+    }
+  ],
+
+  "notes_access_empty": "Noch keine KI-Aktivität.",
+  "notes_access_col_when": "Wann",
+  "notes_access_col_client": "Client",
+  "notes_access_col_action": "Aktion",
+  "notes_access_col_count": "Anzahl",
+  "notes_access_client_you": "Du",
+  "notes_access_refused": "Abgelehnt: {reason}",
+  "notes_access_outcome_memory_undecided": "KI-Gedächtnis nicht eingeschaltet",
+  "notes_access_outcome_memory_off": "KI-Gedächtnis aus",
+  "notes_access_outcome_not_found": "Nicht gefunden",
+  "notes_access_action_recall_index": "Index abrufen",
+  "notes_access_action_recall_search": "Gedächtnis durchsuchen",
+  "notes_access_action_recall_timeline": "Zeitleiste abrufen",
+  "notes_access_action_fetch": "Abrufen",
+  "notes_access_action_search": "Suchen",
+  "notes_access_action_remember": "Merken",
+  "notes_access_action_update": "Aktualisieren",
+  "notes_access_action_forget": "Vergessen",
+  "notes_access_action_create": "Notiz erstellen",
+  "notes_access_action_list": "Notizen auflisten",
+  "notes_access_action_recent_changes": "Letzte Änderungen",
+  "notes_access_action_import": "Import",
+  "notes_access_action_erase_all": "Gesamtes KI-Gedächtnis löschen"
+}

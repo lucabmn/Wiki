@@ -1,6 +1,7 @@
+import { m } from "@octavo/i18n/messages";
 import { toast } from "@octavo/ui/toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { errorMessage } from "#/components/shell/network-status.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
 export type MemorySettings = Awaited<ReturnType<typeof client.notes.settings>>;
@@ -47,14 +48,18 @@ export function useMemorySettings() {
       if (patch.aiMemoryEnabled !== undefined) {
         toast.add(
           settings.aiMemoryEnabled
-            ? { title: "AI memory on" }
-            : { title: "AI memory off", description: "Your AI cannot see or add entries." },
+            ? { title: m.notes_settings_toast_on() }
+            : { title: m.notes_settings_toast_off(), description: m.notes_settings_toast_off_body() },
         );
       }
     },
     onError: (error, _value, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous);
-      toast.add({ title: "Setting not saved", description: errorMessage(error), type: "error" });
+      toast.add({
+        title: m.notes_settings_toast_failed(),
+        description: errorMessage(error),
+        type: "error",
+      });
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: orpc.integration.status.key() });

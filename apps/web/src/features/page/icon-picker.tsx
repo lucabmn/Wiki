@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Popover } from "@octavo/ui/popover";
 import { Smiley } from "@phosphor-icons/react";
 import { useState } from "react";
@@ -26,7 +27,7 @@ export function IconPicker({
         icon ? (
           <button
             type="button"
-            aria-label="Change page icon"
+            aria-label={m.page_icon_change_aria()}
             className="-ml-1 rounded-md px-1 text-5xl leading-none hover:bg-hover"
           >
             {icon}
@@ -36,7 +37,7 @@ export function IconPicker({
             type="button"
             className="-ml-2 inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-sm text-subtle hover:bg-hover hover:text-fg"
           >
-            <Smiley size={16} /> Add icon
+            <Smiley size={16} /> {m.page_icon_add()}
           </button>
         )
       }
@@ -48,7 +49,7 @@ export function IconPicker({
           onClick={() => pick(null)}
           className="mt-2 h-8 w-full rounded-md text-sm text-muted hover:bg-hover hover:text-fg"
         >
-          Remove icon
+          {m.page_icon_remove()}
         </button>
       ) : null}
     </Popover>

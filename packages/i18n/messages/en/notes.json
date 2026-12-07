@@ -1,0 +1,497 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "notes_new": "New note",
+  "notes_new_shortcut": "Ctrl Alt N",
+  "notes_toast_not_created": "Note not created",
+  "notes_list_heading": "Notes",
+  "notes_empty_title": "Write your first note",
+  "notes_draft_badge": "Draft",
+  "notes_entries_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry",
+        "countPlural=other": "{count} entries"
+      }
+    }
+  ],
+  "notes_load_failed": "Did not load.",
+  "notes_show_more": "Show more",
+  "notes_show_more_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Show more ({count})",
+        "countPlural=other": "Show more ({count})"
+      }
+    }
+  ],
+
+  "notes_mark_private": "Only you",
+  "notes_mark_private_tip": "Only you can see this",
+  "notes_mark_memory_tip": "AI memory, only you can see this",
+  "notes_ai_text": [
+    {
+      "declarations": ["input client", "input editor", "input verb", "input after"],
+      "selectors": ["verb", "after"],
+      "match": {
+        "verb=written, after=none": "Written by {client}",
+        "verb=written, after=you": "Written by {client} · edited by you",
+        "verb=written, after=*": "Written by {client} · edited by {editor}",
+        "verb=*, after=none": "Edited by {client}",
+        "verb=*, after=you": "Edited by {client} · edited by you",
+        "verb=*, after=*": "Edited by {client} · edited by {editor}"
+      }
+    }
+  ],
+  "notes_ai_label": [
+    {
+      "declarations": ["input client", "input editor", "input date", "input verb", "input detail"],
+      "selectors": ["verb", "detail"],
+      "match": {
+        "verb=written, detail=undated": "Written by the AI client {client}",
+        "verb=written, detail=dated": "Written by the AI client {client} on {date}",
+        "verb=written, detail=you": "Written by the AI client {client} on {date}, then edited by you",
+        "verb=written, detail=*": "Written by the AI client {client} on {date}, then edited by {editor}",
+        "verb=*, detail=undated": "Edited by the AI client {client}",
+        "verb=*, detail=dated": "Edited by the AI client {client} on {date}",
+        "verb=*, detail=you": "Edited by the AI client {client} on {date}, then edited by you",
+        "verb=*, detail=*": "Edited by the AI client {client} on {date}, then edited by {editor}"
+      }
+    }
+  ],
+  "notes_ai_client_unnamed": "AI",
+  "notes_via": "via {client}",
+  "notes_via_written_tip": "Written by {client}",
+  "notes_via_changed_tip": "Last changed by {client}",
+
+  "notes_publish": "Publish",
+  "notes_publish_tip": "Publish to a shared space",
+  "notes_publish_named_aria": "Publish {title}",
+  "notes_publish_title": "Publish “{title}”",
+  "notes_publish_description": "Its version history and comments are deleted.",
+  "notes_publish_no_space": "There is no space you can write in.",
+  "notes_publish_field_space": "Space",
+  "notes_publish_field_inside": "Inside",
+  "notes_publish_top_level": "Top level",
+  "notes_publish_toast_done": "Published",
+  "notes_publish_toast_failed": "Not published",
+
+  "notes_links_aria": "Links",
+  "notes_links_from": "Linked from",
+  "notes_links_to": "Links to",
+
+  "notes_kind_preference": "Preference",
+  "notes_kind_fact": "Fact",
+  "notes_kind_decision": "Decision",
+  "notes_kind_status": "Status",
+  "notes_kind_pitfall": "Pitfall",
+  "notes_kind_howto": "How-to",
+  "notes_kind_handoff": "Handoff",
+  "notes_kind_untyped": "Untyped",
+  "notes_kind_none": "No kind",
+  "notes_kind_all": "All",
+  "notes_kind_filter_aria": "Kind",
+  "notes_kind_menu_aria": "Kind: {kind}. Change kind of {title}",
+  "notes_kind_toast_changed": [
+    {
+      "declarations": ["input title", "input kind"],
+      "selectors": ["kind"],
+      "match": {
+        "kind=preference": "{title} is now Preference",
+        "kind=fact": "{title} is now Fact",
+        "kind=decision": "{title} is now Decision",
+        "kind=status": "{title} is now Status",
+        "kind=pitfall": "{title} is now Pitfall",
+        "kind=howto": "{title} is now How-to",
+        "kind=handoff": "{title} is now Handoff",
+        "kind=*": "{title} is now untyped"
+      }
+    }
+  ],
+  "notes_kind_toast_failed": "Kind not changed",
+
+  "notes_hidden_from_ai": "Hidden from AI",
+  "notes_pinned": "Pinned",
+  "notes_pinned_show_all": "All {count} pinned",
+
+  "notes_switch_on": "On",
+  "notes_switch_off": "Off",
+  "notes_switch_blocked": "Off for this workspace",
+  "notes_switch_tip_on": "Your AI can read and add entries",
+  "notes_switch_tip_off": "Your AI cannot see or add entries",
+  "notes_switch_tip_blocked": "An admin turned AI memory off: your AI sees none of it",
+  "notes_settings_toast_on": "AI memory on",
+  "notes_settings_toast_off": "AI memory off",
+  "notes_settings_toast_off_body": "Your AI cannot see or add entries.",
+  "notes_settings_toast_failed": "Setting not saved",
+
+  "notes_search_placeholder": "Search memory",
+  "notes_sort_aria": "Sort",
+  "notes_sort_newest": "Newest",
+  "notes_sort_updated": "Last changed",
+  "notes_sort_title": "Title",
+  "notes_client_filter_aria": "Written by",
+  "notes_client_filter_all": "All clients",
+
+  "notes_filter_button": "Filter",
+  "notes_filter_button_active_aria": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Filter, {count} active",
+        "countPlural=other": "Filter, {count} active"
+      }
+    }
+  ],
+  "notes_filter_group_show": "Show",
+  "notes_filter_group_tag": "Tag",
+  "notes_filter_show_all": "All entries",
+  "notes_filter_tag_search": "Find a tag",
+  "notes_filter_tag_no_match": "No such tag",
+  "notes_filter_tag_empty": "No tags yet",
+  "notes_filter_active_aria": "Active filters",
+  "notes_filter_remove_aria": "Remove filter: {filter}",
+  "notes_filter_chip_tag": "Tag {tag}",
+  "notes_filter_chip_since": "Since {date}",
+  "notes_filter_clear": "Clear filters",
+
+  "notes_memory_toast_restored": "Memory restored",
+  "notes_memory_toast_not_restored": "Not restored",
+  "notes_memory_toast_deleted": "Memory deleted",
+  "notes_memory_toast_undo": "Undo",
+  "notes_memory_toast_not_deleted": "Not deleted",
+  "notes_memory_toast_hidden": "{title} is hidden from AI",
+  "notes_memory_toast_visible": "{title} is visible to AI",
+  "notes_memory_toast_unpinned": "{title} unpinned",
+  "notes_memory_toast_not_changed": "Not changed",
+  "notes_memory_load_failed": "Memory did not load.",
+  "notes_memory_off_banner": "Off: your AI cannot see these entries",
+  "notes_memory_empty_filtered": "No memory matches",
+  "notes_memory_empty_off": "AI memory is off",
+  "notes_memory_empty": "What your AI remembers lands here",
+  "notes_memory_connect": "Connect an AI",
+  "notes_live_new": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} new",
+        "countPlural=other": "{count} new"
+      }
+    }
+  ],
+  "notes_live_new_entries": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} new entry",
+        "countPlural=other": "{count} new entries"
+      }
+    }
+  ],
+
+  "notes_day_today": "Today",
+  "notes_day_yesterday": "Yesterday",
+  "notes_day_weekday_day": "{weekday} {day}",
+  "notes_handoff_label": "Last conversation",
+  "notes_expiry_expired": "Expired",
+  "notes_expiry_today": "Expires today",
+  "notes_expiry_tomorrow": "Expires tomorrow",
+  "notes_expiry_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Expires in {count} day",
+        "countPlural=other": "Expires in {count} days"
+      }
+    }
+  ],
+
+  "notes_entry_edit": "Edit",
+  "notes_entry_pin": "Pin",
+  "notes_entry_unpin": "Unpin",
+  "notes_entry_pin_aria": "Pin {title}",
+  "notes_entry_hide_from_ai": "Hide from AI",
+  "notes_entry_show_to_ai": "Show to AI",
+  "notes_entry_show_to_ai_aria": "Show {title} to AI",
+  "notes_entry_tags_edit": "Edit tags",
+  "notes_entry_tags_add": "Add tags",
+  "notes_entry_tags_aria": "Tags of {title}",
+  "notes_entry_keep": "Keep, no expiry",
+  "notes_entry_delete": "Delete",
+  "notes_entry_more_aria": "More actions for {title}",
+  "notes_entry_links_aria": "Linked pages",
+  "notes_entry_links_more_aria": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} more linked page",
+        "countPlural=other": "{count} more linked pages"
+      }
+    }
+  ],
+  "notes_entry_read": "Read by AI {#time}{when}{/time}",
+  "notes_entry_read_count_aria": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} time",
+        "countPlural=other": "{count} times"
+      }
+    }
+  ],
+
+  "notes_tags_aria": "Tags",
+  "notes_tags_filter_aria": "Show entries tagged {tag}",
+  "notes_tags_remove_aria": "Remove tag {tag}",
+  "notes_tags_placeholder": "Add tags",
+  "notes_tags_placeholder_more": "Add tag",
+  "notes_tags_placeholder_full": "{count} of {max}",
+  "notes_tags_done": "Done",
+  "notes_tags_suggested_aria": "Suggested tags",
+
+  "notes_opt_in_title": "Let your AI remember",
+  "notes_opt_in_title_compact": "Turn on AI memory?",
+  "notes_opt_in_point_private": "Only you can see it",
+  "notes_opt_in_point_control": "Read, edit, hide or delete anything",
+  "notes_opt_in_point_training": "Never used to train models",
+  "notes_opt_in_point_off": "Turn it off any time; your AI then sees nothing",
+  "notes_opt_in_turn_on": "Turn on",
+  "notes_opt_in_not_now": "Not now",
+  "notes_opt_in_privacy_link": "Privacy details",
+  "notes_opt_in_privacy_link_hint": "(opens the privacy docs in a new tab)",
+
+  "notes_index_title": "What your AI sees",
+  "notes_index_aria": "Memory index",
+  "notes_index_off": "Memory is off",
+  "notes_index_off_title": "Your AI sees nothing while memory is off",
+  "notes_index_tokens_approx": "≈ {tokens} tokens",
+  "notes_index_tokens_exact": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} token",
+        "countPlural=other": "{count} tokens"
+      }
+    }
+  ],
+  "notes_index_copy": "Copy index",
+
+  "notes_import_open": "Import",
+  "notes_import_title": "Import memory",
+  "notes_import_title_review": "Review import",
+  "notes_import_text_label": "Memory to import",
+  "notes_import_text_placeholder": "Paste what ChatGPT or Claude remembers about you, a Markdown list, or JSON",
+  "notes_import_drop": "Drop to import",
+  "notes_import_choose_file": "Choose file",
+  "notes_import_file_hint": ".txt, .md or .json, or drop it above",
+  "notes_import_characters": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} character",
+        "countPlural=other": "{countText} characters"
+      }
+    }
+  ],
+  "notes_import_hint_chatgpt": "Settings › Personalization › Manage memories, then copy them all",
+  "notes_import_hint_claude": "Settings › Capabilities › Memory, then copy the summary",
+  "notes_import_error_file_type": "Choose a .txt, .md or .json file.",
+  "notes_import_error_too_long": "That file is too long: at most {max} characters at a time.",
+  "notes_import_error_nothing": "Nothing to import was found in that text.",
+  "notes_import_review_hint": "Nothing is saved before you review it",
+  "notes_import_review": "Review",
+  "notes_import_reading": "Reading…",
+  "notes_import_back": "Back",
+  "notes_import_importing": "Importing…",
+  "notes_import_submit": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Import {count} entry",
+        "countPlural=other": "Import {count} entries"
+      }
+    }
+  ],
+  "notes_import_list_aria": "Entries to import",
+  "notes_import_select_all": "Select all",
+  "notes_import_select_none": "Select none",
+  "notes_import_all": "All",
+  "notes_import_none": "None",
+  "notes_import_selected": [
+    {
+      "declarations": ["input selected", "input total", "local selectedPlural = selected: plural"],
+      "selectors": ["selectedPlural"],
+      "match": {
+        "selectedPlural=one": "{selected} of {total} selected",
+        "selectedPlural=other": "{selected} of {total} selected"
+      }
+    }
+  ],
+  "notes_import_flagged": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} flagged and left out",
+        "countPlural=other": "{count} flagged and left out"
+      }
+    }
+  ],
+  "notes_import_truncated": "Found {total}; the first {shown} are here. Import the rest afterwards.",
+  "notes_import_row_select_aria": "Import #{position}: {title}",
+  "notes_import_row_title_aria": "Title of #{position}",
+  "notes_import_row_title_placeholder": "Title",
+  "notes_import_row_kind_aria": "Kind of #{position}",
+  "notes_import_row_tags_aria": "Tags of #{position}",
+  "notes_import_row_section": "in “{section}”",
+  "notes_import_flag_empty": "Empty",
+  "notes_import_flag_long": "Long, will be shortened",
+  "notes_import_duplicate_similar": "Similar to “{title}”",
+  "notes_import_duplicate_saved": "Already saved as “{title}”",
+  "notes_import_duplicate_same": "Same as #{position}",
+  "notes_import_secrets_removed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} secret removed",
+        "countPlural=other": "{count} secrets removed"
+      }
+    }
+  ],
+  "notes_import_show_all": "Show all",
+  "notes_import_show_less": "Show less",
+  "notes_import_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry imported",
+        "countPlural=other": "{count} entries imported"
+      }
+    }
+  ],
+  "notes_import_done_skipped": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} empty skipped",
+        "countPlural=other": "{count} empty skipped"
+      }
+    }
+  ],
+  "notes_import_done_back": "Back to AI memory",
+  "notes_import_done_more": "Import more",
+
+  "notes_privacy_download": "Download",
+  "notes_privacy_download_hint": "Every entry with its history, also from the trash.",
+  "notes_privacy_download_preparing": "Preparing…",
+  "notes_privacy_download_part": "Part {part} of {parts}…",
+  "notes_privacy_download_failed": "Download failed",
+  "notes_privacy_retention": "Auto-delete",
+  "notes_privacy_retention_control": "{#label}Delete after{/label} {#options/} {#unit}months{/unit}",
+  "notes_privacy_retention_off": "Off",
+  "notes_privacy_retention_months_aria": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} month",
+        "countPlural=other": "{count} months"
+      }
+    }
+  ],
+  "notes_privacy_retention_hint": "Entries neither changed nor read by AI for that long. Pinned ones stay.",
+  "notes_privacy_retention_capped": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Your workspace deletes entries after {count} month at most, pinned ones too.",
+        "countPlural=other": "Your workspace deletes entries after {count} months at most, pinned ones too."
+      }
+    }
+  ],
+  "notes_privacy_notices": "Notices",
+  "notes_privacy_notices_title": "Inbox notices",
+  "notes_privacy_notices_description": "When an AI saves or changes memory.",
+  "notes_privacy_activity": "AI activity",
+  "notes_privacy_erase": "Delete everything",
+  "notes_privacy_erase_button": "Delete all memory",
+  "notes_privacy_erase_summary": [
+    {
+      "declarations": ["input count", "input trashed", "input trash", "local countPlural = count: plural"],
+      "selectors": ["trash", "countPlural"],
+      "match": {
+        "trash=none, countPlural=one": "{count} entry. Notes that are not memory stay.",
+        "trash=none, countPlural=other": "{count} entries. Notes that are not memory stay.",
+        "trash=*, countPlural=one": "{count} entry, {trashed} of them in the trash. Notes that are not memory stay.",
+        "trash=*, countPlural=other": "{count} entries, {trashed} of them in the trash. Notes that are not memory stay."
+      }
+    }
+  ],
+  "notes_privacy_erase_title": "Delete all AI memory?",
+  "notes_privacy_erase_description": [
+    {
+      "declarations": ["input count", "input trashed", "input trash", "local countPlural = count: plural"],
+      "selectors": ["trash", "countPlural"],
+      "match": {
+        "trash=none, countPlural=one": "{count} entry. Gone for good: there is no undo.",
+        "trash=none, countPlural=other": "{count} entries. Gone for good: there is no undo.",
+        "trash=*, countPlural=one": "{count} entry, {trashed} of them in the trash. Gone for good: there is no undo.",
+        "trash=*, countPlural=other": "{count} entries, {trashed} of them in the trash. Gone for good: there is no undo."
+      }
+    }
+  ],
+  "notes_privacy_erase_download_first": "Download first",
+  "notes_privacy_erase_confirm_label": "Type {#code}{phrase}{/code} to confirm",
+  "notes_privacy_erase_confirm": "Delete everything",
+  "notes_privacy_erase_deleting": "Deleting…",
+  "notes_privacy_erase_toast_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry deleted for good",
+        "countPlural=other": "{count} entries deleted for good"
+      }
+    }
+  ],
+
+  "notes_access_empty": "No AI activity yet.",
+  "notes_access_col_when": "When",
+  "notes_access_col_client": "Client",
+  "notes_access_col_action": "Action",
+  "notes_access_col_count": "Count",
+  "notes_access_client_you": "You",
+  "notes_access_refused": "Refused: {reason}",
+  "notes_access_outcome_memory_undecided": "Memory not turned on",
+  "notes_access_outcome_memory_off": "Memory off",
+  "notes_access_outcome_not_found": "Not found",
+  "notes_access_action_recall_index": "Recall index",
+  "notes_access_action_recall_search": "Recall search",
+  "notes_access_action_recall_timeline": "Recall timeline",
+  "notes_access_action_fetch": "Fetch",
+  "notes_access_action_search": "Search",
+  "notes_access_action_remember": "Remember",
+  "notes_access_action_update": "Update",
+  "notes_access_action_forget": "Forget",
+  "notes_access_action_create": "Create note",
+  "notes_access_action_list": "List notes",
+  "notes_access_action_recent_changes": "Recent changes",
+  "notes_access_action_import": "Import",
+  "notes_access_action_erase_all": "Delete all memory"
+}

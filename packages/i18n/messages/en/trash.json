@@ -1,0 +1,13 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "trash_item_deleted": "{#link}{place}{/link}, deleted {#time/}",
+  "trash_restore": "Restore",
+  "trash_delete_permanently": "Delete permanently",
+  "trash_delete_title": "Delete this page for good?",
+  "trash_delete_description": "“{title}” and the pages inside it are deleted permanently.",
+  "trash_empty": "The trash is empty.",
+  "trash_toast_restored": "Restored",
+  "trash_toast_not_restored": "Not restored",
+  "trash_toast_deleted": "Deleted",
+  "trash_toast_not_deleted": "Not deleted"
+}

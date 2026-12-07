@@ -4,6 +4,8 @@
  * syntax removed, because the people approving do not read Markdown.
  */
 
+import { m } from "@octavo/i18n/messages";
+
 export type BlockKind = "heading" | "paragraph" | "item" | "task" | "quote" | "code" | "row" | "rule";
 
 export type Block = {
@@ -37,7 +39,7 @@ export function inlineText(markdown: string): string {
   const escaped: string[] = [];
   return markdown
     .replace(/\\([\\`*_{}[\]()#+\-.!|=~<>])/g, (_, c: string) => `${escaped.push(c) - 1}`)
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, (_, alt: string) => (alt ? `[${alt}]` : "[image]"))
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, (_, alt: string) => (alt ? `[${alt}]` : m.inbox_diff_image()))
     .replace(/\[([^\]]*)\]\((?:[^()]|\([^)]*\))*\)/g, "$1")
     .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, title: string, label?: string) => label ?? title)
     .replace(/<\/?(?:span|mark|u|sub|sup|br)[^>]*>/gi, "")
@@ -118,12 +120,13 @@ export function toBlocks(markdown: string): Block[] {
       const first = quoted[0] ?? "";
       const callout = CALLOUT.exec(first.trim());
       const body = callout ? quoted.slice(1) : quoted;
-      const label = callout?.[1] ? `${callout[1][0]}${callout[1].slice(1).toLowerCase()}: ` : "";
+      const quote = inlineText(body.join("\n"));
       blocks.push({
         kind: "quote",
         level: 0,
         raw: quoted.join("\n"),
-        text: label + inlineText(body.join("\n")),
+        // A callout reads as "Note: …", like its heading on the page.
+        text: callout?.[1] ? m.inbox_diff_callout({ kind: callout[1].toLowerCase(), text: quote }) : quote,
       });
       continue;
     }

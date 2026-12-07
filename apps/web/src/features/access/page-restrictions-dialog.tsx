@@ -1,4 +1,6 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import type { AppOutputs } from "@octavo/api";
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
 import { IconButton } from "@octavo/ui/icon-button";
@@ -10,7 +12,7 @@ import { LockSimple, LockSimpleOpen, X } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { sessionQuery } from "#/lib/session.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { SubjectLine, SubjectPicker } from "./subject-picker.tsx";
@@ -22,11 +24,10 @@ type Mode = "everyone" | "only";
 /** null: everyone with access to the space. */
 type Draft = Record<Kind, Subject[] | null>;
 
-const TITLES: Record<Kind, string> = { view: "Who can view", edit: "Who can edit" };
-const MODE_OPTIONS: ReadonlyArray<{ value: Mode; label: string }> = [
-  { value: "everyone", label: "Everyone with access to the space" },
-  { value: "only", label: "Only these people and groups" },
-];
+const TITLES: Record<Kind, () => string> = {
+  view: m.access_restrictions_view_title,
+  edit: m.access_restrictions_edit_title,
+};
 
 const draftOf = (r: Restrictions): Draft => ({
   view: r.view.length ? r.view : null,
@@ -53,16 +54,19 @@ function Section({
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={id} className="text-sm font-medium text-fg">
-          {TITLES[kind]}
+          {TITLES[kind]()}
         </h3>
         <div className="w-full sm:w-72">
           <Select<Mode>
-            aria-label={TITLES[kind]}
+            aria-label={TITLES[kind]()}
             disabled={readOnly}
             value={list ? "only" : "everyone"}
             // Whoever restricts a page stays on the list (the server adds them too).
             onValueChange={(mode) => onChange(mode === "everyone" ? null : me ? [me] : [])}
-            options={MODE_OPTIONS}
+            options={[
+              { value: "everyone", label: m.access_restrictions_mode_everyone() },
+              { value: "only", label: m.access_restrictions_mode_only() },
+            ]}
           />
         </div>
       </div>
@@ -80,11 +84,11 @@ function Section({
                 <li key={subjectKey(s)} className="py-2">
                   <SubjectLine
                     subject={s}
-                    note={me && subjectKey(me) === subjectKey(s) ? "(you)" : undefined}
+                    note={me && subjectKey(me) === subjectKey(s) ? m.common_you_note() : undefined}
                     trailing={
                       readOnly ? null : (
                         <IconButton
-                          label={`Remove ${s.name}`}
+                          label={m.access_remove_subject({ name: s.name })}
                           size="sm"
                           onClick={() => onChange(list.filter((x) => subjectKey(x) !== subjectKey(s)))}
                         >
@@ -97,7 +101,7 @@ function Section({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">Nobody yet</p>
+            <p className="text-sm text-muted">{m.common_nobody_yet()}</p>
           )}
         </div>
       ) : null}
@@ -116,16 +120,31 @@ function Inherited({ items }: { items: Restrictions["inherited"] }) {
         >
           <LockSimple size={15} weight="bold" aria-hidden className="mt-0.5 shrink-0 text-fg" />
           <span className="min-w-0">
-            From{" "}
-            <Link
-              to="/pages/$pageId"
-              params={{ pageId: item.pageId }}
-              className="font-medium text-fg underline-offset-2 hover:underline"
-            >
-              {item.title || "Untitled"}
-            </Link>
-            {item.view.length ? <span className="block">View: {names(item.view)}</span> : null}
-            {item.edit.length ? <span className="block">Edit: {names(item.edit)}</span> : null}
+            <ParaglideMessage
+              message={m.access_restrictions_inherited_from}
+              inputs={{ title: item.title || m.common_untitled() }}
+              markup={{
+                link: ({ children }) => (
+                  <Link
+                    to="/pages/$pageId"
+                    params={{ pageId: item.pageId }}
+                    className="font-medium text-fg underline-offset-2 hover:underline"
+                  >
+                    {children}
+                  </Link>
+                ),
+              }}
+            />
+            {item.view.length ? (
+              <span className="block">
+                {m.access_restrictions_inherited_view({ names: names(item.view) })}
+              </span>
+            ) : null}
+            {item.edit.length ? (
+              <span className="block">
+                {m.access_restrictions_inherited_edit({ names: names(item.edit) })}
+              </span>
+            ) : null}
           </span>
         </li>
       ))}
@@ -163,7 +182,7 @@ function Editor({
     onSuccess: (next) => {
       queryClient.setQueryData(orpc.page.restrictions.queryKey({ input: { id: pageId } }), next);
       void queryClient.invalidateQueries({ queryKey: orpc.page.key() });
-      toast.add({ title: "Restrictions saved" });
+      toast.add({ title: m.access_restrictions_toast_saved() });
       onDone();
     },
     onError: (failure) => setError(errorMessage(failure)),
@@ -190,25 +209,25 @@ function Editor({
       <div className="mt-6 flex justify-end gap-2">
         {readOnly ? (
           <Button variant="primary" onClick={onDone}>
-            Close
+            {m.access_close()}
           </Button>
         ) : (
           <>
             <Button variant="ghost" onClick={onDone}>
-              Cancel
+              {m.common_cancel()}
             </Button>
             <Button
               variant="primary"
               disabled={!dirty || save.isPending}
               onClick={() => {
                 if (draft.view?.length === 0 || draft.edit?.length === 0) {
-                  setError("Add someone to each list, or choose everyone.");
+                  setError(m.access_restrictions_error_empty_list());
                   return;
                 }
                 save.mutate();
               }}
             >
-              Save
+              {m.common_save()}
             </Button>
           </>
         )}
@@ -236,11 +255,11 @@ export function PageRestrictionsDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Restrictions"
+      title={m.access_restrictions_title()}
       className="max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto"
     >
       {isError ? (
-        <p className="text-sm text-danger">Restrictions could not be loaded.</p>
+        <p className="text-sm text-danger">{m.access_restrictions_error_load()}</p>
       ) : !data ? (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-9 w-full" />
@@ -271,7 +290,9 @@ export function RestrictionsButton({
 }) {
   const [open, setOpen] = useState(false);
   if (!restricted && !canRestrict) return null;
-  const label = restricted ? "Restricted" : "Restrict";
+  const label = restricted
+    ? m.access_restrictions_button_restricted()
+    : m.access_restrictions_button_restrict();
   return (
     <>
       <Tooltip content={label}>

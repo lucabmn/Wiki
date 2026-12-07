@@ -1,0 +1,5 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "workspace_default_name": "{firstName}'s workspace",
+  "workspace_default_name_unnamed": "My workspace"
+}

@@ -76,26 +76,26 @@ describe("assertSafeUrl", () => {
 describe("assertSafeOutbound", () => {
   it("rejects a public-looking name that resolves to a private address (DNS rebinding style)", async () => {
     await expect(
-      assertSafeOutbound("https://idp.attacker.example", open, "URL", async () => ["127.0.0.1"]),
+      assertSafeOutbound("https://idp.attacker.example", open, "url", async () => ["127.0.0.1"]),
     ).rejects.toThrow("resolves to a private address");
   });
 
   it("rejects when any one of several addresses is private", async () => {
     await expect(
-      assertSafeOutbound("https://idp.example", open, "URL", async () => ["8.8.8.8", "10.0.0.1"]),
+      assertSafeOutbound("https://idp.example", open, "url", async () => ["8.8.8.8", "10.0.0.1"]),
     ).rejects.toThrow(UnsafeUrlError);
   });
 
   it("rejects names that do not resolve", async () => {
     await expect(
-      assertSafeOutbound("https://nope.example", open, "URL", async () => {
+      assertSafeOutbound("https://nope.example", open, "url", async () => {
         throw new Error("ENOTFOUND");
       }),
     ).rejects.toThrow("could not be resolved");
   });
 
   it("accepts a name that resolves publicly", async () => {
-    const url = await assertSafeOutbound("https://id.example.com/x", open, "URL", publicDns);
+    const url = await assertSafeOutbound("https://id.example.com/x", open, "url", publicDns);
     expect(url.pathname).toBe("/x");
   });
 });
@@ -110,7 +110,7 @@ describe("fetchJsonSafely", () => {
       return new Response(null, { status: 302, headers: { location: "http://169.254.169.254/" } });
     }) as unknown as typeof fetch;
     await expect(
-      fetchJsonSafely("https://id.example.com/doc", trustedJson, "discovery URL", fakeFetch),
+      fetchJsonSafely("https://id.example.com/doc", trustedJson, "discovery", fakeFetch),
     ).rejects.toThrow("redirects elsewhere");
     expect(seen?.redirect).toBe("manual");
   });
@@ -119,7 +119,7 @@ describe("fetchJsonSafely", () => {
     const big = JSON.stringify({ pad: "x".repeat(300 * 1024) });
     const fakeFetch = (async () => new Response(big)) as unknown as typeof fetch;
     await expect(
-      fetchJsonSafely("https://id.example.com/doc", trustedJson, "doc", fakeFetch),
+      fetchJsonSafely("https://id.example.com/doc", trustedJson, "discovery", fakeFetch),
     ).rejects.toThrow("unexpectedly large");
   });
 
@@ -129,7 +129,7 @@ describe("fetchJsonSafely", () => {
       called = true;
       return new Response("{}");
     }) as unknown as typeof fetch;
-    await expect(fetchJsonSafely("https://127.0.0.1/doc", open, "doc", fakeFetch)).rejects.toThrow(
+    await expect(fetchJsonSafely("https://127.0.0.1/doc", open, "discovery", fakeFetch)).rejects.toThrow(
       UnsafeUrlError,
     );
     expect(called).toBe(false);

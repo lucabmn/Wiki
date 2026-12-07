@@ -1,0 +1,215 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "inbox_tab_waiting": "Waiting",
+  "inbox_tab_done": "Done",
+  "inbox_status_pending": "Waiting",
+  "inbox_status_approved": "Approved",
+  "inbox_status_applied": "Applied",
+  "inbox_status_rejected": "Rejected",
+  "inbox_status_failed": "Failed",
+  "inbox_list_aria": "Proposals",
+  "inbox_detail_aria": "Proposal",
+  "inbox_list_empty_waiting": "Nothing waiting for you.",
+  "inbox_list_empty_done": "Nothing decided yet.",
+  "inbox_empty_caught_up": "All caught up.",
+  "inbox_proposal_open_page": "Open page",
+  "inbox_proposal_outdated": "The page changed after this was proposed. Approving it will fail.",
+  "inbox_proposal_error_outdated": "The page changed after this was proposed, so it was not applied. Ask for a new proposal.",
+  "inbox_proposal_reject": "Reject",
+  "inbox_proposal_approve": "Approve",
+  "inbox_proposal_toast_failed": "Could not apply it",
+  "inbox_proposal_toast_rejected": "Rejected",
+  "inbox_proposal_toast_approved": "Approved",
+  "inbox_proposal_toast_not_saved": "Not saved",
+  "inbox_proposal_title_create": "New page “{title}”",
+  "inbox_proposal_title_edit": "Edit “{title}”",
+  "inbox_kind_page_create": "New page",
+  "inbox_kind_page_edit": "Page edit",
+  "inbox_kind_other": "Proposal",
+
+  "inbox_notices_heading": "Notices",
+  "inbox_notices_mark_all_read": "Mark all read",
+  "inbox_notice_unread_prefix": "Unread:",
+  "inbox_notice_remove": "Remove: {title}",
+  "inbox_notice_toast_not_removed": "Not removed",
+  "inbox_notice_fallback_title": "Notice",
+  "inbox_notice_client_unknown": "An AI client",
+  "inbox_notice_memory_changed": "{client} changed your memory",
+  "inbox_notice_memory_created": [
+    {
+      "declarations": ["input client", "input created", "local createdPlural = created: plural"],
+      "selectors": ["createdPlural"],
+      "match": {
+        "createdPlural=one": "{client} remembered {created} thing",
+        "createdPlural=other": "{client} remembered {created} things"
+      }
+    }
+  ],
+  "inbox_notice_memory_updated": [
+    {
+      "declarations": ["input client", "input updated", "local updatedPlural = updated: plural"],
+      "selectors": ["updatedPlural"],
+      "match": {
+        "updatedPlural=one": "{client} updated {updated} memory",
+        "updatedPlural=other": "{client} updated {updated} memories"
+      }
+    }
+  ],
+  "inbox_notice_memory_forgotten": [
+    {
+      "declarations": ["input client", "input forgotten", "local forgottenPlural = forgotten: plural"],
+      "selectors": ["forgottenPlural"],
+      "match": {
+        "forgottenPlural=one": "{client} forgot {forgotten} thing",
+        "forgottenPlural=other": "{client} forgot {forgotten} things"
+      }
+    }
+  ],
+  "inbox_notice_memory_created_updated": [
+    {
+      "declarations": [
+        "input client",
+        "input created",
+        "input updated",
+        "local createdPlural = created: plural"
+      ],
+      "selectors": ["createdPlural"],
+      "match": {
+        "createdPlural=one": "{client} remembered {created} thing and updated {updated}",
+        "createdPlural=other": "{client} remembered {created} things and updated {updated}"
+      }
+    }
+  ],
+  "inbox_notice_memory_created_forgotten": [
+    {
+      "declarations": [
+        "input client",
+        "input created",
+        "input forgotten",
+        "local createdPlural = created: plural"
+      ],
+      "selectors": ["createdPlural"],
+      "match": {
+        "createdPlural=one": "{client} remembered {created} thing and forgot {forgotten}",
+        "createdPlural=other": "{client} remembered {created} things and forgot {forgotten}"
+      }
+    }
+  ],
+  "inbox_notice_memory_updated_forgotten": [
+    {
+      "declarations": [
+        "input client",
+        "input updated",
+        "input forgotten",
+        "local updatedPlural = updated: plural"
+      ],
+      "selectors": ["updatedPlural"],
+      "match": {
+        "updatedPlural=one": "{client} updated {updated} memory and forgot {forgotten}",
+        "updatedPlural=other": "{client} updated {updated} memories and forgot {forgotten}"
+      }
+    }
+  ],
+  "inbox_notice_memory_created_updated_forgotten": [
+    {
+      "declarations": [
+        "input client",
+        "input created",
+        "input updated",
+        "input forgotten",
+        "local createdPlural = created: plural"
+      ],
+      "selectors": ["createdPlural"],
+      "match": {
+        "createdPlural=one": "{client} remembered {created} thing, updated {updated} and forgot {forgotten}",
+        "createdPlural=other": "{client} remembered {created} things, updated {updated} and forgot {forgotten}"
+      }
+    }
+  ],
+  "inbox_notice_retention_title": [
+    {
+      "declarations": ["input count", "input date", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} entry deleted on {date}",
+        "countPlural=other": "{count} entries deleted on {date}"
+      }
+    }
+  ],
+  "inbox_notice_retention_title_generic": "Memory entries will be deleted under the workspace limit",
+  "inbox_notice_retention_detail": "Restore from the trash until then.",
+  "inbox_notice_retention_detail_limit": [
+    {
+      "declarations": ["input months", "local monthsPlural = months: plural"],
+      "selectors": ["monthsPlural"],
+      "match": {
+        "monthsPlural=one": "Workspace limit: {months} month. Restore from the trash until then.",
+        "monthsPlural=other": "Workspace limit: {months} months. Restore from the trash until then."
+      }
+    }
+  ],
+
+  "inbox_diff_row_added": "Added:",
+  "inbox_diff_row_removed": "Removed:",
+  "inbox_diff_row_changed": "Changed:",
+  "inbox_diff_stat_changed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} changed",
+        "countPlural=other": "{count} changed"
+      }
+    }
+  ],
+  "inbox_diff_stat_added": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} added",
+        "countPlural=other": "{count} added"
+      }
+    }
+  ],
+  "inbox_diff_stat_removed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} removed",
+        "countPlural=other": "{count} removed"
+      }
+    }
+  ],
+  "inbox_diff_unchanged": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} unchanged block",
+        "countPlural=other": "{count} unchanged blocks"
+      }
+    }
+  ],
+  "inbox_diff_show_changes": "Changes only",
+  "inbox_diff_show_whole": "Whole page",
+  "inbox_diff_no_changes": "No changes to the text.",
+  "inbox_diff_image": "[image]",
+  "inbox_diff_callout": [
+    {
+      "declarations": ["input kind", "input text"],
+      "selectors": ["kind"],
+      "match": {
+        "kind=note": "Note: {text}",
+        "kind=tip": "Tip: {text}",
+        "kind=important": "Important: {text}",
+        "kind=warning": "Warning: {text}",
+        "kind=caution": "Caution: {text}",
+        "kind=info": "Info: {text}",
+        "kind=danger": "Danger: {text}",
+        "kind=*": "{text}"
+      }
+    }
+  ]
+}

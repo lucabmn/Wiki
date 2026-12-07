@@ -16,13 +16,20 @@ export function parsePageRef(ref: string): string {
   if (PAGE_ID.test(value)) return value;
   const match = PAGE_URL.exec(value);
   if (match?.[1]) return match[1];
-  throw new DomainError("INVALID", `"${ref}" is not a page id or an Octavo page URL.`);
+  throw new DomainError(
+    "INVALID",
+    `"${ref}" is not a page id or an Octavo page URL.`,
+    undefined,
+    "mcp.page_ref_invalid",
+  );
 }
 
 export const pageNotFound = (ref: string) =>
   new DomainError(
     "NOT_FOUND",
     `No page "${ref}" exists that you can access. Use search or list_pages to find the right page id.`,
+    undefined,
+    "mcp.page_not_found",
   );
 
 /** The caller's private space; created on first use. */
@@ -47,6 +54,8 @@ export async function resolveSpace(ctx: ToolContext, ref: string): Promise<Space
     throw new DomainError(
       "NOT_FOUND",
       `No space "${ref}" exists that you can access. Use list_spaces to see the spaces you can use.`,
+      undefined,
+      "mcp.space_not_found",
     );
   }
   return found;

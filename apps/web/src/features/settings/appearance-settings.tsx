@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import {
   ArrowsInLineHorizontal,
@@ -16,9 +18,9 @@ import { applyTheme, getTheme, type Theme, THEMES } from "#/lib/theme.ts";
 import { SettingsPage, SettingsSection } from "./settings-page.tsx";
 
 const THEME_ICON: Record<Theme, Icon> = { dark: Moon, light: Sun, system: Desktop };
-const WIDTH: Record<ReadingWidth, { label: string; icon: Icon }> = {
-  normal: { label: "Normal", icon: ArrowsInLineHorizontal },
-  wide: { label: "Wide", icon: ArrowsOutLineHorizontal },
+const WIDTH: Record<ReadingWidth, { label: () => string; icon: Icon }> = {
+  normal: { label: m.settings_reading_width_normal, icon: ArrowsInLineHorizontal },
+  wide: { label: m.settings_reading_width_wide, icon: ArrowsOutLineHorizontal },
 };
 
 /** A radio group drawn as cards; arrow keys move the choice like native radios. */
@@ -87,18 +89,26 @@ function CardChoice<T extends string>({
 /** A sample page rendered with the live theme and reading width. */
 function Preview({ width }: { width: ReadingWidth }) {
   return (
-    <figure className="overflow-hidden rounded-xl border border-line bg-base p-2" aria-label="Preview">
+    <figure
+      className="overflow-hidden rounded-xl border border-line bg-base p-2"
+      aria-label={m.settings_preview()}
+    >
       <div className="rounded-lg border border-line bg-panel px-5 py-6 md:px-8">
         <div
           className="mx-auto transition-[max-width] duration-(--dur) ease-(--ease-out)"
           style={{ maxWidth: width === "wide" ? "88ch" : "70ch" }}
         >
-          <p className="text-xs text-subtle">Engineering</p>
-          <p className="font-display mt-2 text-2xl text-fg">Release process</p>
+          <p className="text-xs text-subtle">{m.settings_preview_space()}</p>
+          <p className="font-display mt-2 text-2xl text-fg">{m.settings_preview_page()}</p>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            We ship on Tuesdays. Before tagging a release, the on-call engineer checks the{" "}
-            <mark className="rounded-xs bg-mark-soft px-0.5 text-fg">staging smoke tests</mark> and posts the
-            changelog in the release channel. Hotfixes follow the same steps with a second reviewer.
+            <ParaglideMessage
+              message={m.settings_preview_body}
+              markup={{
+                mark: ({ children }) => (
+                  <mark className="rounded-xs bg-mark-soft px-0.5 text-fg">{children}</mark>
+                ),
+              }}
+            />
           </p>
         </div>
       </div>
@@ -112,29 +122,29 @@ export function AppearanceSettings() {
   const [width, setWidth] = useReadingWidth(session?.user.id ?? "anonymous");
 
   return (
-    <SettingsPage title="Appearance" description="Saved in this browser.">
-      <SettingsSection title="Theme">
+    <SettingsPage title={m.settings_nav_appearance()} description={m.settings_appearance_description()}>
+      <SettingsSection title={m.shell_theme()}>
         <CardChoice
-          label="Theme"
+          label={m.shell_theme()}
           values={THEMES}
           value={theme}
           onChange={(next) => {
             setTheme(next);
             applyTheme(next);
           }}
-          render={(t) => ({ title: THEME_LABEL[t], icon: THEME_ICON[t] })}
+          render={(t) => ({ title: THEME_LABEL[t](), icon: THEME_ICON[t] })}
         />
       </SettingsSection>
-      <SettingsSection title="Reading width">
+      <SettingsSection title={m.settings_reading_width()}>
         <CardChoice
-          label="Reading width"
+          label={m.settings_reading_width()}
           values={READING_WIDTHS}
           value={width}
           onChange={setWidth}
-          render={(w) => ({ title: WIDTH[w].label, icon: WIDTH[w].icon })}
+          render={(w) => ({ title: WIDTH[w].label(), icon: WIDTH[w].icon })}
         />
       </SettingsSection>
-      <SettingsSection title="Preview">
+      <SettingsSection title={m.settings_preview()}>
         <Preview width={width} />
       </SettingsSection>
     </SettingsPage>

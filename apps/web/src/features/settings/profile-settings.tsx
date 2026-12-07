@@ -1,20 +1,52 @@
+import { getLocale, LOCALE_NAMES, locales } from "@octavo/i18n/locale";
+import { m } from "@octavo/i18n/messages";
 import { Avatar } from "@octavo/ui/avatar";
 import { Button } from "@octavo/ui/button";
 import { Field } from "@octavo/ui/field";
 import { Input } from "@octavo/ui/input";
+import { Select } from "@octavo/ui/select";
 import { toast } from "@octavo/ui/toast";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { authErrorMessage } from "#/features/auth/auth-call.ts";
 import { Setting } from "#/features/integrations/integrations-settings.tsx";
-import { MEMORY_NAME } from "#/features/notes/marks.tsx";
 import { useMemorySettings } from "#/features/notes/memory-settings.tsx";
 import { authClient } from "#/lib/auth-client.ts";
+import { changeLocale } from "#/lib/locale.ts";
 import { orpc } from "#/lib/orpc.ts";
 import { sessionQuery } from "#/lib/session.ts";
 import { SettingsPage, SettingsSection } from "./settings-page.tsx";
 
-const ROLE_LABEL = { owner: "Owner", admin: "Admin", editor: "Editor", viewer: "Viewer" } as const;
+const ROLE_LABEL = {
+  owner: m.common_role_owner,
+  admin: m.common_role_admin,
+  editor: m.common_role_editor,
+  viewer: m.common_role_viewer,
+} as const;
+
+/** Interface language: stored on the account and in the cookie, applied with a reload. */
+function LanguageSection() {
+  const [pending, setPending] = useState(false);
+  return (
+    <SettingsSection title={m.common_language()} description={m.settings_language_hint()}>
+      <Select
+        aria-label={m.common_language()}
+        className="max-w-xs"
+        value={getLocale()}
+        disabled={pending}
+        onValueChange={(locale) => {
+          setPending(true);
+          changeLocale(locale, { account: true }).catch((failure: Error) => {
+            setPending(false);
+            toast.add({ title: failure.message, type: "error" });
+          });
+        }}
+        options={locales.map((locale) => ({ value: locale, label: LOCALE_NAMES[locale] }))}
+      />
+    </SettingsSection>
+  );
+}
 
 function MemorySection() {
   const { settings, setEnabled } = useMemorySettings();
@@ -22,21 +54,17 @@ function MemorySection() {
   const blocked = !settings.workspaceAiMemoryEnabled;
   return (
     <SettingsSection
-      title={MEMORY_NAME}
+      title={m.nav_memory()}
       action={
         <Link to="/memory" className="text-sm text-muted underline-offset-2 hover:text-fg hover:underline">
-          Open
+          {m.settings_profile_memory_open()}
         </Link>
       }
     >
       <div className="border-y border-line">
         <Setting
-          title="Let AI remember"
-          description={
-            blocked
-              ? "An admin turned this off for the workspace."
-              : "Connected AI clients can read and add to your memory."
-          }
+          title={m.settings_profile_memory_toggle()}
+          description={blocked ? m.settings_profile_memory_blocked() : m.settings_profile_memory_hint()}
           checked={settings.aiMemoryEnabled && !blocked}
           disabled={blocked}
           onChange={setEnabled}
@@ -57,10 +85,10 @@ export function ProfileSettings() {
   const save = useMutation({
     mutationFn: async (next: string) => {
       const { error: failure } = await authClient.updateUser({ name: next });
-      if (failure) throw new Error(failure.message ?? "Your name could not be saved.");
+      if (failure) throw new Error(authErrorMessage(failure, m.settings_profile_error_save()));
     },
     onSuccess: async () => {
-      toast.add({ title: "Profile saved" });
+      toast.add({ title: m.settings_profile_toast_saved() });
       await queryClient.invalidateQueries({ queryKey: sessionQuery.queryKey });
     },
     onError: (failure) => setError(failure.message),
@@ -70,7 +98,7 @@ export function ProfileSettings() {
     event.preventDefault();
     const next = name.trim();
     if (!next) {
-      setError("Enter the name people know you by.");
+      setError(m.settings_profile_error_name());
       return;
     }
     setError(null);
@@ -78,16 +106,19 @@ export function ProfileSettings() {
   }
 
   return (
-    <SettingsPage title="Profile">
-      <SettingsSection title="Details">
+    <SettingsPage title={m.settings_nav_profile()}>
+      <SettingsSection title={m.settings_profile_details()}>
         <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
           <div className="flex items-center gap-4">
             <Avatar name={name || savedName} src={session?.user.image} size={56} />
             <p className="text-sm text-muted">
-              {ROLE_LABEL[workspace.role]} in {workspace.name}
+              {m.settings_profile_role_in_workspace({
+                role: ROLE_LABEL[workspace.role](),
+                workspace: workspace.name,
+              })}
             </p>
           </div>
-          <Field label="Name" error={error ?? undefined}>
+          <Field label={m.settings_profile_name()} error={error ?? undefined}>
             <Input
               value={name}
               maxLength={80}
@@ -95,16 +126,17 @@ export function ProfileSettings() {
               onChange={(e) => setName(e.currentTarget.value)}
             />
           </Field>
-          <Field label="Email" description="Ask an admin to change it.">
+          <Field label={m.settings_profile_email()} description={m.settings_profile_email_hint()}>
             <Input value={session?.user.email ?? ""} readOnly disabled />
           </Field>
           <div>
             <Button variant="primary" type="submit" disabled={save.isPending || name.trim() === savedName}>
-              Save
+              {m.common_save()}
             </Button>
           </div>
         </form>
       </SettingsSection>
+      <LanguageSection />
       <MemorySection />
     </SettingsPage>
   );

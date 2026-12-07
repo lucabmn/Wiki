@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
@@ -33,17 +34,27 @@ export function SessionsSection({ currentSessionId }: { currentSessionId: string
 
   const revoke = useMutation({
     mutationFn: (token: string) => authCall(authClient.revokeSession({ token })),
-    onSuccess: () => toast.add({ title: "Device signed out" }),
-    onError: (failure) => toast.add({ title: "Not signed out", description: failure.message, type: "error" }),
+    onSuccess: () => toast.add({ title: m.security_sessions_toast_signed_out() }),
+    onError: (failure) =>
+      toast.add({
+        title: m.security_sessions_toast_not_signed_out(),
+        description: failure.message,
+        type: "error",
+      }),
     onSettled: refresh,
   });
   const revokeOthers = useMutation({
     mutationFn: () => authCall(authClient.revokeOtherSessions()),
     onSuccess: () => {
       setConfirmAll(false);
-      toast.add({ title: "Other devices signed out" });
+      toast.add({ title: m.security_sessions_toast_others_signed_out() });
     },
-    onError: (failure) => toast.add({ title: "Not signed out", description: failure.message, type: "error" }),
+    onError: (failure) =>
+      toast.add({
+        title: m.security_sessions_toast_not_signed_out(),
+        description: failure.message,
+        type: "error",
+      }),
     onSettled: refresh,
   });
 
@@ -57,12 +68,12 @@ export function SessionsSection({ currentSessionId }: { currentSessionId: string
   const others = rows.filter((s) => s.id !== currentSessionId).length;
 
   return (
-    <SettingsSection title="Where you're signed in">
+    <SettingsSection title={m.security_sessions_title()}>
       <div className="flex flex-col gap-4">
         {sessions.isPending ? (
-          <p className="text-sm text-muted">Loading…</p>
+          <p className="text-sm text-muted">{m.common_loading()}</p>
         ) : sessions.isError ? (
-          <p className="text-sm text-danger">Sessions could not be loaded.</p>
+          <p className="text-sm text-danger">{m.security_sessions_error_load()}</p>
         ) : (
           <ul className="divide-y divide-line border-y border-line">
             {rows.map((s) => {
@@ -75,18 +86,20 @@ export function SessionsSection({ currentSessionId }: { currentSessionId: string
                   <div className="min-w-0 flex-1 basis-56">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
                       {device.label}
-                      {current ? <Badge tone="mark">This device</Badge> : null}
+                      {current ? <Badge tone="mark">{m.security_sessions_this_device()}</Badge> : null}
                     </p>
                     <p className="mt-0.5 text-sm text-muted">
                       {s.ipAddress ? (
                         <span className="font-mono text-xs">{s.ipAddress}</span>
                       ) : (
-                        "Unknown address"
+                        m.security_sessions_unknown_address()
                       )}
                       {" · "}
-                      {current ? "Active now" : `Last active ${timeAgo(s.updatedAt)}`}
+                      {current
+                        ? m.security_sessions_active_now()
+                        : m.security_sessions_last_active({ when: timeAgo(s.updatedAt) })}
                       {" · "}
-                      Signed in {timeAgo(s.createdAt)}
+                      {m.security_sessions_signed_in({ when: timeAgo(s.createdAt) })}
                     </p>
                   </div>
                   {current ? null : (
@@ -94,9 +107,9 @@ export function SessionsSection({ currentSessionId }: { currentSessionId: string
                       size="sm"
                       disabled={revoke.isPending && revoke.variables === s.token}
                       onClick={() => revoke.mutate(s.token)}
-                      aria-label={`Sign out ${device.label}`}
+                      aria-label={m.security_sessions_sign_out_aria({ device: device.label })}
                     >
-                      Sign out
+                      {m.security_sessions_sign_out()}
                     </Button>
                   )}
                 </li>
@@ -108,20 +121,20 @@ export function SessionsSection({ currentSessionId }: { currentSessionId: string
           <Dialog
             open={confirmAll}
             onOpenChange={setConfirmAll}
-            trigger={<Button className="self-start">Sign out others</Button>}
-            title="Sign out other devices?"
-            description={`${others === 1 ? "One device" : `${others} devices`} must sign in again. AI clients and API keys keep working.`}
+            trigger={<Button className="self-start">{m.security_sessions_sign_out_others()}</Button>}
+            title={m.security_sessions_sign_out_others_title()}
+            description={m.security_sessions_sign_out_others_description({ count: others })}
             footer={
               <>
                 <Button variant="ghost" onClick={() => setConfirmAll(false)}>
-                  Cancel
+                  {m.common_cancel()}
                 </Button>
                 <Button
                   variant="danger"
                   onClick={() => revokeOthers.mutate()}
                   disabled={revokeOthers.isPending}
                 >
-                  Sign out others
+                  {m.security_sessions_sign_out_others()}
                 </Button>
               </>
             }

@@ -19,7 +19,8 @@ export type NoticeKind = (typeof NOTICE_KINDS)[number];
 export type MemoryActivity = "created" | "updated" | "forgotten";
 
 export type MemoryActivityData = {
-  client: string;
+  /** Absent for a client without a name: the app words that in the language of the reader. */
+  client?: string;
   /** UTC day, `2026-12-07`. */
   day: string;
   created?: number;
@@ -34,6 +35,9 @@ export type MemoryRetentionData = {
   /** The earliest day they are deleted for good (`YYYY-MM-DD`); until then they can be restored. */
   deleteOn: string;
 };
+
+/** A client without a name in the English title, and in the key and `data.client` of rows stored earlier. */
+export const UNNAMED_CLIENT = "An AI client";
 
 const notice = (name: string) => sql`${inboxNotice}.${sql.identifier(name)}`;
 
@@ -52,16 +56,16 @@ export async function noteMemoryActivity(
   try {
     const policy = await workspacePolicy(db, principal);
     if (!policy.memoryNotices) return;
-    const client = (principal.client ?? "").trim().slice(0, 100) || "An AI client";
+    const client = (principal.client ?? "").trim().slice(0, 100) || undefined;
     const day = now.toISOString().slice(0, 10);
-    const data: MemoryActivityData = { client, day, [activity]: 1 };
+    const data: MemoryActivityData = { ...(client ? { client } : {}), day, [activity]: 1 };
     await db
       .insert(inboxNotice)
       .values({
         organizationId: principal.organizationId,
         userId: principal.userId,
         kind: MEMORY_ACTIVITY_NOTICE,
-        key: `${MEMORY_ACTIVITY_NOTICE}:${day}:${client.toLowerCase()}`,
+        key: `${MEMORY_ACTIVITY_NOTICE}:${day}:${(client ?? UNNAMED_CLIENT).toLowerCase()}`,
         count: 1,
         data,
         createdAt: now,
@@ -99,12 +103,12 @@ export function memoryNoticeTitle(data: MemoryActivityData): string {
     parts.length > 1
       ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`
       : (parts[0] ?? "changed your memory");
-  return `${data.client} ${what}`;
+  return `${data.client ?? UNNAMED_CLIENT} ${what}`;
 }
 
-/** The memory screen narrowed to what the notice is about: this client, from that day on. */
-export const memoryNoticeLink = (data: MemoryActivityData) =>
-  `/memory?${new URLSearchParams({ via: data.client, since: data.day }).toString()}`;
+/** The memory screen narrowed to what the notice is about: this client (if it has a name), from that day on. */
+export const memoryNoticeLink = ({ client, day }: MemoryActivityData) =>
+  `/memory?${new URLSearchParams({ ...(client && client !== UNNAMED_CLIENT ? { via: client } : {}), since: day }).toString()}`;
 
 export type InboxNoticeView = {
   id: string;
@@ -146,7 +150,7 @@ const own = (principal: Principal) =>
   and(eq(inboxNotice.organizationId, principal.organizationId), eq(inboxNotice.userId, principal.userId));
 
 const sessionOnly = (principal: Principal) =>
-  assert(principal.via === "session", "Open your Inbox in Octavo in your browser.");
+  assert(principal.via === "session", "api.browser_only", "Open your Inbox in Octavo in your browser.");
 
 /** The caller's notices, most recently updated first. Keyset paging by `before` (an `updatedAt`). */
 export async function listNotices(
@@ -193,7 +197,7 @@ export async function markNoticesRead(
     .set({ readAt: new Date(), updatedAt: sql`${notice("updated_at")}` })
     .where(and(own(principal), id ? eq(inboxNotice.id, id) : isNull(inboxNotice.readAt)))
     .returning({ id: inboxNotice.id });
-  if (id && !rows.length) throw notFound("Notice");
+  if (id && !rows.length) throw notFound("notice");
   return { updated: rows.length };
 }
 
@@ -204,5 +208,5 @@ export async function dismissNotice(db: Database, principal: Principal, id: stri
     .delete(inboxNotice)
     .where(and(own(principal), eq(inboxNotice.id, id)))
     .returning({ id: inboxNotice.id });
-  if (!rows.length) throw notFound("Notice");
+  if (!rows.length) throw notFound("notice");
 }

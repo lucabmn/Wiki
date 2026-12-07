@@ -1,4 +1,5 @@
-import { HIGHLIGHT_COLORS, TEXT_COLORS } from "@octavo/core/markdown";
+import { HIGHLIGHT_COLORS, type HighlightColor, TEXT_COLORS, type TextColor } from "@octavo/core/markdown";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { Prohibit } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/core";
@@ -6,7 +7,23 @@ import { useRef, useState } from "react";
 import { EditorPopover } from "./menus.tsx";
 import { Hint, ToolButton } from "./ui.tsx";
 
-const label = (color: string) => color[0]!.toUpperCase() + color.slice(1);
+const TEXT_NAMES: Record<TextColor, () => string> = {
+  gray: m.editor_color_gray,
+  red: m.editor_color_red,
+  orange: m.editor_color_orange,
+  green: m.editor_color_green,
+  blue: m.editor_color_blue,
+  purple: m.editor_color_purple,
+};
+
+const HIGHLIGHT_NAMES: Record<HighlightColor, () => string> = {
+  yellow: m.editor_color_highlight_yellow,
+  green: m.editor_color_highlight_green,
+  blue: m.editor_color_highlight_blue,
+  purple: m.editor_color_highlight_purple,
+  red: m.editor_color_highlight_red,
+  gray: m.editor_color_highlight_gray,
+};
 
 function Swatch({
   name,
@@ -70,7 +87,7 @@ export function ColorPopover({
       className="color-scope w-60 p-3"
       trigger={
         <ToolButton
-          label="Colour"
+          label={m.editor_color_button()}
           disabled={disabled}
           caret
           icon={
@@ -81,10 +98,10 @@ export function ColorPopover({
         />
       }
     >
-      <p className="mb-2 text-xs text-subtle">Text</p>
+      <p className="mb-2 text-xs text-subtle">{m.editor_color_text_heading()}</p>
       <div className="grid grid-cols-7 gap-1">
         <Swatch
-          name="Default colour"
+          name={m.editor_color_default()}
           pressed={!textColor}
           onPick={() => pick(() => editor.chain().focus().unsetTextColor().run())}
           className="text-fg"
@@ -94,7 +111,7 @@ export function ColorPopover({
         {TEXT_COLORS.map((color) => (
           <Swatch
             key={color}
-            name={label(color)}
+            name={TEXT_NAMES[color]()}
             pressed={textColor === color}
             onPick={() => pick(() => editor.chain().focus().setTextColor(color).run())}
           >
@@ -102,10 +119,10 @@ export function ColorPopover({
           </Swatch>
         ))}
       </div>
-      <p className="mt-3 mb-2 text-xs text-subtle">Highlight</p>
+      <p className="mt-3 mb-2 text-xs text-subtle">{m.editor_color_highlight_heading()}</p>
       <div className="grid grid-cols-7 gap-1">
         <Swatch
-          name="No highlight"
+          name={m.editor_color_highlight_none()}
           pressed={!highlight}
           onPick={() => pick(() => editor.chain().focus().unsetHighlight().run())}
         >
@@ -114,7 +131,7 @@ export function ColorPopover({
         {HIGHLIGHT_COLORS.map((color) => (
           <Swatch
             key={color}
-            name={`${label(color)} highlight`}
+            name={HIGHLIGHT_NAMES[color]()}
             pressed={highlight === color}
             onPick={() =>
               pick(() =>

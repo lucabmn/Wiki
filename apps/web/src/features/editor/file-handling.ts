@@ -1,4 +1,5 @@
 import { markdownToTiptap } from "@octavo/core/markdown";
+import { m } from "@octavo/i18n/messages";
 import { type Editor, Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { cleanPastedHtml, htmlHasText } from "./paste.ts";
@@ -96,7 +97,7 @@ async function insertUpload(editor: Editor, file: File, pageId: string, pos: num
     .focus()
     .insertContentAt(blockRange(editor, pos), {
       type: "attachment",
-      attrs: { uploadId, name: file.name || "File", size: file.size },
+      attrs: { uploadId, name: file.name || m.editor_attachment_untitled(), size: file.size },
     })
     .run();
   startUpload(

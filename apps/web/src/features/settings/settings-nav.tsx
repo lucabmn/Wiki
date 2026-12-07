@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Select } from "@octavo/ui/select";
 import {
   Buildings,
@@ -31,33 +32,43 @@ type SettingsPath =
   | "/settings/api-keys"
   | "/settings/search";
 
-type Item = { to: SettingsPath; label: string; icon: Icon; adminOnly?: boolean };
+// Labels are message functions: this table is built once, the text is resolved when it is rendered.
+type Item = { to: SettingsPath; label: () => string; icon: Icon; adminOnly?: boolean };
+type Group = { id: string; label: () => string; items: ReadonlyArray<Item> };
 
-export const SETTINGS_GROUPS: ReadonlyArray<{ label: string; items: ReadonlyArray<Item> }> = [
+export const SETTINGS_GROUPS: ReadonlyArray<Group> = [
   {
-    label: "Account",
+    id: "account",
+    label: m.settings_nav_group_account,
     items: [
-      { to: "/settings/profile", label: "Profile", icon: UserCircle },
-      { to: "/settings/appearance", label: "Appearance", icon: PaintBrush },
-      { to: "/settings/security", label: "Security", icon: ShieldCheck },
+      { to: "/settings/profile", label: m.settings_nav_profile, icon: UserCircle },
+      { to: "/settings/appearance", label: m.settings_nav_appearance, icon: PaintBrush },
+      { to: "/settings/security", label: m.common_security, icon: ShieldCheck },
     ],
   },
   {
-    label: "Workspace",
+    id: "workspace",
+    label: m.settings_nav_group_workspace,
     items: [
-      { to: "/settings/workspace", label: "General", icon: Buildings, adminOnly: true },
-      { to: "/settings/members", label: "Members", icon: UsersThree, adminOnly: true },
-      { to: "/settings/groups", label: "Groups", icon: UsersFour },
-      { to: "/settings/sso", label: "Single sign-on", icon: SignIn, adminOnly: true },
-      { to: "/settings/audit-log", label: "Audit log", icon: ClockCounterClockwise, adminOnly: true },
+      { to: "/settings/workspace", label: m.settings_nav_general, icon: Buildings, adminOnly: true },
+      { to: "/settings/members", label: m.settings_nav_members, icon: UsersThree, adminOnly: true },
+      { to: "/settings/groups", label: m.settings_nav_groups, icon: UsersFour },
+      { to: "/settings/sso", label: m.common_sso, icon: SignIn, adminOnly: true },
+      {
+        to: "/settings/audit-log",
+        label: m.settings_nav_audit_log,
+        icon: ClockCounterClockwise,
+        adminOnly: true,
+      },
     ],
   },
   {
-    label: "AI & API",
+    id: "ai",
+    label: m.settings_nav_group_ai,
     items: [
-      { to: "/settings/integrations", label: "Integrations", icon: Plugs, adminOnly: true },
-      { to: "/settings/api-keys", label: "API keys", icon: Key },
-      { to: "/settings/search", label: "Search index", icon: MagnifyingGlass, adminOnly: true },
+      { to: "/settings/integrations", label: m.settings_nav_integrations, icon: Plugs, adminOnly: true },
+      { to: "/settings/api-keys", label: m.settings_nav_api_keys, icon: Key },
+      { to: "/settings/search", label: m.settings_nav_search, icon: MagnifyingGlass, adminOnly: true },
     ],
   },
 ];
@@ -86,18 +97,18 @@ export function SettingsNav() {
     <>
       <div className="px-5 pt-5 md:hidden">
         <Select
-          aria-label="Settings section"
+          aria-label={m.settings_nav_section_aria()}
           value={current?.to ?? "/settings/profile"}
           onValueChange={(to) => void navigate({ to })}
           options={groups.flatMap((g) =>
-            g.items.map((item) => ({ value: item.to, label: `${g.label}: ${item.label}` })),
+            g.items.map((item) => ({ value: item.to, label: `${g.label()}: ${item.label()}` })),
           )}
         />
       </div>
-      <nav aria-label="Settings" className="hidden w-56 shrink-0 flex-col gap-6 px-3 py-8 md:flex">
+      <nav aria-label={m.nav_settings()} className="hidden w-56 shrink-0 flex-col gap-6 px-3 py-8 md:flex">
         {groups.map((group) => (
-          <div key={group.label}>
-            <h2 className="px-2 pb-1.5 text-xs font-medium text-subtle">{group.label}</h2>
+          <div key={group.id}>
+            <h2 className="px-2 pb-1.5 text-xs font-medium text-subtle">{group.label()}</h2>
             <ul className="flex flex-col gap-px">
               {group.items.map((item) => (
                 <li key={item.to}>
@@ -114,7 +125,7 @@ export function SettingsNav() {
                           />
                         ) : null}
                         {createElement(item.icon, { size: 16, weight: isActive ? "fill" : "regular" })}
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate">{item.label()}</span>
                       </>
                     )}
                   </Link>

@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import type { AppOutputs } from "@octavo/api";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
@@ -5,7 +6,7 @@ import { toast } from "@octavo/ui/toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
 type Space = AppOutputs["space"]["get"];
@@ -21,36 +22,38 @@ export function SpaceDanger({ space, onArchived }: { space: Space; onArchived: (
     onSuccess: async () => {
       setConfirming(false);
       onArchived();
-      toast.add({ title: "Space archived", description: `${space.name} is hidden from everyone.` });
+      toast.add({
+        title: m.space_archive_toast_title(),
+        description: m.space_archive_toast_body({ name: space.name }),
+      });
       await navigate({ to: "/spaces" });
       await queryClient.invalidateQueries({ queryKey: orpc.space.key() });
     },
-    onError: (error) => toast.add({ title: "Not archived", description: errorMessage(error), type: "error" }),
+    onError: (error) =>
+      toast.add({ title: m.space_archive_toast_failed(), description: errorMessage(error), type: "error" }),
   });
 
   return (
     <section className="mt-8 border-t border-line pt-6">
-      <h3 className="text-md font-semibold text-fg">Archive space</h3>
+      <h3 className="text-md font-semibold text-fg">{m.space_archive()}</h3>
       <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted">
-          Hides the space and its pages from everyone, including AI assistants.
-        </p>
+        <p className="text-sm text-muted">{m.space_archive_description()}</p>
         <Button variant="danger" onClick={() => setConfirming(true)}>
-          Archive space
+          {m.space_archive()}
         </Button>
       </div>
       <Dialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Archive ${space.name}?`}
-        description={`${space.pageCount} ${space.pageCount === 1 ? "page" : "pages"} will no longer be visible or searchable.`}
+        title={m.space_archive_confirm_title({ name: space.name })}
+        description={m.space_archive_confirm_description({ count: space.pageCount })}
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirming(false)}>
-              Cancel
+              {m.common_cancel()}
             </Button>
             <Button variant="danger" disabled={archive.isPending} onClick={() => archive.mutate()}>
-              Archive space
+              {m.space_archive()}
             </Button>
           </>
         }

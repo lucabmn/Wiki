@@ -203,7 +203,8 @@ export const notesRouter = {
     .output(PageRecordSchema.optional())
     .handler(async ({ context, input: { id, ...target } }) => {
       const destination = await getSpace(context.db, context.principal, { id: target.spaceId });
-      if (destination.kind === "personal") throw invalid("Choose a shared space to publish to.");
+      if (destination.kind === "personal")
+        throw invalid("page.publish_needs_shared_space", "Choose a shared space to publish to.");
       return movePage(context.db, context.principal, id, target, context.meta);
     }),
 

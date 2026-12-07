@@ -157,7 +157,7 @@ export function unavailableStorage(reason: string): StorageDriver {
   return {
     kind: "fs",
     async put() {
-      throw new UploadRejected(503, reason);
+      throw new UploadRejected(503, reason, { reason: "upload.storage_unavailable" });
     },
     async get() {
       return null;

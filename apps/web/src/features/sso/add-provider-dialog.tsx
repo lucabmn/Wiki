@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { cx } from "@octavo/ui/cx";
 import { Dialog } from "@octavo/ui/dialog";
@@ -10,8 +11,8 @@ import { toast } from "@octavo/ui/toast";
 import { Buildings, Certificate, Plus, WindowsLogo } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import { FormError, PasswordInput } from "#/features/auth/form-bits.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { formText } from "#/lib/form.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
@@ -20,29 +21,31 @@ export type DefaultRole = "admin" | "editor" | "viewer";
 type CreateInput = Parameters<typeof client.sso.create>[0];
 export type SsoProvider = Awaited<ReturnType<typeof client.sso.create>>;
 
-export const DEFAULT_ROLE_OPTIONS: { value: DefaultRole; label: string }[] = [
-  { value: "viewer", label: "Viewer" },
-  { value: "editor", label: "Editor" },
-  { value: "admin", label: "Admin" },
+/** Built while rendering, so the labels follow the reader's language. */
+export const defaultRoleOptions = (): { value: DefaultRole; label: string }[] => [
+  { value: "viewer", label: m.common_role_viewer() },
+  { value: "editor", label: m.common_role_editor() },
+  { value: "admin", label: m.common_role_admin() },
 ];
 
-const KINDS: { kind: Kind; title: string; detail: string; icon: React.ReactNode }[] = [
+// Titles are product and protocol names, the same in every language.
+const KINDS: { kind: Kind; title: string; detail: () => string; icon: React.ReactNode }[] = [
   {
     kind: "entra",
     title: "Microsoft Entra ID",
-    detail: "Azure AD, Microsoft 365",
+    detail: () => "Azure AD, Microsoft 365",
     icon: <WindowsLogo size={20} aria-hidden />,
   },
   {
     kind: "oidc",
     title: "OpenID Connect",
-    detail: "Okta, Google Workspace, Keycloak and others",
+    detail: m.sso_kind_oidc_detail,
     icon: <Buildings size={20} aria-hidden />,
   },
   {
     kind: "saml",
     title: "SAML 2.0",
-    detail: "ADFS and other SAML providers",
+    detail: m.sso_kind_saml_detail,
     icon: <Certificate size={20} aria-hidden />,
   },
 ];
@@ -60,13 +63,13 @@ function buildInput(kind: Kind, form: FormData, defaultRole: DefaultRole): Creat
   const providerId = slug(
     formText(form, "providerId").trim() || `${kind}-${firstDomain.split(".")[0] ?? ""}`,
   );
-  if (!domains) return "Enter at least one email domain.";
-  if (!providerId) return "Enter an ID for this connection.";
+  if (!domains) return m.sso_add_error_domains();
+  if (!providerId) return m.sso_add_error_connection_id();
   const common = { providerId, domains, defaultRole };
   if (kind === "entra") {
     const tenantId = formText(form, "tenantId").trim();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tenantId))
-      return "The tenant ID is a GUID. Find it on the Entra overview page.";
+      return m.sso_add_error_tenant_id();
     return {
       kind,
       ...common,
@@ -111,7 +114,7 @@ function KindFields({ kind }: { kind: Kind }) {
   if (kind === "entra") {
     return (
       <>
-        <Field label="Directory (tenant) ID">
+        <Field label={m.sso_field_tenant_id()}>
           <Input
             name="tenantId"
             autoComplete="off"
@@ -120,10 +123,10 @@ function KindFields({ kind }: { kind: Kind }) {
             required
           />
         </Field>
-        <Field label="Application (client) ID">
+        <Field label={m.sso_field_application_id()}>
           <Input name="clientId" autoComplete="off" spellCheck={false} required />
         </Field>
-        <Field label="Client secret" description="The secret's Value, not its Secret ID.">
+        <Field label={m.sso_field_client_secret()} description={m.sso_field_client_secret_hint_entra()}>
           <PasswordInput name="clientSecret" autoComplete="off" required />
         </Field>
       </>
@@ -132,7 +135,7 @@ function KindFields({ kind }: { kind: Kind }) {
   if (kind === "oidc") {
     return (
       <>
-        <Field label="Issuer URL" description="Must be https.">
+        <Field label={m.sso_field_issuer()} description={m.sso_field_issuer_hint()}>
           <Input
             name="issuer"
             type="url"
@@ -142,23 +145,23 @@ function KindFields({ kind }: { kind: Kind }) {
             required
           />
         </Field>
-        <Field label="Discovery URL" description="Only if not under the issuer.">
+        <Field label={m.sso_field_discovery_url()} description={m.sso_field_discovery_url_hint()}>
           <Input name="discoveryUrl" type="url" autoComplete="off" spellCheck={false} />
         </Field>
-        <Field label="Client ID">
+        <Field label={m.sso_field_client_id()}>
           <Input name="clientId" autoComplete="off" spellCheck={false} required />
         </Field>
-        <Field label="Client secret">
+        <Field label={m.sso_field_client_secret()}>
           <PasswordInput name="clientSecret" autoComplete="off" required />
         </Field>
-        <Field label="Scopes">
+        <Field label={m.sso_field_scopes()}>
           <Input name="scopes" defaultValue="openid email profile" autoComplete="off" spellCheck={false} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Email claim">
+          <Field label={m.sso_field_email_claim()}>
             <Input name="mapEmail" placeholder="email" autoComplete="off" spellCheck={false} />
           </Field>
-          <Field label="Name claim">
+          <Field label={m.sso_field_name_claim()}>
             <Input name="mapName" placeholder="name" autoComplete="off" spellCheck={false} />
           </Field>
         </div>
@@ -167,7 +170,7 @@ function KindFields({ kind }: { kind: Kind }) {
   }
   return (
     <>
-      <Field label="Sign-in URL (SSO URL)">
+      <Field label={m.sso_field_entry_point()}>
         <Input
           name="entryPoint"
           type="url"
@@ -177,17 +180,17 @@ function KindFields({ kind }: { kind: Kind }) {
           required
         />
       </Field>
-      <Field label="Identity provider entity ID (issuer)">
+      <Field label={m.sso_field_idp_entity_id()}>
         <Input name="idpEntityId" autoComplete="off" spellCheck={false} required />
       </Field>
-      <Field label="Signing certificate" description="PEM or base64, from the provider's metadata.">
+      <Field label={m.sso_field_certificate()} description={m.sso_field_certificate_hint()}>
         <Textarea name="certificate" rows={4} spellCheck={false} className="font-mono text-xs" required />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Email attribute">
+        <Field label={m.sso_field_email_attribute()}>
           <Input name="emailAttribute" placeholder="email" autoComplete="off" spellCheck={false} />
         </Field>
-        <Field label="Name attribute">
+        <Field label={m.sso_field_name_attribute()}>
           <Input name="nameAttribute" placeholder="displayName" autoComplete="off" spellCheck={false} />
         </Field>
       </div>
@@ -208,7 +211,7 @@ export function AddProviderDialog() {
       void queryClient.invalidateQueries({ queryKey: orpc.sso.list.key() });
       setOpen(false);
       setKind(null);
-      toast.add({ title: `${provider.providerId} added` });
+      toast.add({ title: m.sso_add_toast_added({ name: provider.providerId }) });
     },
     onError: (failure) => setError(errorMessage(failure)),
   });
@@ -240,19 +243,19 @@ export function AddProviderDialog() {
       trigger={
         <Button variant="mark">
           <Plus size={16} aria-hidden />
-          Add provider
+          {m.sso_add_provider()}
         </Button>
       }
-      title={chosen ? `Add ${chosen.title}` : "Add sign-on provider"}
+      title={chosen ? m.sso_add_title_kind({ provider: chosen.title }) : m.sso_add_title()}
       footer={
         kind ? (
           <>
             <Button variant="ghost" onClick={() => setKind(null)}>
-              Back
+              {m.sso_add_back()}
             </Button>
             <Button variant="primary" type="submit" form="add-sso-provider" disabled={create.isPending}>
-              {create.isPending ? <Spinner className="text-on-ink" label="Checking" /> : null}
-              Add provider
+              {create.isPending ? <Spinner className="text-on-ink" label={m.sso_checking()} /> : null}
+              {m.sso_add_provider()}
             </Button>
           </>
         ) : null
@@ -260,7 +263,7 @@ export function AddProviderDialog() {
     >
       {kind ? (
         <form id="add-sso-provider" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-          <Field label="Email domains" description="Comma-separated. No public domains like gmail.com.">
+          <Field label={m.sso_field_domains()} description={m.sso_field_domains_hint()}>
             <Input
               name="domains"
               autoComplete="off"
@@ -272,7 +275,7 @@ export function AddProviderDialog() {
           </Field>
           <KindFields kind={kind} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Connection ID" description="Part of the callback URL.">
+            <Field label={m.sso_field_connection_id()} description={m.sso_field_connection_id_hint()}>
               <Input
                 name="providerId"
                 autoComplete="off"
@@ -281,12 +284,12 @@ export function AddProviderDialog() {
                 maxLength={40}
               />
             </Field>
-            <Field label="Role for new people">
+            <Field label={m.sso_field_default_role()}>
               <Select<DefaultRole>
-                aria-label="Role for new people"
+                aria-label={m.sso_field_default_role()}
                 value={defaultRole}
                 onValueChange={setDefaultRole}
-                options={DEFAULT_ROLE_OPTIONS}
+                options={defaultRoleOptions()}
               />
             </Field>
           </div>
@@ -307,7 +310,7 @@ export function AddProviderDialog() {
                 <span className="mt-0.5 text-fg">{k.icon}</span>
                 <span className="flex flex-col gap-0.5">
                   <span className="text-sm font-medium text-fg">{k.title}</span>
-                  <span className="text-sm text-muted">{k.detail}</span>
+                  <span className="text-sm text-muted">{k.detail()}</span>
                 </span>
               </button>
             </li>

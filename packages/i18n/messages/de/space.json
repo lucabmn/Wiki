@@ -1,0 +1,121 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "space_create": "Bereich erstellen",
+  "space_settings": "Bereichseinstellungen",
+  "space_save_changes": "Änderungen speichern",
+  "space_toast_saved": "Bereich gespeichert",
+  "space_toast_created": "Bereich erstellt",
+  "space_error_name": "Gib dem Bereich einen Namen.",
+  "space_field_name": "Name",
+  "space_field_name_placeholder": "Entwicklung",
+  "space_field_url": "URL",
+  "space_field_url_placeholder": "entwicklung",
+  "space_field_url_hint_fixed": "Bleibt unverändert, damit Links weiter funktionieren.",
+  "space_field_url_hint_new": "Die Seiten liegen unter /spaces/{slug}",
+  "space_field_description": "Beschreibung",
+  "space_field_icon": "Symbol",
+  "space_field_color": "Farbe",
+
+  "space_access": "Zugriff",
+  "space_access_manage": "Zugriff verwalten",
+  "space_access_default": [
+    {
+      "declarations": ["input level"],
+      "selectors": ["level"],
+      "match": {
+        "level=none": "Nur eingeladene Personen",
+        "level=read": "Alle können lesen",
+        "level=comment": "Alle können kommentieren",
+        "level=*": "Alle können bearbeiten"
+      }
+    }
+  ],
+  "space_access_yours_read": "Du kannst lesen",
+  "space_access_yours_comment": "Du kannst kommentieren",
+  "space_access_yours_edit": "Du kannst bearbeiten",
+  "space_access_yours_manage": "Du verwaltest diesen Bereich",
+  "space_invited_only": "Nur auf Einladung",
+
+  "space_archive": "Bereich archivieren",
+  "space_archive_description": "Blendet den Bereich und seine Seiten für alle aus, auch für KI-Assistenten.",
+  "space_archive_confirm_title": "{name} archivieren?",
+  "space_archive_confirm_description": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Seite ist dann nicht mehr sichtbar und nicht mehr durchsuchbar.",
+        "countPlural=other": "{count} Seiten sind dann nicht mehr sichtbar und nicht mehr durchsuchbar."
+      }
+    }
+  ],
+  "space_archive_toast_title": "Bereich archiviert",
+  "space_archive_toast_body": "{name} ist für alle ausgeblendet.",
+  "space_archive_toast_failed": "Nicht archiviert",
+
+  "space_new_page": "Neue Seite",
+  "space_pages_heading": "Seiten",
+  "space_pages_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Seite",
+        "countPlural=other": "{count} Seiten"
+      }
+    }
+  ],
+  "space_page_restricted_aria": "Eingeschränkt",
+  "space_page_draft": "Entwurf",
+  "space_empty": "Hier steht noch nichts.",
+  "space_index_empty": "Noch keine Bereiche.",
+
+  "space_color_rose": "Rosa",
+  "space_color_coral": "Koralle",
+  "space_color_amber": "Bernstein",
+  "space_color_moss": "Moosgrün",
+  "space_color_teal": "Petrol",
+  "space_color_sky": "Himmelblau",
+  "space_color_iris": "Irisblau",
+  "space_color_plum": "Pflaume",
+
+  "space_icon_atom": "Atom",
+  "space_icon_bank": "Bank",
+  "space_icon_book_open": "Aufgeschlagenes Buch",
+  "space_icon_briefcase": "Aktentasche",
+  "space_icon_buildings": "Gebäude",
+  "space_icon_chart_line_up": "Steigende Kurve",
+  "space_icon_chats_circle": "Sprechblasen",
+  "space_icon_code": "Code",
+  "space_icon_compass": "Kompass",
+  "space_icon_cpu": "Prozessor",
+  "space_icon_cube": "Würfel",
+  "space_icon_database": "Datenbank",
+  "space_icon_factory": "Fabrik",
+  "space_icon_file_text": "Textdokument",
+  "space_icon_flask": "Laborkolben",
+  "space_icon_gear": "Zahnrad",
+  "space_icon_globe_hemisphere_west": "Weltkugel",
+  "space_icon_graduation_cap": "Doktorhut",
+  "space_icon_handshake": "Handschlag",
+  "space_icon_headset": "Headset",
+  "space_icon_heart": "Herz",
+  "space_icon_lifebuoy": "Rettungsring",
+  "space_icon_lightbulb": "Glühbirne",
+  "space_icon_lock": "Schloss",
+  "space_icon_megaphone": "Megafon",
+  "space_icon_package": "Paket",
+  "space_icon_paint_brush": "Pinsel",
+  "space_icon_palette": "Farbpalette",
+  "space_icon_robot": "Roboter",
+  "space_icon_rocket": "Rakete",
+  "space_icon_scales": "Waage",
+  "space_icon_shield_check": "Schild mit Haken",
+  "space_icon_shopping_cart": "Einkaufswagen",
+  "space_icon_storefront": "Ladengeschäft",
+  "space_icon_target": "Zielscheibe",
+  "space_icon_terminal": "Terminal",
+  "space_icon_truck": "Lastwagen",
+  "space_icon_users_three": "Drei Personen",
+  "space_icon_wrench": "Schraubenschlüssel"
+}

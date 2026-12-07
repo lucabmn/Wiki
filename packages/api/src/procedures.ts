@@ -1,5 +1,6 @@
 import { API_KEY_PREFIX } from "@octavo/auth";
 import { aiAccessAllowed, canManageWorkspace } from "@octavo/core/access";
+import type { ErrorReason } from "@octavo/core/error-reasons";
 import { DomainError } from "@octavo/core/errors";
 import {
   hasScope,
@@ -21,13 +22,31 @@ const STATUS = {
 
 const base = os.$context<ApiContext>();
 
+/**
+ * The error `data` of every refusal: the details, plus the stable reason the web app translates by. Details
+ * come last: AI denials already carry their own `reason` (which switch is off), which API clients rely on.
+ */
+export const errorData = (reason: ErrorReason | undefined, details?: Record<string, unknown>) =>
+  reason || details ? { ...(reason ? { reason } : {}), ...details } : undefined;
+
+const refused = (
+  code: "UNAUTHORIZED" | "FORBIDDEN" | "BAD_REQUEST",
+  reason: ErrorReason,
+  message: string,
+  details?: Record<string, unknown>,
+) => new ORPCError(code, { message, data: errorData(reason, details) });
+
 /** Maps domain errors to oRPC errors (and so to HTTP status codes); everything else stays a 500. */
 const errorMapping = base.middleware(async ({ next }) => {
   try {
     return await next();
   } catch (error) {
     if (error instanceof DomainError) {
-      throw new ORPCError(STATUS[error.code], { message: error.message, data: error.details, cause: error });
+      throw new ORPCError(STATUS[error.code], {
+        message: error.message,
+        data: errorData(error.reason, error.details),
+        cause: error,
+      });
     }
     throw error;
   }
@@ -48,7 +67,7 @@ export async function resolvePrincipal(context: ApiContext): Promise<Principal> 
   if (apiKey) {
     const result = await context.auth.api.verifyApiKey({ body: { key: apiKey } });
     if (!result.valid || !result.key) {
-      throw new ORPCError("UNAUTHORIZED", { message: "Invalid or expired API key." });
+      throw refused("UNAUTHORIZED", "api.key_invalid", "Invalid or expired API key.");
     }
     return principalFromApiKey(context.db, {
       userId: result.key.referenceId,
@@ -57,7 +76,7 @@ export async function resolvePrincipal(context: ApiContext): Promise<Principal> 
     });
   }
   const session = await context.auth.api.getSession({ headers: context.headers });
-  if (!session) throw new ORPCError("UNAUTHORIZED", { message: "Sign in to continue." });
+  if (!session) throw refused("UNAUTHORIZED", "access.sign_in_required", "Sign in to continue.");
   return principalFromSession(context.db, session.session);
 }
 
@@ -67,10 +86,11 @@ export const authedProcedure = publicProcedure.use(async ({ context, next }) => 
   if (principal.via !== "session") {
     const settings = await workspacePolicy(context.db, principal);
     if (!aiAccessAllowed(principal, settings, false)) {
-      throw new ORPCError("FORBIDDEN", {
-        message:
-          "AI and API access is turned off for this workspace. A workspace owner or admin can turn it on in Octavo under Settings > Integrations.",
-      });
+      throw refused(
+        "FORBIDDEN",
+        "api.access_off",
+        "AI and API access is turned off for this workspace. A workspace owner or admin can turn it on in Octavo under Settings > Integrations.",
+      );
     }
   }
   return next({ context: { principal } });
@@ -82,9 +102,11 @@ export const writeProcedure = authedProcedure.use(async ({ context, next }) => {
   if (principal.via !== "session") {
     const settings = await workspacePolicy(context.db, principal);
     if (!aiAccessAllowed(principal, settings, true)) {
-      throw new ORPCError("FORBIDDEN", {
-        message: "Writing through the API is not allowed for this credential.",
-      });
+      throw refused(
+        "FORBIDDEN",
+        "api.write_not_allowed",
+        "Writing through the API is not allowed for this credential.",
+      );
     }
   }
   return next();
@@ -99,9 +121,11 @@ export const contentWriteProcedure = authedProcedure.use(async ({ context, next 
   if (principal.via !== "session") {
     const settings = await workspacePolicy(context.db, principal);
     if (!aiAccessAllowed(principal, settings, true) && !hasScope(principal, "notes")) {
-      throw new ORPCError("FORBIDDEN", {
-        message: "Writing through the API is not allowed for this credential.",
-      });
+      throw refused(
+        "FORBIDDEN",
+        "api.write_not_allowed",
+        "Writing through the API is not allowed for this credential.",
+      );
     }
   }
   return next();
@@ -110,7 +134,7 @@ export const contentWriteProcedure = authedProcedure.use(async ({ context, next 
 /** Browser sessions only: personal settings are never changed by API keys or AI clients. */
 export const sessionProcedure = authedProcedure.use(async ({ context, next }) => {
   if (context.principal.via !== "session") {
-    throw new ORPCError("FORBIDDEN", { message: "Change this in Octavo in your browser." });
+    throw refused("FORBIDDEN", "api.browser_only", "Change this in Octavo in your browser.");
   }
   return next();
 });
@@ -118,7 +142,7 @@ export const sessionProcedure = authedProcedure.use(async ({ context, next }) =>
 /** Workspace owners and admins in a browser session. */
 export const adminProcedure = authedProcedure.use(async ({ context, next }) => {
   if (!canManageWorkspace(context.principal)) {
-    throw new ORPCError("FORBIDDEN", { message: "Only workspace admins can do this." });
+    throw refused("FORBIDDEN", "access.admin_only", "Only workspace admins can do this.");
   }
   return next();
 });

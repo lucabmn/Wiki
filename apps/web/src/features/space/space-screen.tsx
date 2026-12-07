@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { EmptyState } from "@octavo/ui/empty-state";
@@ -15,10 +16,10 @@ import { orpc } from "#/lib/orpc.ts";
 import { SpaceDialog } from "./space-dialog.tsx";
 
 const ACCESS_LABEL = {
-  read: "You can read",
-  comment: "You can comment",
-  edit: "You can edit",
-  manage: "You manage this space",
+  read: m.space_access_yours_read,
+  comment: m.space_access_yours_comment,
+  edit: m.space_access_yours_edit,
+  manage: m.space_access_yours_manage,
 } as const;
 
 function Rows({ nodes, depth }: { nodes: TreeNode[]; depth: number }) {
@@ -36,12 +37,17 @@ function Rows({ nodes, depth }: { nodes: TreeNode[]; depth: number }) {
             ) : (
               <FileText size={16} className="shrink-0 text-subtle group-hover:text-muted" />
             )}
-            <span className="min-w-0 truncate text-fg">{node.title || "Untitled"}</span>
+            <span className="min-w-0 truncate text-fg">{node.title || m.common_untitled()}</span>
             {node.restricted ? (
-              <LockSimple size={13} weight="bold" aria-label="Restricted" className="shrink-0 text-subtle" />
+              <LockSimple
+                size={13}
+                weight="bold"
+                aria-label={m.space_page_restricted_aria()}
+                className="shrink-0 text-subtle"
+              />
             ) : null}
             <span className="flex-1" />
-            {node.status === "draft" ? <Badge>Draft</Badge> : null}
+            {node.status === "draft" ? <Badge>{m.space_page_draft()}</Badge> : null}
             <TimeAgo date={node.updatedAt} className="shrink-0 text-xs text-subtle" />
           </Link>
           {node.children.length ? <Rows nodes={node.children} depth={depth + 1} /> : null}
@@ -62,7 +68,7 @@ export function SpaceScreen({ slug }: { slug: string }) {
   const newPage = space.canEdit ? (
     <Button variant="primary" disabled={createChild.isPending} onClick={() => createChild.mutate(null)}>
       <Plus size={16} />
-      New page
+      {m.space_new_page()}
     </Button>
   ) : null;
 
@@ -70,7 +76,7 @@ export function SpaceScreen({ slug }: { slug: string }) {
     <>
       <TopBar
         crumbs={[
-          { label: "Spaces", link: { to: "/spaces" } },
+          { label: m.nav_spaces(), link: { to: "/spaces" } },
           { label: space.name, leading: <SpaceTile color={space.color} icon={space.icon} size={18} /> },
         ]}
         actions={
@@ -78,11 +84,11 @@ export function SpaceScreen({ slug }: { slug: string }) {
             <>
               <Button variant="ghost" size="sm" onClick={() => setSharing(true)}>
                 <UsersThree size={16} />
-                Access
+                {m.space_access()}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
                 <GearSix size={16} />
-                Space settings
+                {m.space_settings()}
               </Button>
             </>
           ) : null
@@ -99,13 +105,11 @@ export function SpaceScreen({ slug }: { slug: string }) {
             <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
               {space.defaultAccess === "none" ? (
                 <span className="inline-flex items-center gap-1">
-                  <LockSimple size={13} /> Invited only
+                  <LockSimple size={13} /> {m.space_invited_only()}
                 </span>
               ) : null}
-              <span>
-                {space.pageCount} {space.pageCount === 1 ? "page" : "pages"}
-              </span>
-              <span>{ACCESS_LABEL[space.access]}</span>
+              <span>{m.space_pages_count({ count: space.pageCount })}</span>
+              <span>{ACCESS_LABEL[space.access]()}</span>
             </p>
           </div>
           {tree.length ? <div className="shrink-0">{newPage}</div> : null}
@@ -113,14 +117,14 @@ export function SpaceScreen({ slug }: { slug: string }) {
 
         <section aria-labelledby="space-pages" className="mt-10">
           <h2 id="space-pages" className="sr-only">
-            Pages
+            {m.space_pages_heading()}
           </h2>
           {tree.length ? (
             <div className="-mx-2">
               <Rows nodes={tree} depth={0} />
             </div>
           ) : (
-            <EmptyState className="py-10" title="Nothing written here yet." action={newPage} />
+            <EmptyState className="py-10" title={m.space_empty()} action={newPage} />
           )}
         </section>
       </div>

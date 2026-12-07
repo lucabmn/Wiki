@@ -1,4 +1,5 @@
 import type { TiptapNode } from "@octavo/core/markdown";
+import { m } from "@octavo/i18n/messages";
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -94,7 +95,7 @@ export default function PageEditor({
         class: "prose-octavo",
         role: "textbox",
         "aria-multiline": "true",
-        "aria-label": "Page content",
+        "aria-label": m.editor_content_aria(),
         spellcheck: "true",
       },
     },

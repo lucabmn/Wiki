@@ -1,3 +1,6 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { getLocale } from "@octavo/i18n/locale";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { IconButton } from "@octavo/ui/icon-button";
 import { Menu, MenuItem, MenuSeparator } from "@octavo/ui/menu";
@@ -74,21 +77,21 @@ export function MetaLine({ children, className }: { children: ReactNode; classNa
 }
 
 const DAY = 86_400_000;
-const relativeDays = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 /** "Expires in 12 days", "Expires tomorrow"; "Expired" once past (the AI no longer sees it). */
 export function expiryText(memory: Pick<Memory, "expiresAt" | "expired">, now = Date.now()): string | null {
-  if (memory.expired) return "Expired";
+  if (memory.expired) return m.notes_expiry_expired();
   if (!memory.expiresAt) return null;
   const days = Math.max(0, Math.ceil((new Date(memory.expiresAt).getTime() - now) / DAY));
-  return days === 0 ? "Expires today" : `Expires ${relativeDays.format(days, "day")}`;
+  if (days === 0) return m.notes_expiry_today();
+  return days === 1 ? m.notes_expiry_tomorrow() : m.notes_expiry_days({ count: days });
 }
 
 function LinkChips({ memory }: { memory: Memory }) {
   if (!memory.links.length) return null;
   const more = memory.linkCount - memory.links.length;
   return (
-    <ul aria-label="Linked pages" className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <ul aria-label={m.notes_entry_links_aria()} className="flex min-w-0 flex-wrap items-center gap-1.5">
       {memory.links.map((link) => {
         const Icon = link.isMemory ? Brain : link.isPrivate ? LockKey : FileText;
         return (
@@ -108,7 +111,7 @@ function LinkChips({ memory }: { memory: Memory }) {
                 aria-hidden
                 className={link.isPrivate ? "shrink-0 text-[var(--space-plum)]" : "shrink-0 text-subtle"}
               />
-              <span className="truncate">{link.title || "Untitled"}</span>
+              <span className="truncate">{link.title || m.common_untitled()}</span>
             </Link>
           </li>
         );
@@ -118,7 +121,7 @@ function LinkChips({ memory }: { memory: Memory }) {
           <Link
             to="/pages/$pageId"
             params={{ pageId: memory.id }}
-            aria-label={more === 1 ? "1 more linked page" : `${more} more linked pages`}
+            aria-label={m.notes_entry_links_more_aria({ count: more })}
             className="relative z-10 flex h-6 items-center rounded-sm px-1 text-xs text-subtle tabular-nums hover:text-fg [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2"
           >
             +{more}
@@ -134,17 +137,26 @@ function ReadSignal({ memory }: { memory: Memory }) {
   const at = new Date(memory.lastReadAt);
   return (
     <span className="text-xs whitespace-nowrap text-subtle">
-      Read by AI{" "}
-      <time dateTime={at.toISOString()} title={at.toLocaleString("en")} suppressHydrationWarning>
-        {timeAgo(at)}
-      </time>
+      <ParaglideMessage
+        message={m.notes_entry_read}
+        inputs={{ when: timeAgo(at) }}
+        markup={{
+          time: ({ children }) => (
+            <time dateTime={at.toISOString()} title={at.toLocaleString(getLocale())} suppressHydrationWarning>
+              {children}
+            </time>
+          ),
+        }}
+      />
       {memory.readCount > 1 ? (
         <>
           {" "}
           <span aria-hidden className="text-line-strong">
             ·
           </span>{" "}
-          <span aria-label={`${memory.readCount} times`}>{memory.readCount}×</span>
+          <span aria-label={m.notes_entry_read_count_aria({ count: memory.readCount })}>
+            {memory.readCount}×
+          </span>
         </>
       ) : null}
     </span>
@@ -168,7 +180,7 @@ function EntryMenu({
     <Menu
       align="end"
       trigger={
-        <IconButton label={`More actions for ${title}`} className={cx("hover:bg-active", touch)}>
+        <IconButton label={m.notes_entry_more_aria({ title })} className={cx("hover:bg-active", touch)}>
           <DotsThree size={18} weight="bold" />
         </IconButton>
       }
@@ -179,34 +191,34 @@ function EntryMenu({
           void navigate({ to: "/pages/$pageId", params: { pageId: memory.id }, search: { edit: 1 } })
         }
       >
-        Edit
+        {m.notes_entry_edit()}
       </MenuItem>
       <MenuItem
         icon={memory.pinned ? <PushPinSlash size={16} /> : <PushPin size={16} />}
         onClick={() => actions.onPatch(memory, { pinned: !memory.pinned })}
       >
-        {memory.pinned ? "Unpin" : "Pin"}
+        {memory.pinned ? m.notes_entry_unpin() : m.notes_entry_pin()}
       </MenuItem>
       <MenuItem
         icon={memory.hiddenFromAi ? <Eye size={16} /> : <EyeSlash size={16} />}
         onClick={() => actions.onPatch(memory, { hiddenFromAi: !memory.hiddenFromAi })}
       >
-        {memory.hiddenFromAi ? "Show to AI" : "Hide from AI"}
+        {memory.hiddenFromAi ? m.notes_entry_show_to_ai() : m.notes_entry_hide_from_ai()}
       </MenuItem>
       <MenuItem icon={<Tag size={16} />} onClick={onEditTags}>
-        {memory.tags.length ? "Edit tags" : "Add tags"}
+        {memory.tags.length ? m.notes_entry_tags_edit() : m.notes_entry_tags_add()}
       </MenuItem>
       {memory.expiresAt && !memory.expired ? (
         <MenuItem
           icon={<ClockCountdown size={16} />}
           onClick={() => actions.onPatch(memory, { expiresAt: null })}
         >
-          Keep, no expiry
+          {m.notes_entry_keep()}
         </MenuItem>
       ) : null}
       <MenuSeparator />
       <MenuItem danger icon={<Trash size={16} />} onClick={() => actions.onDelete(memory)}>
-        Delete
+        {m.notes_entry_delete()}
       </MenuItem>
     </Menu>
   );
@@ -226,7 +238,7 @@ const Entry = memo(function Entry({
   arrived: boolean;
 }) {
   const [editingTags, setEditingTags] = useState(false);
-  const title = memory.title || "Untitled";
+  const title = memory.title || m.common_untitled();
   const created = sort === "created";
   const firstLine = memory.firstLine && memory.firstLine !== memory.title ? clip(memory.firstLine) : "";
   const muted = memory.hiddenFromAi || memory.expired;
@@ -267,7 +279,7 @@ const Entry = memo(function Entry({
           {/* Big touch buttons may overlap the meta line rather than push a one-line title's meta down. */}
           <div className="relative z-10 -mr-1.5 flex shrink-0 items-center [@media(pointer:coarse)]:-mb-3">
             <IconButton
-              label={`Pin ${title}`}
+              label={m.notes_entry_pin_aria({ title })}
               aria-pressed={memory.pinned}
               className={cx("hover:bg-active", touch, memory.pinned ? "text-fg" : reveal)}
               onClick={() => actions.onPatch(memory, { pinned: !memory.pinned })}
@@ -294,7 +306,7 @@ const Entry = memo(function Entry({
               <AiMark item={memory} className="relative z-10" />
             </Meta>
           ) : via ? (
-            <Meta>via {via}</Meta>
+            <Meta>{m.notes_via({ client: via })}</Meta>
           ) : null}
           <Meta>
             <TimeAgo date={created ? memory.createdAt : memory.updatedAt} />
@@ -310,15 +322,15 @@ const Entry = memo(function Entry({
           <div className="relative z-10 mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
             <span className="inline-flex h-6 items-center gap-1 rounded-sm bg-hover px-1.5 font-medium text-muted">
               <EyeSlash size={12} weight="bold" aria-hidden />
-              Hidden from AI
+              {m.notes_hidden_from_ai()}
             </span>
             <button
               type="button"
               onClick={() => actions.onPatch(memory, { hiddenFromAi: false })}
-              aria-label={`Show ${title} to AI`}
+              aria-label={m.notes_entry_show_to_ai_aria({ title })}
               className="relative inline-flex h-6 items-center rounded-sm px-1.5 font-medium text-muted underline-offset-2 hover:bg-active hover:text-fg [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2"
             >
-              Show to AI
+              {m.notes_entry_show_to_ai()}
             </button>
           </div>
         ) : null}
@@ -332,7 +344,7 @@ const Entry = memo(function Entry({
         {editingTags ? (
           <TagEditor
             className="mt-2.5"
-            label={`Tags of ${title}`}
+            label={m.notes_entry_tags_aria({ title })}
             value={memory.tags}
             suggestions={actions.tagSuggestions}
             onChange={(tags) => actions.onPatch(memory, { tags })}
@@ -391,10 +403,10 @@ function PinnedGroup({
 }: Omit<ListProps, "items"> & { rail: boolean }) {
   if (!pinned.length) return null;
   return (
-    <section aria-label="Pinned" className={GUTTER}>
+    <section aria-label={m.notes_pinned()} className={GUTTER}>
       <DayHeading level={2}>
         <PushPin size={12} weight="fill" aria-hidden />
-        Pinned
+        {m.notes_pinned()}
       </DayHeading>
       <div>
         <ul className="flex flex-col gap-1">
@@ -473,10 +485,10 @@ export function MemoryList({ items, pinned, pinnedMore, actions, arrived }: Omit
   return (
     <div className="flex flex-col gap-6">
       {pinned.length ? (
-        <section aria-label="Pinned">
+        <section aria-label={m.notes_pinned()}>
           <h2 className="mb-1 flex items-center gap-1.5 pl-12 text-xs font-medium text-subtle">
             <PushPin size={12} weight="fill" aria-hidden />
-            Pinned
+            {m.notes_pinned()}
           </h2>
           <ul className="flex flex-col gap-1">
             {pinned.map((m) => (

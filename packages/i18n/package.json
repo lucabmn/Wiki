@@ -1,0 +1,21 @@
+{
+  "name": "@octavo/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "compile": "paraglide-js compile --project ./project.inlang",
+    "postinstall": "paraglide-js compile --project ./project.inlang --silent"
+  },
+  "dependencies": {
+    "@inlang/paraglide-js": "catalog:"
+  },
+  "devDependencies": {
+    "@inlang/plugin-message-format": "^4.6.3",
+    "@octavo/tsconfig": "workspace:*",
+    "@types/node": "catalog:"
+  }
+}

@@ -2,6 +2,7 @@ import type { AppOutputs } from "@octavo/api";
 import { MEMORY_KINDS, type MemoryKind } from "@octavo/core/memory-kinds";
 import type { InfiniteData } from "@tanstack/react-query";
 import { z } from "zod";
+import { dateTimeFormat } from "#/lib/format.ts";
 import { orpc } from "#/lib/orpc.ts";
 
 export type { MemoryKind };
@@ -103,4 +104,4 @@ export const memoryVersionQuery = orpc.notes.memoryVersion.queryOptions();
 
 /** "Dec 6" for a `since` day (UTC, like the notices that link it). */
 export const sinceLabel = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
+  dateTimeFormat({ month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));

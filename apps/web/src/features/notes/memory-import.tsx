@@ -1,6 +1,7 @@
 import type { AppOutputs } from "@octavo/api";
 import { MEMORY_KINDS } from "@octavo/core/memory-kinds";
 import { MAX_IMPORT_CHARS, normalizeTags } from "@octavo/core/memory-options";
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Checkbox } from "@octavo/ui/checkbox";
 import { cx } from "@octavo/ui/cx";
@@ -16,7 +17,8 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { type DragEvent, memo, useCallback, useId, useMemo, useRef, useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
+import { errorMessage } from "#/lib/errors.ts";
+import { formatNumber } from "#/lib/format.ts";
 import { client } from "#/lib/orpc.ts";
 import { kindLabel } from "./memory-kinds.tsx";
 import type { MemoryKind, MemoryTagCount } from "./memory-params.ts";
@@ -29,23 +31,24 @@ type Result = AppOutputs["notes"]["commitImport"];
 type Row = Candidate & { selected: boolean };
 
 const ACCEPT = ".txt,.md,.markdown,.json,text/plain,text/markdown,application/json";
-const count = new Intl.NumberFormat("en");
 
 /** Flagged candidates start unchecked: probably not worth importing as they are. */
 const flagged = (c: Candidate) => c.empty || c.tooLong || c.duplicate !== null || c.duplicateOfIndex !== null;
 
 function duplicateText(c: Candidate): string | null {
   if (c.duplicate) {
-    const title = c.duplicate.title || "Untitled";
-    return c.duplicate.match === "similar" ? `Similar to “${title}”` : `Already saved as “${title}”`;
+    const title = c.duplicate.title || m.common_untitled();
+    return c.duplicate.match === "similar"
+      ? m.notes_import_duplicate_similar({ title })
+      : m.notes_import_duplicate_saved({ title });
   }
-  if (c.duplicateOfIndex !== null) return `Same as #${c.duplicateOfIndex + 1}`;
+  if (c.duplicateOfIndex !== null) return m.notes_import_duplicate_same({ position: c.duplicateOfIndex + 1 });
   return null;
 }
 
-const HINTS = [
-  { app: "ChatGPT", where: "Settings › Personalization › Manage memories, then copy them all" },
-  { app: "Claude", where: "Settings › Capabilities › Memory, then copy the summary" },
+const HINTS: { app: string; where: () => string }[] = [
+  { app: "ChatGPT", where: m.notes_import_hint_chatgpt },
+  { app: "Claude", where: m.notes_import_hint_claude },
 ];
 
 function PasteStep({
@@ -65,12 +68,12 @@ function PasteStep({
 
   const readFile = async (file: File) => {
     if (!/\.(txt|md|markdown|json)$/i.test(file.name) && !/^(text\/|application\/json)/.test(file.type)) {
-      setError("Choose a .txt, .md or .json file.");
+      setError(m.notes_import_error_file_type());
       return;
     }
     const content = await file.text();
     if (content.length > MAX_IMPORT_CHARS) {
-      setError(`That file is too long: at most ${count.format(MAX_IMPORT_CHARS)} characters at a time.`);
+      setError(m.notes_import_error_too_long({ max: formatNumber(MAX_IMPORT_CHARS) }));
       return;
     }
     setError(null);
@@ -99,7 +102,7 @@ function PasteStep({
         )}
       >
         <label htmlFor={id} className="sr-only">
-          Memory to import
+          {m.notes_import_text_label()}
         </label>
         <textarea
           id={id}
@@ -113,12 +116,12 @@ function PasteStep({
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : `${id}-hints`}
-          placeholder="Paste what ChatGPT or Claude remembers about you, a Markdown list, or JSON"
+          placeholder={m.notes_import_text_placeholder()}
           className="block min-h-56 w-full resize-y rounded-lg border border-line bg-raised px-3.5 py-3 text-sm leading-relaxed text-fg outline-none transition-[border-color] duration-(--dur-fast) placeholder:text-subtle hover:border-line-strong focus-visible:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-0 aria-invalid:border-danger md:min-h-72"
         />
         {dragging ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-panel/90 text-sm font-medium text-fg">
-            Drop to import
+            {m.notes_import_drop()}
           </div>
         ) : null}
       </div>
@@ -126,12 +129,12 @@ function PasteStep({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button size="sm" onClick={() => fileRef.current?.click()} className="[@media(pointer:coarse)]:h-10">
           <FileArrowUp size={15} />
-          Choose file
+          {m.notes_import_choose_file()}
         </Button>
-        <span className="text-xs text-subtle">.txt, .md or .json, or drop it above</span>
+        <span className="text-xs text-subtle">{m.notes_import_file_hint()}</span>
         {text ? (
           <span className="ml-auto text-xs text-subtle tabular-nums">
-            {count.format(text.length)} characters
+            {m.notes_import_characters({ count: text.length })}
           </span>
         ) : null}
         <input
@@ -158,7 +161,7 @@ function PasteStep({
         {HINTS.map((hint) => (
           <div key={hint.app} className="flex gap-3">
             <dt className="w-16 shrink-0 font-medium text-muted">{hint.app}</dt>
-            <dd className="text-subtle">{hint.where}</dd>
+            <dd className="text-subtle">{hint.where()}</dd>
           </div>
         ))}
       </dl>
@@ -201,7 +204,7 @@ const CandidateRow = memo(function CandidateRow({
           checked={row.selected}
           disabled={row.empty}
           onCheckedChange={(checked) => onChange(row.index, { selected: checked === true })}
-          aria-label={`Import #${position}: ${row.title || "Untitled"}`}
+          aria-label={m.notes_import_row_select_aria({ position, title: row.title || m.common_untitled() })}
           className="relative [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3"
         />
       </span>
@@ -214,24 +217,26 @@ const CandidateRow = memo(function CandidateRow({
             value={row.title}
             onChange={(e) => onChange(row.index, { title: e.target.value })}
             maxLength={200}
-            aria-label={`Title of #${position}`}
-            placeholder="Title"
+            aria-label={m.notes_import_row_title_aria({ position })}
+            placeholder={m.notes_import_row_title_placeholder()}
             className="h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-sm font-medium text-fg outline-none transition-[border-color,background-color] duration-(--dur-fast) placeholder:text-subtle hover:border-line focus-visible:border-line-strong focus-visible:bg-raised focus-visible:outline-2 focus-visible:outline-offset-0 [@media(pointer:coarse)]:h-10"
           />
         </div>
 
         {duplicate || row.empty || row.tooLong || row.redacted || section ? (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-8 text-xs">
-            {row.empty ? <span className="font-medium text-danger">Empty</span> : null}
+            {row.empty ? (
+              <span className="font-medium text-danger">{m.notes_import_flag_empty()}</span>
+            ) : null}
             {duplicate ? <span className="font-medium text-fg">{duplicate}</span> : null}
-            {row.tooLong ? <span className="font-medium text-fg">Long, will be shortened</span> : null}
+            {row.tooLong ? <span className="font-medium text-fg">{m.notes_import_flag_long()}</span> : null}
             {row.redacted ? (
               <span className="inline-flex items-center gap-1 text-muted">
                 <ShieldCheck size={12} weight="bold" aria-hidden />
-                {row.redacted === 1 ? "1 secret removed" : `${row.redacted} secrets removed`}
+                {m.notes_import_secrets_removed({ count: row.redacted })}
               </span>
             ) : null}
-            {section ? <span className="text-subtle">in “{section}”</span> : null}
+            {section ? <span className="text-subtle">{m.notes_import_row_section({ section })}</span> : null}
           </p>
         ) : null}
 
@@ -251,7 +256,7 @@ const CandidateRow = memo(function CandidateRow({
                 onClick={() => setOpen(!open)}
                 className="mt-0.5 inline-flex h-7 items-center gap-1 rounded-sm text-xs text-subtle hover:text-fg [@media(pointer:coarse)]:h-9"
               >
-                {open ? "Show less" : "Show all"}
+                {open ? m.notes_import_show_less() : m.notes_import_show_all()}
                 <CaretDown size={10} weight="bold" aria-hidden className={open ? "rotate-180" : undefined} />
               </button>
             ) : null}
@@ -263,10 +268,10 @@ const CandidateRow = memo(function CandidateRow({
             <select
               value={row.kind ?? ""}
               onChange={(e) => onChange(row.index, { kind: (e.target.value || null) as MemoryKind | null })}
-              aria-label={`Kind of #${position}`}
+              aria-label={m.notes_import_row_kind_aria({ position })}
               className={selectClass}
             >
-              <option value="">No kind</option>
+              <option value="">{m.notes_kind_none()}</option>
               {MEMORY_KINDS.map((k) => (
                 <option key={k} value={k}>
                   {kindLabel(k)}
@@ -283,7 +288,7 @@ const CandidateRow = memo(function CandidateRow({
             value={row.tags}
             onChange={(tags) => onChange(row.index, { tags })}
             suggestions={suggestions}
-            label={`Tags of #${position}`}
+            label={m.notes_import_row_tags_aria({ position })}
           />
         </div>
       </div>
@@ -314,15 +319,15 @@ function ReviewStep({
           <Checkbox
             checked={selected > 0 && selected === selectable}
             onCheckedChange={(checked) => onSelectAll(checked === true)}
-            aria-label={selected === selectable ? "Select none" : "Select all"}
+            aria-label={selected === selectable ? m.notes_import_select_none() : m.notes_import_select_all()}
             className="relative [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-3"
           />
         </span>
         <span className="text-sm text-fg tabular-nums" aria-live="polite">
-          {selected} of {rows.length} selected
+          {m.notes_import_selected({ selected, total: rows.length })}
         </span>
         {flaggedCount ? (
-          <span className="text-xs text-subtle">{flaggedCount} flagged and left out</span>
+          <span className="text-xs text-subtle">{m.notes_import_flagged({ count: flaggedCount })}</span>
         ) : null}
         <span className="ml-auto flex items-center gap-1">
           <Button
@@ -331,7 +336,7 @@ function ReviewStep({
             onClick={() => onSelectAll(true)}
             className="[@media(pointer:coarse)]:h-10"
           >
-            All
+            {m.notes_import_all()}
           </Button>
           <Button
             variant="ghost"
@@ -339,16 +344,16 @@ function ReviewStep({
             onClick={() => onSelectAll(false)}
             className="[@media(pointer:coarse)]:h-10"
           >
-            None
+            {m.notes_import_none()}
           </Button>
         </span>
       </div>
       {preview.truncated ? (
         <p className="border-b border-line px-4 py-2.5 text-xs text-muted md:px-6">
-          Found {preview.total}; the first {rows.length} are here. Import the rest afterwards.
+          {m.notes_import_truncated({ total: preview.total, shown: rows.length })}
         </p>
       ) : null}
-      <ul aria-label="Entries to import">
+      <ul aria-label={m.notes_import_list_aria()}>
         {rows.map((row, i) => (
           <CandidateRow
             key={row.index}
@@ -369,15 +374,13 @@ function DoneStep({ result, onMore, onClose }: { result: Result; onMore: () => v
     <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
       <CheckCircle size={48} weight="thin" aria-hidden className="text-success" />
       <h3 className="font-display mt-4 text-2xl text-fg" role="status">
-        {created === 1 ? "1 entry imported" : `${created} entries imported`}
+        {m.notes_import_done({ count: created })}
       </h3>
       {result.redacted || result.skipped.length ? (
         <p className="mt-2 text-sm text-muted">
           {[
-            result.redacted
-              ? `${result.redacted} ${result.redacted === 1 ? "secret" : "secrets"} removed`
-              : "",
-            result.skipped.length ? `${result.skipped.length} empty skipped` : "",
+            result.redacted ? m.notes_import_secrets_removed({ count: result.redacted }) : "",
+            result.skipped.length ? m.notes_import_done_skipped({ count: result.skipped.length }) : "",
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -385,10 +388,10 @@ function DoneStep({ result, onMore, onClose }: { result: Result; onMore: () => v
       ) : null}
       <div className="mt-8 flex flex-wrap justify-center gap-2">
         <Button variant="primary" onClick={onClose}>
-          Back to AI memory
+          {m.notes_import_done_back()}
         </Button>
         <Button variant="ghost" onClick={onMore}>
-          Import more
+          {m.notes_import_done_more()}
         </Button>
       </div>
     </div>
@@ -432,7 +435,7 @@ export function MemoryImportSheet({
     mutationFn: () => client.notes.previewImport({ text }),
     onSuccess: (data) => {
       if (!data.candidates.length) {
-        setError("Nothing to import was found in that text.");
+        setError(m.notes_import_error_nothing());
         return;
       }
       setPreview(data);
@@ -478,7 +481,7 @@ export function MemoryImportSheet({
     <Sheet
       open={open}
       onOpenChange={close}
-      title={step === "review" ? "Review import" : "Import memory"}
+      title={step === "review" ? m.notes_import_title_review() : m.notes_import_title()}
       icon={<DownloadSimple size={16} />}
       className="md:w-[min(46rem,calc(100vw-1rem))]!"
     >
@@ -508,7 +511,7 @@ export function MemoryImportSheet({
                 className="[@media(pointer:coarse)]:h-10"
               >
                 <ArrowLeft size={16} />
-                Back
+                {m.notes_import_back()}
               </Button>
               {commit.isError ? (
                 <p role="alert" className="text-sm text-danger">
@@ -522,15 +525,13 @@ export function MemoryImportSheet({
                 onClick={() => commit.mutate(chosen)}
               >
                 {commit.isPending
-                  ? "Importing…"
-                  : chosen.length === 1
-                    ? "Import 1 entry"
-                    : `Import ${chosen.length} entries`}
+                  ? m.notes_import_importing()
+                  : m.notes_import_submit({ count: chosen.length })}
               </Button>
             </>
           ) : (
             <>
-              <span className="text-xs text-subtle">Nothing is saved before you review it</span>
+              <span className="text-xs text-subtle">{m.notes_import_review_hint()}</span>
               <Button
                 variant="primary"
                 className="ml-auto [@media(pointer:coarse)]:h-10"
@@ -540,7 +541,7 @@ export function MemoryImportSheet({
                   review.mutate();
                 }}
               >
-                {review.isPending ? "Reading…" : "Review"}
+                {review.isPending ? m.notes_import_reading() : m.notes_import_review()}
               </Button>
             </>
           )}

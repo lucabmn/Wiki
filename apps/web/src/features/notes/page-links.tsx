@@ -1,4 +1,5 @@
 import type { AppOutputs } from "@octavo/api";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -28,7 +29,7 @@ function LinkList({ title, pages }: { title: string; pages: LinkedPage[] }) {
               <PageTile page={p} size={18} />
               <span className="min-w-0 flex-1 truncate text-fg">
                 {p.icon ? <span className="mr-1.5">{p.icon}</span> : null}
-                {p.title || "Untitled"}
+                {p.title || m.common_untitled()}
               </span>
               <span className="hidden max-w-[40%] shrink-0 truncate text-xs text-subtle sm:block">
                 {placeName(p)}
@@ -49,9 +50,12 @@ export function PageLinks({ pageId, className }: { pageId: string; className?: s
   const { data } = useQuery(orpc.page.links.queryOptions({ input: { id: pageId } }));
   if (!data || (!data.backlinks.length && !data.outgoing.length)) return null;
   return (
-    <section aria-label="Links" className={cx("flex flex-col gap-6 border-t border-line pt-6", className)}>
-      <LinkList title="Linked from" pages={data.backlinks} />
-      <LinkList title="Links to" pages={data.outgoing} />
+    <section
+      aria-label={m.notes_links_aria()}
+      className={cx("flex flex-col gap-6 border-t border-line pt-6", className)}
+    >
+      <LinkList title={m.notes_links_from()} pages={data.backlinks} />
+      <LinkList title={m.notes_links_to()} pages={data.outgoing} />
     </section>
   );
 }

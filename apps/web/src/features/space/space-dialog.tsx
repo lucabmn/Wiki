@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import type { AppOutputs } from "@octavo/api";
 import { Button } from "@octavo/ui/button";
 import { cx } from "@octavo/ui/cx";
@@ -12,8 +13,8 @@ import { Check, Globe, LockSimple } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createElement, type FormEvent, type KeyboardEvent, type ReactNode, useId, useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import { SpaceAccessDialog } from "#/features/access/space-access-dialog.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { SpaceDanger } from "./space-danger.tsx";
 
@@ -76,6 +77,63 @@ function useRoving<T extends string>(values: ReadonlyArray<T>, value: T, onChang
 }
 
 const ICON_NAMES = Object.keys(SPACE_ICONS);
+
+const COLOR_LABEL: Record<SpaceColor, () => string> = {
+  rose: m.space_color_rose,
+  coral: m.space_color_coral,
+  amber: m.space_color_amber,
+  moss: m.space_color_moss,
+  teal: m.space_color_teal,
+  sky: m.space_color_sky,
+  iris: m.space_color_iris,
+  plum: m.space_color_plum,
+};
+
+/** Accessible names for the icons in `SPACE_ICONS`, by Phosphor name. */
+const ICON_LABEL: Record<string, () => string> = {
+  Atom: m.space_icon_atom,
+  Bank: m.space_icon_bank,
+  BookOpen: m.space_icon_book_open,
+  Briefcase: m.space_icon_briefcase,
+  Buildings: m.space_icon_buildings,
+  ChartLineUp: m.space_icon_chart_line_up,
+  ChatsCircle: m.space_icon_chats_circle,
+  Code: m.space_icon_code,
+  Compass: m.space_icon_compass,
+  Cpu: m.space_icon_cpu,
+  Cube: m.space_icon_cube,
+  Database: m.space_icon_database,
+  Factory: m.space_icon_factory,
+  FileText: m.space_icon_file_text,
+  Flask: m.space_icon_flask,
+  Gear: m.space_icon_gear,
+  GlobeHemisphereWest: m.space_icon_globe_hemisphere_west,
+  GraduationCap: m.space_icon_graduation_cap,
+  Handshake: m.space_icon_handshake,
+  Headset: m.space_icon_headset,
+  Heart: m.space_icon_heart,
+  Lifebuoy: m.space_icon_lifebuoy,
+  Lightbulb: m.space_icon_lightbulb,
+  Lock: m.space_icon_lock,
+  Megaphone: m.space_icon_megaphone,
+  Package: m.space_icon_package,
+  PaintBrush: m.space_icon_paint_brush,
+  Palette: m.space_icon_palette,
+  Robot: m.space_icon_robot,
+  Rocket: m.space_icon_rocket,
+  Scales: m.space_icon_scales,
+  ShieldCheck: m.space_icon_shield_check,
+  ShoppingCart: m.space_icon_shopping_cart,
+  Storefront: m.space_icon_storefront,
+  Target: m.space_icon_target,
+  Terminal: m.space_icon_terminal,
+  Truck: m.space_icon_truck,
+  UsersThree: m.space_icon_users_three,
+  Wrench: m.space_icon_wrench,
+};
+/** An icon added to `SPACE_ICONS` without a message falls back to its spaced-out Phosphor name. */
+const iconLabel = (iconName: string) =>
+  ICON_LABEL[iconName]?.() ?? iconName.replace(/([a-z])([A-Z])/g, "$1 $2");
 /** What everyone in the workspace may do in a new space. */
 const STARTING_ACCESS = ["edit", "none"] as const;
 type StartingAccess = (typeof STARTING_ACCESS)[number];
@@ -125,7 +183,7 @@ export function SpaceDialog({
     },
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: orpc.space.key() });
-      toast.add({ title: space ? "Space saved" : "Space created" });
+      toast.add({ title: space ? m.space_toast_saved() : m.space_toast_created() });
       onOpenChange(false);
       if (!space) await navigate({ to: "/spaces/$spaceSlug", params: { spaceSlug: saved.slug } });
     },
@@ -135,7 +193,7 @@ export function SpaceDialog({
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) {
-      setError("Give the space a name.");
+      setError(m.space_error_name());
       return;
     }
     setError(null);
@@ -148,15 +206,15 @@ export function SpaceDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={space ? "Space settings" : "Create space"}
+      title={space ? m.space_settings() : m.space_create()}
       className="max-h-[calc(100dvh-2rem)] w-[min(38rem,calc(100vw-2rem))] overflow-y-auto"
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button variant="primary" type="submit" form={formId} disabled={save.isPending}>
-            {space ? "Save changes" : "Create space"}
+            {space ? m.space_save_changes() : m.space_create()}
           </Button>
         </>
       }
@@ -165,29 +223,29 @@ export function SpaceDialog({
         <div className="flex items-start gap-4">
           <SpaceTile color={color} icon={icon} size={44} className="mt-6" />
           <div className="flex min-w-0 flex-1 flex-col gap-4">
-            <Field label="Name" error={error && !name.trim() ? error : undefined}>
+            <Field label={m.space_field_name()} error={error && !name.trim() ? error : undefined}>
               <Input
                 autoFocus
                 required
                 maxLength={80}
                 value={name}
-                placeholder="Engineering"
+                placeholder={m.space_field_name_placeholder()}
                 onChange={(e) => setName(e.currentTarget.value)}
               />
             </Field>
             <Field
-              label="URL"
+              label={m.space_field_url()}
               description={
                 space
-                  ? "Stays the same so links keep working."
-                  : `Pages live under /spaces/${effectiveSlug || "…"}`
+                  ? m.space_field_url_hint_fixed()
+                  : m.space_field_url_hint_new({ slug: effectiveSlug || "…" })
               }
             >
               <Input
                 maxLength={80}
                 value={slugEdited ? slug : effectiveSlug}
                 disabled={Boolean(space)}
-                placeholder="engineering"
+                placeholder={m.space_field_url_placeholder()}
                 onChange={(e) => {
                   setSlugEdited(true);
                   setSlug(e.currentTarget.value);
@@ -198,7 +256,7 @@ export function SpaceDialog({
           </div>
         </div>
 
-        <Field label="Description">
+        <Field label={m.space_field_description()}>
           <Textarea
             rows={2}
             maxLength={500}
@@ -207,7 +265,7 @@ export function SpaceDialog({
           />
         </Field>
 
-        <ChoiceGroup label="Icon">
+        <ChoiceGroup label={m.space_field_icon()}>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1">
             {ICON_NAMES.map((iconName) => {
               const IconComponent = SPACE_ICONS[iconName];
@@ -215,7 +273,7 @@ export function SpaceDialog({
                 <button
                   key={iconName}
                   type="button"
-                  aria-label={iconName.replace(/([a-z])([A-Z])/g, "$1 $2")}
+                  aria-label={iconLabel(iconName)}
                   {...iconProps(iconName)}
                   className={cx(
                     "flex size-9 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
@@ -229,13 +287,13 @@ export function SpaceDialog({
           </div>
         </ChoiceGroup>
 
-        <ChoiceGroup label="Colour">
+        <ChoiceGroup label={m.space_field_color()}>
           <div className="flex flex-wrap gap-2">
             {SPACE_COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
-                aria-label={c}
+                aria-label={COLOR_LABEL[c]()}
                 {...colorProps(c)}
                 className={cx(
                   "flex size-8 items-center justify-center rounded-pill ring-offset-2 ring-offset-panel",
@@ -252,19 +310,17 @@ export function SpaceDialog({
         {space ? (
           <div className="flex items-center justify-between gap-4 border-t border-line pt-5">
             <span className="min-w-0">
-              <span className="block text-sm font-medium text-fg">Access</span>
+              <span className="block text-sm font-medium text-fg">{m.space_access()}</span>
               <span className="block text-xs text-muted">
-                {space.defaultAccess === "none"
-                  ? "Only invited people"
-                  : `Everyone can ${space.defaultAccess}`}
+                {m.space_access_default({ level: space.defaultAccess })}
               </span>
             </span>
             <Button size="sm" onClick={() => setAccessOpen(true)}>
-              Manage access
+              {m.space_access_manage()}
             </Button>
           </div>
         ) : (
-          <ChoiceGroup label="Access">
+          <ChoiceGroup label={m.space_access()}>
             <div className="grid gap-2 sm:grid-cols-2">
               {STARTING_ACCESS.map((v) => (
                 <button
@@ -279,9 +335,7 @@ export function SpaceDialog({
                   <span className="text-muted">
                     {v === "edit" ? <Globe size={18} /> : <LockSimple size={18} />}
                   </span>
-                  <span className="text-sm font-medium text-fg">
-                    {v === "edit" ? "Everyone can edit" : "Only invited people"}
-                  </span>
+                  <span className="text-sm font-medium text-fg">{m.space_access_default({ level: v })}</span>
                 </button>
               ))}
             </div>

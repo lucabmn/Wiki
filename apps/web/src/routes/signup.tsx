@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { buttonClass } from "@octavo/ui/button";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { z } from "zod";
@@ -5,6 +7,7 @@ import { AuthLayout } from "#/features/auth/auth-layout.tsx";
 import { getAuthScreenConfig, getInvitationInfo } from "#/features/auth/auth-server.ts";
 import { TextLink } from "#/features/auth/form-bits.tsx";
 import { SignupForm } from "#/features/auth/signup-form.tsx";
+import { pageTitle } from "#/lib/format.ts";
 import { sessionQuery } from "#/lib/session.ts";
 
 export const Route = createFileRoute("/signup")({
@@ -24,22 +27,17 @@ export const Route = createFileRoute("/signup")({
       invitation: invitation?.state === "pending" ? { id: deps.invitation ?? "", ...invitation } : null,
     };
   },
-  head: () => ({ meta: [{ title: "Create an account · Octavo" }] }),
+  head: () => ({ meta: [{ title: pageTitle(m.auth_signup_meta_title()) }] }),
   component: SignupPage,
 });
 
 function SignupPage() {
   const { config, invitation } = Route.useLoaderData();
-  const signIn = <TextLink to="/login">Sign in</TextLink>;
-
   if (!invitation && config.signup === "invite-only") {
     return (
-      <AuthLayout
-        title="Sign-up is by invitation."
-        subtitle="Ask a workspace admin to invite your work email."
-      >
+      <AuthLayout title={m.auth_signup_invite_only_title()} subtitle={m.auth_signup_invite_only_subtitle()}>
         <Link to="/login" className={buttonClass("secondary", "lg", "w-full")}>
-          Back to sign in
+          {m.auth_back_to_sign_in()}
         </Link>
       </AuthLayout>
     );
@@ -49,19 +47,24 @@ function SignupPage() {
     <AuthLayout
       title={
         invitation
-          ? `Join ${invitation.workspaceName}.`
+          ? m.auth_join_title({ workspace: invitation.workspaceName })
           : config.signup === "first-user"
-            ? "Start your wiki."
-            : "Create your account."
+            ? m.auth_signup_first_user_title()
+            : m.auth_signup_title()
       }
       subtitle={
         invitation
-          ? `${invitation.inviterName} invited ${invitation.email}. Create your account to accept.`
+          ? m.auth_signup_invited_subtitle({ inviter: invitation.inviterName, email: invitation.email })
           : config.signup === "first-user"
-            ? "You will own this workspace."
+            ? m.auth_signup_first_user_subtitle()
             : undefined
       }
-      footer={<>Already have an account? {signIn}</>}
+      footer={
+        <ParaglideMessage
+          message={m.auth_signup_footer_login}
+          markup={{ link: ({ children }) => <TextLink to="/login">{children}</TextLink> }}
+        />
+      }
     >
       <SignupForm
         entraEnabled={config.entraEnabled}

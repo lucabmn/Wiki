@@ -99,6 +99,10 @@ describe("proposals API", () => {
     await expect(key.page.create({ spaceId: "s_wiki", title: "Direct", markdown: "x" })).rejects.toThrow(
       /approval/,
     );
+    // AI denials keep the `reason` API clients already know (the switch that is off).
+    await expect(
+      key.page.create({ spaceId: "s_wiki", title: "Direct", markdown: "x" }),
+    ).rejects.toMatchObject({ data: { reason: "reviewRequired" } });
     const proposal = await key.proposals.create({
       kind: "page.create",
       spaceId: "s_wiki",

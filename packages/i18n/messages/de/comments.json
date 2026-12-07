@@ -1,0 +1,57 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "comments_title": "Kommentare",
+  "comments_open_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} offen",
+        "countPlural=other": "{count} offen"
+      }
+    }
+  ],
+  "comments_resolved_show": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} erledigten anzeigen",
+        "countPlural=other": "{count} erledigte anzeigen"
+      }
+    }
+  ],
+  "comments_resolved_hide": "Erledigte ausblenden",
+  "comments_loading_aria": "Kommentare werden geladen",
+  "comments_load_failed": "Die Kommentare wurden nicht geladen. {#retry}Erneut versuchen{/retry}",
+  "comments_empty": "Noch keine Kommentare.",
+  "comments_all_resolved": "Alle Threads sind erledigt.",
+
+  "comments_add_placeholder": "Kommentar schreiben",
+  "comments_submit": "Kommentieren",
+  "comments_edit_placeholder": "Kommentar bearbeiten",
+  "comments_reply": "Antworten",
+  "comments_reply_to_author": "{name} antworten",
+  "comments_reply_to_thread": "In diesem Thread antworten",
+  "comments_composer_hint": "Strg Enter sendet. Links funktionieren, Formatierung nicht.",
+  "comments_resolve": "Erledigen",
+  "comments_reopen": "Wieder öffnen",
+
+  "comments_former_member": "Ehemaliges Mitglied",
+  "comments_sending": "Wird gesendet…",
+  "comments_time_edited": "{#time/}, bearbeitet",
+  "comments_options_aria": "Kommentaroptionen",
+  "comments_edit": "Bearbeiten",
+  "comments_delete": "Löschen",
+  "comments_delete_title": "Diesen Kommentar löschen?",
+  "comments_delete_description": "Das lässt sich nicht rückgängig machen.",
+  "comments_delete_description_replies": "Die Antworten darauf werden mitgelöscht.",
+
+  "comments_toast_not_posted": "Dein Kommentar wurde nicht gesendet",
+  "comments_toast_edit_not_saved": "Deine Änderung wurde nicht gespeichert",
+  "comments_toast_deleted": "Kommentar gelöscht",
+  "comments_toast_not_deleted": "Der Kommentar wurde nicht gelöscht",
+  "comments_toast_resolved": "Thread erledigt",
+  "comments_toast_reopened": "Thread wieder geöffnet",
+  "comments_toast_thread_not_updated": "Der Thread wurde nicht geändert"
+}

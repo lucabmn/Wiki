@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
@@ -8,7 +9,7 @@ import { toast } from "@octavo/ui/toast";
 import { DownloadSimple, ShieldCheck } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { authCall } from "#/features/auth/auth-call.ts";
 import { FormError, PasswordInput } from "#/features/auth/form-bits.tsx";
 import { CopyButton } from "#/features/integrations/copy.tsx";
@@ -27,14 +28,14 @@ function BackupCodes({ codes }: { codes: string[] }) {
         ))}
       </ul>
       <div className="flex gap-2">
-        <CopyButton value={text} label="Copy backup codes" />
+        <CopyButton value={text} label={m.security_two_factor_codes_copy()} />
         <a
           download="octavo-backup-codes.txt"
-          href={`data:text/plain;charset=utf-8,${encodeURIComponent(`Octavo backup codes\n\n${text}\n`)}`}
+          href={`data:text/plain;charset=utf-8,${encodeURIComponent(`${m.security_two_factor_codes_file_heading()}\n\n${text}\n`)}`}
           className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-raised px-2.5 text-xs font-medium text-fg hover:border-line-strong hover:bg-hover"
         >
           <DownloadSimple size={14} aria-hidden />
-          Download
+          {m.security_two_factor_codes_download()}
         </a>
       </div>
     </div>
@@ -63,7 +64,7 @@ function EnableDialog() {
   const enable = useMutation({
     mutationFn: (password: string) => authCall(authClient.twoFactor.enable({ password })),
     onSuccess: (data) => {
-      if (!("totpURI" in data)) return setError("Authenticator apps are not available. Ask an admin.");
+      if (!("totpURI" in data)) return setError(m.security_two_factor_error_unavailable());
       setError(null);
       setStep({ kind: "scan", totpURI: data.totpURI, backupCodes: data.backupCodes });
     },
@@ -85,7 +86,7 @@ function EnableDialog() {
       setStep({ kind: "password" });
       setError(null);
       if (step.kind === "codes") {
-        toast.add({ title: "Two-step verification is on" });
+        toast.add({ title: m.security_two_factor_toast_on() });
         void queryClient.invalidateQueries({ queryKey: ["security"] });
       }
     }
@@ -94,14 +95,14 @@ function EnableDialog() {
   function onPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const password = formText(new FormData(event.currentTarget), "password");
-    if (!password) return setError("Enter your password.");
+    if (!password) return setError(m.security_error_password_required());
     enable.mutate(password);
   }
 
   function onCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const code = formText(new FormData(event.currentTarget), "code").replace(/\s/g, "");
-    if (!/^\d{6}$/.test(code)) return setError("Enter the 6-digit code from your app.");
+    if (!/^\d{6}$/.test(code)) return setError(m.security_two_factor_error_code());
     verify.mutate(code);
   }
 
@@ -110,34 +111,34 @@ function EnableDialog() {
     <Dialog
       open={open}
       onOpenChange={reset}
-      trigger={<Button variant="primary">Turn on</Button>}
+      trigger={<Button variant="primary">{m.security_two_factor_turn_on()}</Button>}
       title={
         step.kind === "password"
-          ? "Turn on two-step verification"
+          ? m.security_two_factor_enable_title()
           : step.kind === "scan"
-            ? "Scan the code"
-            : "Save your backup codes"
+            ? m.security_two_factor_scan_title()
+            : m.security_two_factor_codes_title()
       }
       description={
         step.kind === "password"
           ? undefined
           : step.kind === "scan"
-            ? "Use an authenticator app, then enter its code."
-            : "Each code signs you in once if you lose your phone. They are shown only once."
+            ? m.security_two_factor_scan_description()
+            : m.security_two_factor_codes_description()
       }
       footer={
         step.kind === "codes" ? (
           <Button variant="primary" onClick={() => reset(false)}>
-            I saved them
+            {m.security_two_factor_codes_saved()}
           </Button>
         ) : (
           <>
             <Button variant="ghost" onClick={() => reset(false)}>
-              Cancel
+              {m.common_cancel()}
             </Button>
             <Button variant="primary" type="submit" form="two-factor-step" disabled={busy}>
-              {busy ? <Spinner className="text-on-ink" label="Working" /> : null}
-              {step.kind === "password" ? "Continue" : "Verify"}
+              {busy ? <Spinner className="text-on-ink" label={m.security_working()} /> : null}
+              {step.kind === "password" ? m.security_continue() : m.security_two_factor_verify()}
             </Button>
           </>
         )
@@ -145,7 +146,7 @@ function EnableDialog() {
     >
       {step.kind === "password" ? (
         <form id="two-factor-step" onSubmit={onPassword} noValidate className="flex flex-col gap-3">
-          <Field label="Password">
+          <Field label={m.security_field_password()}>
             <PasswordInput name="password" autoComplete="current-password" autoFocus required />
           </Field>
           <FormError>{error}</FormError>
@@ -155,17 +156,26 @@ function EnableDialog() {
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
             {/* The QR code needs a light ground to scan in either theme. */}
             <div className="shrink-0 rounded-md border border-line bg-white p-3">
-              <QRCodeSVG value={step.totpURI} size={152} marginSize={0} title="Authenticator setup code" />
+              <QRCodeSVG
+                value={step.totpURI}
+                size={152}
+                marginSize={0}
+                title={m.security_two_factor_scan_qr_title()}
+              />
             </div>
             <div className="flex min-w-0 flex-col gap-2 text-sm text-muted">
-              <p>Or enter this key:</p>
+              <p>{m.security_two_factor_scan_key_intro()}</p>
               <code className="rounded-sm bg-raised px-2 py-1 font-mono text-xs break-all text-fg">
                 {secretFrom(step.totpURI)}
               </code>
-              <CopyButton value={secretFrom(step.totpURI)} label="Copy setup key" className="self-start" />
+              <CopyButton
+                value={secretFrom(step.totpURI)}
+                label={m.security_two_factor_scan_copy_key()}
+                className="self-start"
+              />
             </div>
           </div>
-          <Field label="6-digit code">
+          <Field label={m.security_two_factor_field_code()}>
             <Input
               name="code"
               inputMode="numeric"
@@ -204,6 +214,8 @@ function PasswordConfirmDialog({
   /** Heading shown with returned codes. */
   result?: string;
 }) {
+  // The action text is translated, so it cannot name the form.
+  const formId = useId();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -227,24 +239,24 @@ function PasswordConfirmDialog({
       }}
       trigger={trigger}
       title={codes && result ? result : title}
-      description={codes ? "They are shown only once. Your old codes no longer work." : description}
+      description={codes ? m.security_two_factor_new_codes_result_description() : description}
       footer={
         codes ? (
           <Button variant="primary" onClick={() => setOpen(false)}>
-            I saved them
+            {m.security_two_factor_codes_saved()}
           </Button>
         ) : (
           <>
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {m.common_cancel()}
             </Button>
             <Button
               variant={danger ? "danger" : "primary"}
               type="submit"
-              form={`confirm-${action}`}
+              form={formId}
               disabled={run.isPending}
             >
-              {run.isPending ? <Spinner label="Working" /> : null}
+              {run.isPending ? <Spinner label={m.security_working()} /> : null}
               {action}
             </Button>
           </>
@@ -255,18 +267,18 @@ function PasswordConfirmDialog({
         <BackupCodes codes={codes} />
       ) : (
         <form
-          id={`confirm-${action}`}
+          id={formId}
           noValidate
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             const password = formText(new FormData(event.currentTarget), "password");
-            if (!password) return setError("Enter your password.");
+            if (!password) return setError(m.security_error_password_required());
             setError(null);
             run.mutate(password);
           }}
         >
-          <Field label="Password">
+          <Field label={m.security_field_password()}>
             <PasswordInput name="password" autoComplete="current-password" autoFocus required />
           </Field>
           <FormError>{error}</FormError>
@@ -279,10 +291,7 @@ function PasswordConfirmDialog({
 export function TwoFactorSection({ enabled, hasPassword }: { enabled: boolean; hasPassword: boolean }) {
   const queryClient = useQueryClient();
   return (
-    <SettingsSection
-      title="Two-step verification"
-      description="A code from an authenticator app after your password."
-    >
+    <SettingsSection title={m.security_two_factor_title()} description={m.security_two_factor_description()}>
       <div className="flex flex-wrap items-center gap-3">
         <p className="flex flex-1 basis-60 items-center gap-2 text-sm text-fg">
           <ShieldCheck
@@ -291,33 +300,33 @@ export function TwoFactorSection({ enabled, hasPassword }: { enabled: boolean; h
             className={enabled ? "text-success" : "text-muted"}
             aria-hidden
           />
-          {enabled ? "On" : "Off"}
-          {enabled ? <Badge tone="success">Authenticator app</Badge> : null}
+          {enabled ? m.security_two_factor_on() : m.security_two_factor_off()}
+          {enabled ? <Badge tone="success">{m.security_two_factor_method_app()}</Badge> : null}
         </p>
         {!hasPassword ? (
-          <p className="text-sm text-muted">Set a password first.</p>
+          <p className="text-sm text-muted">{m.security_two_factor_needs_password()}</p>
         ) : enabled ? (
           <div className="flex gap-2">
             <PasswordConfirmDialog
-              trigger={<Button>New backup codes</Button>}
-              title="Make new backup codes"
-              description="Your old backup codes stop working."
-              action="Make new codes"
-              result="Your new backup codes"
+              trigger={<Button>{m.security_two_factor_new_codes()}</Button>}
+              title={m.security_two_factor_new_codes_title()}
+              description={m.security_two_factor_new_codes_description()}
+              action={m.security_two_factor_new_codes_action()}
+              result={m.security_two_factor_new_codes_result_title()}
               onConfirm={async (password) => {
                 const data = await authCall(authClient.twoFactor.generateBackupCodes({ password }));
                 return data.backupCodes;
               }}
             />
             <PasswordConfirmDialog
-              trigger={<Button>Turn off</Button>}
-              title="Turn off two-step verification?"
-              description="Signing in will only need your password."
-              action="Turn off"
+              trigger={<Button>{m.security_two_factor_turn_off()}</Button>}
+              title={m.security_two_factor_disable_title()}
+              description={m.security_two_factor_disable_description()}
+              action={m.security_two_factor_turn_off()}
               danger
               onConfirm={async (password) => {
                 await authCall(authClient.twoFactor.disable({ password }));
-                toast.add({ title: "Two-step verification is off" });
+                toast.add({ title: m.security_two_factor_toast_off() });
                 await queryClient.invalidateQueries({ queryKey: ["security"] });
                 return null;
               }}

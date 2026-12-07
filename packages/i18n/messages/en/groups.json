@@ -1,0 +1,50 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "groups_title": "Groups",
+  "groups_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} group",
+        "countPlural=other": "{count} groups"
+      }
+    }
+  ],
+  "groups_error_load": "Groups could not be loaded.",
+  "groups_empty": "No groups yet",
+  "groups_manage": "Manage",
+  "groups_view": "View",
+  "groups_close": "Close",
+  "groups_source_directory": "Directory",
+  "groups_field_name": "Name",
+  "groups_field_name_placeholder": "Leadership",
+  "groups_field_description": "Description",
+  "groups_error_name": "Give the group a name.",
+
+  "groups_create": "New group",
+  "groups_create_submit": "Create group",
+
+  "groups_toast_saved": "Group saved",
+
+  "groups_delete": "Delete group",
+  "groups_delete_title": "Delete {name}?",
+  "groups_delete_description": "Its space access and page restrictions go with it.",
+  "groups_delete_confirm": "Delete",
+  "groups_delete_toast_deleted": "{name} deleted",
+
+  "groups_members_title": "Members",
+  "groups_members_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} member",
+        "countPlural=other": "{count} members"
+      }
+    }
+  ],
+  "groups_members_add_placeholder": "Add people",
+  "groups_members_remove": "Remove {name}",
+  "groups_members_toast_not_changed": "Members not changed"
+}

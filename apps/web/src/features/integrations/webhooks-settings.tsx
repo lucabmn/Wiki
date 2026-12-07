@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { Checkbox } from "@octavo/ui/checkbox";
@@ -9,44 +11,55 @@ import { toast } from "@octavo/ui/toast";
 import { WebhooksLogo } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
-import { timeAgo } from "#/lib/format.ts";
+import { errorMessage } from "#/lib/errors.ts";
+import { numberFormat, timeAgo } from "#/lib/format.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { CopyField } from "./copy.tsx";
 
 type Webhook = Awaited<ReturnType<typeof client.webhooks.list>>[number];
 type EventType = NonNullable<Parameters<typeof client.webhooks.create>[0]["events"]>[number];
 
-const EVENT_GROUPS: { label: string; events: { type: EventType; label: string }[] }[] = [
+const EVENT_GROUPS: {
+  id: string;
+  label: () => string;
+  events: { type: EventType; label: () => string }[];
+}[] = [
   {
-    label: "Pages",
+    id: "pages",
+    label: m.integrations_webhook_group_pages,
     events: [
-      { type: "page.created", label: "Created" },
-      { type: "page.updated", label: "Edited" },
-      { type: "page.moved", label: "Moved" },
-      { type: "page.published", label: "Published" },
-      { type: "page.trashed", label: "Trashed" },
-      { type: "page.restored", label: "Restored" },
-      { type: "page.deleted", label: "Deleted" },
+      { type: "page.created", label: m.integrations_webhook_event_page_created },
+      { type: "page.updated", label: m.integrations_webhook_event_page_updated },
+      { type: "page.moved", label: m.integrations_webhook_event_page_moved },
+      { type: "page.published", label: m.integrations_webhook_event_page_published },
+      { type: "page.trashed", label: m.integrations_webhook_event_page_trashed },
+      { type: "page.restored", label: m.integrations_webhook_event_page_restored },
+      { type: "page.deleted", label: m.integrations_webhook_event_page_deleted },
     ],
   },
   {
-    label: "Spaces",
+    id: "spaces",
+    label: m.integrations_webhook_group_spaces,
     events: [
-      { type: "space.created", label: "Created" },
-      { type: "space.updated", label: "Changed" },
-      { type: "space.access_changed", label: "Access changed" },
-      { type: "space.archived", label: "Archived" },
+      { type: "space.created", label: m.integrations_webhook_event_space_created },
+      { type: "space.updated", label: m.integrations_webhook_event_space_updated },
+      { type: "space.access_changed", label: m.integrations_webhook_event_space_access_changed },
+      { type: "space.archived", label: m.integrations_webhook_event_space_archived },
     ],
   },
 ];
 
-const SIGNATURE_HELP = (
-  <>
-    Verify <code className="font-mono text-[0.92em] text-fg">Octavo-Signature: t=…,v1=…</code>: HMAC-SHA256 of{" "}
-    <code className="font-mono text-[0.92em] text-fg">{"{t}.{body}"}</code> with this secret.
-  </>
-);
+function SignatureHelp() {
+  return (
+    <ParaglideMessage
+      message={m.integrations_webhook_signature_help}
+      inputs={{ header: "Octavo-Signature: t=…,v1=…", payload: "{t}.{body}" }}
+      markup={{
+        code: ({ children }) => <code className="font-mono text-[0.92em] text-fg">{children}</code>,
+      }}
+    />
+  );
+}
 
 const listKey = () => orpc.webhooks.list.queryKey();
 
@@ -84,8 +97,8 @@ function AddWebhookDialog() {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!/^https?:\/\//i.test(url.trim())) return setError("Enter the full URL, starting with https://");
-    if (!all && events.length === 0) return setError("Pick at least one event.");
+    if (!/^https?:\/\//i.test(url.trim())) return setError(m.integrations_webhook_error_url());
+    if (!all && events.length === 0) return setError(m.integrations_webhook_error_events());
     setError(null);
     create.mutate();
   }
@@ -97,23 +110,23 @@ function AddWebhookDialog() {
     <Dialog
       open={open}
       onOpenChange={reset}
-      trigger={<Button size="sm">Add webhook</Button>}
-      title={secret ? "Webhook added" : "Add webhook"}
+      trigger={<Button size="sm">{m.integrations_webhook_add()}</Button>}
+      title={secret ? m.integrations_webhook_added_title() : m.integrations_webhook_add()}
       description={
-        secret ? "Copy the signing secret now. It is shown only once." : "Octavo POSTs each change as JSON."
+        secret ? m.integrations_webhook_added_description() : m.integrations_webhook_add_description()
       }
       footer={
         secret ? (
           <Button variant="primary" onClick={() => reset(false)}>
-            Done
+            {m.integrations_webhook_done()}
           </Button>
         ) : (
           <>
             <Button variant="ghost" onClick={() => reset(false)}>
-              Cancel
+              {m.common_cancel()}
             </Button>
             <Button variant="primary" type="submit" form="add-webhook" disabled={create.isPending}>
-              Add webhook
+              {m.integrations_webhook_add()}
             </Button>
           </>
         )
@@ -121,12 +134,14 @@ function AddWebhookDialog() {
     >
       {secret ? (
         <div className="flex flex-col gap-3">
-          <CopyField label="Signing secret" value={secret} secret />
-          <p className="text-sm text-muted">{SIGNATURE_HELP}</p>
+          <CopyField label={m.integrations_webhook_secret_label()} value={secret} secret />
+          <p className="text-sm text-muted">
+            <SignatureHelp />
+          </p>
         </div>
       ) : (
         <form id="add-webhook" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-          <Field label="URL" error={error}>
+          <Field label={m.integrations_webhook_field_url()} error={error}>
             <Input
               value={url}
               type="url"
@@ -136,33 +151,35 @@ function AddWebhookDialog() {
               onChange={(e) => setUrl(e.currentTarget.value)}
             />
           </Field>
-          <Field label="Note">
+          <Field label={m.integrations_webhook_field_note()}>
             <Input
               value={description}
-              placeholder="Keeps the AI platform index fresh"
+              placeholder={m.integrations_webhook_field_note_placeholder()}
               maxLength={200}
               autoComplete="off"
               onChange={(e) => setDescription(e.currentTarget.value)}
             />
           </Field>
           <fieldset className="flex flex-col gap-2.5">
-            <legend className="mb-1.5 text-sm font-medium text-fg">Events</legend>
+            <legend className="mb-1.5 text-sm font-medium text-fg">
+              {m.integrations_webhook_events_legend()}
+            </legend>
             <label className="flex items-center gap-2.5 text-sm text-fg">
               <Checkbox checked={all} onCheckedChange={(v) => setAll(v === true)} />
-              All changes
+              {m.integrations_webhook_events_all()}
             </label>
             {all ? null : (
               <div className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-md border border-line p-3">
                 {EVENT_GROUPS.map((group) => (
-                  <div key={group.label} className="flex flex-col gap-2">
-                    <p className="text-xs font-medium tracking-wide text-subtle uppercase">{group.label}</p>
+                  <div key={group.id} className="flex flex-col gap-2">
+                    <p className="text-xs font-medium tracking-wide text-subtle uppercase">{group.label()}</p>
                     {group.events.map((e) => (
                       <label key={e.type} className="flex items-center gap-2.5 text-sm text-fg">
                         <Checkbox
                           checked={events.includes(e.type)}
                           onCheckedChange={(v) => toggle(e.type, v === true)}
                         />
-                        {e.label}
+                        {e.label()}
                       </label>
                     ))}
                   </div>
@@ -189,17 +206,25 @@ function DetailsDialog({ hook }: { hook: Webhook }) {
     mutationFn: () => client.webhooks.rotateSecret({ id: hook.id }),
     onSuccess: (r) => setSecret(r.secret),
     onError: (failure) =>
-      toast.add({ title: "Secret not replaced", description: errorMessage(failure), type: "error" }),
+      toast.add({
+        title: m.integrations_webhook_toast_secret_failed(),
+        description: errorMessage(failure),
+        type: "error",
+      }),
   });
   const remove = useMutation({
     mutationFn: () => client.webhooks.remove({ id: hook.id }),
     onSuccess: () => {
       setOpen(false);
-      toast.add({ title: "Webhook deleted" });
+      toast.add({ title: m.integrations_webhook_toast_deleted() });
       void queryClient.invalidateQueries({ queryKey: listKey() });
     },
     onError: (failure) =>
-      toast.add({ title: "Not deleted", description: errorMessage(failure), type: "error" }),
+      toast.add({
+        title: m.integrations_webhook_toast_not_deleted(),
+        description: errorMessage(failure),
+        type: "error",
+      }),
   });
 
   return (
@@ -214,28 +239,28 @@ function DetailsDialog({ hook }: { hook: Webhook }) {
       }}
       trigger={
         <Button size="sm" variant="ghost">
-          Details
+          {m.integrations_webhook_details()}
         </Button>
       }
-      title={hook.description || "Webhook"}
+      title={hook.description || m.integrations_webhook_fallback_title()}
       description={<span className="font-mono break-all">{hook.url}</span>}
       footer={
         confirmDelete ? (
           <>
             <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
-              Keep it
+              {m.integrations_webhook_delete_keep()}
             </Button>
             <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
-              Delete for good
+              {m.integrations_webhook_delete_confirm()}
             </Button>
           </>
         ) : (
           <>
             <Button variant="ghost" className="mr-auto text-danger" onClick={() => setConfirmDelete(true)}>
-              Delete
+              {m.integrations_webhook_delete()}
             </Button>
             <Button disabled={rotate.isPending} onClick={() => rotate.mutate()}>
-              New secret
+              {m.integrations_webhook_new_secret()}
             </Button>
           </>
         )
@@ -244,16 +269,18 @@ function DetailsDialog({ hook }: { hook: Webhook }) {
       <div className="flex flex-col gap-4">
         {secret ? (
           <div className="flex flex-col gap-2">
-            <CopyField label="New signing secret" value={secret} secret />
-            <p className="text-sm text-muted">The old secret stopped working. {SIGNATURE_HELP}</p>
+            <CopyField label={m.integrations_webhook_secret_new_label()} value={secret} secret />
+            <p className="text-sm text-muted">
+              {m.integrations_webhook_secret_replaced()} <SignatureHelp />
+            </p>
           </div>
         ) : null}
         <div>
-          <p className="mb-2 text-sm font-medium text-fg">Recent deliveries</p>
+          <p className="mb-2 text-sm font-medium text-fg">{m.integrations_webhook_deliveries_heading()}</p>
           {!deliveries.data ? (
-            <p className="text-sm text-muted">Loading…</p>
+            <p className="text-sm text-muted">{m.common_loading()}</p>
           ) : deliveries.data.length === 0 ? (
-            <p className="text-sm text-muted">Nothing sent yet.</p>
+            <p className="text-sm text-muted">{m.integrations_webhook_deliveries_empty()}</p>
           ) : (
             <ul className="max-h-72 divide-y divide-line overflow-y-auto border-y border-line">
               {deliveries.data.map((d) => (
@@ -261,8 +288,14 @@ function DetailsDialog({ hook }: { hook: Webhook }) {
                   <Badge tone={d.ok ? "success" : "danger"}>{d.httpStatus ?? "—"}</Badge>
                   <span className="min-w-0 flex-1 truncate font-mono text-xs text-fg">{d.eventType}</span>
                   <span className="truncate text-xs text-muted">
-                    {d.httpStatus === null ? (d.error ?? "Failed") : `${d.durationMs} ms`}
-                    {d.attempt > 1 ? ` · try ${d.attempt}` : ""}
+                    {[
+                      d.httpStatus === null
+                        ? (d.error ?? m.integrations_webhook_delivery_failed())
+                        : numberFormat({ style: "unit", unit: "millisecond" }).format(d.durationMs),
+                      d.attempt > 1 ? m.integrations_webhook_delivery_attempt({ attempt: d.attempt }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                   <time
                     className="shrink-0 text-xs text-subtle"
@@ -295,7 +328,11 @@ function WebhookRow({ hook }: { hook: Webhook }) {
     },
     onError: (failure, _v, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(key, ctx.previous);
-      toast.add({ title: "Not saved", description: errorMessage(failure), type: "error" });
+      toast.add({
+        title: m.integrations_webhook_toast_not_saved(),
+        description: errorMessage(failure),
+        type: "error",
+      });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
@@ -303,14 +340,18 @@ function WebhookRow({ hook }: { hook: Webhook }) {
     mutationFn: () => client.webhooks.test({ id: hook.id }),
     onSuccess: (r) =>
       r.ok
-        ? toast.add({ title: `Test delivered (${r.status})` })
+        ? toast.add({ title: m.integrations_webhook_toast_test_delivered({ status: r.status ?? "" }) })
         : toast.add({
-            title: "Test failed",
-            description: r.error ?? `The receiver answered ${r.status}.`,
+            title: m.integrations_webhook_toast_test_failed(),
+            description: r.error ?? m.integrations_webhook_test_answer({ status: r.status ?? "" }),
             type: "error",
           }),
     onError: (failure) =>
-      toast.add({ title: "Test failed", description: errorMessage(failure), type: "error" }),
+      toast.add({
+        title: m.integrations_webhook_toast_test_failed(),
+        description: errorMessage(failure),
+        type: "error",
+      }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: orpc.webhooks.key() }),
   });
 
@@ -320,28 +361,37 @@ function WebhookRow({ hook }: { hook: Webhook }) {
       <div className="min-w-0 flex-1 basis-64">
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <span className="truncate font-mono text-fg">{hook.url.replace(/^https?:\/\//, "")}</span>
-          <Badge tone="neutral">{hook.events.length ? `${hook.events.length} events` : "All changes"}</Badge>
-          {failing ? <Badge tone="danger">Switched off</Badge> : null}
+          <Badge tone="neutral">
+            {hook.events.length
+              ? m.integrations_webhook_events_count({ count: hook.events.length })
+              : m.integrations_webhook_events_all()}
+          </Badge>
+          {failing ? <Badge tone="danger">{m.integrations_webhook_switched_off()}</Badge> : null}
         </p>
         <p className="mt-0.5 truncate text-sm text-muted">
           {failing
             ? hook.disabledReason
             : [
                 hook.description,
-                hook.lastDeliveryAt
-                  ? `Last delivery ${timeAgo(hook.lastDeliveryAt)}${hook.lastStatus ? ` · ${hook.lastStatus}` : ""}`
-                  : "Nothing sent yet",
+                ...(hook.lastDeliveryAt
+                  ? [
+                      m.integrations_webhook_last_delivery({ when: timeAgo(hook.lastDeliveryAt) }),
+                      hook.lastStatus,
+                    ]
+                  : [m.integrations_webhook_never_sent()]),
               ]
                 .filter(Boolean)
                 .join(" · ")}
         </p>
       </div>
       <Button size="sm" disabled={test.isPending} onClick={() => test.mutate()}>
-        Send test
+        {m.integrations_webhook_send_test()}
       </Button>
       <DetailsDialog hook={hook} />
       <Switch
-        aria-label={hook.enabled ? "Switch webhook off" : "Switch webhook on"}
+        aria-label={
+          hook.enabled ? m.integrations_webhook_switch_off_aria() : m.integrations_webhook_switch_on_aria()
+        }
         checked={hook.enabled}
         onCheckedChange={(on) => toggle.mutate(on)}
       />
@@ -354,19 +404,19 @@ export function ChangeFeed({ apiUrl, canManage }: { apiUrl: string; canManage: b
   const { data: hooks } = useQuery({ ...orpc.webhooks.list.queryOptions(), enabled: canManage });
   return (
     <div className="flex flex-col gap-5">
-      <CopyField label="Poll for changes" value={`${apiUrl}/events`} />
+      <CopyField label={m.integrations_feed_poll_label()} value={`${apiUrl}/events`} />
       {canManage ? (
         <div>
           <div className="mb-2 flex items-center justify-between gap-4">
-            <p className="text-sm font-medium text-fg">Webhooks</p>
+            <p className="text-sm font-medium text-fg">{m.integrations_webhooks_heading()}</p>
             <AddWebhookDialog />
           </div>
           {!hooks ? (
-            <p className="text-sm text-muted">Loading…</p>
+            <p className="text-sm text-muted">{m.common_loading()}</p>
           ) : hooks.length === 0 ? (
             <p className="flex items-center gap-2 text-sm text-muted">
               <WebhooksLogo size={16} aria-hidden />
-              No webhooks yet
+              {m.integrations_webhooks_empty()}
             </p>
           ) : (
             <ul className="divide-y divide-line border-y border-line">

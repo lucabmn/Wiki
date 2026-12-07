@@ -44,10 +44,16 @@ export type SubjectView = Subject & {
 };
 
 const assertAdmin = (principal: Principal) =>
-  assert(canManageWorkspace(principal), "Only workspace owners and admins can manage groups.");
+  assert(
+    canManageWorkspace(principal),
+    "access.admin_only",
+    "Only workspace owners and admins can manage groups.",
+  );
 
 const assertSession = (principal: Principal) =>
-  assert(principal.via === "session", "Groups are managed in Octavo in your browser.");
+  assert(principal.via === "session", "api.browser_only", "Groups are managed in Octavo in your browser.");
+
+const NAME_MAX = 80;
 
 const memberCount = sql<number>`(select count(*)::int from ${userGroupMember} where ${userGroupMember.groupId} = ${userGroup.id})`;
 
@@ -77,7 +83,7 @@ async function loadGroup(db: Database, principal: Principal, id: string): Promis
     .from(userGroup)
     .where(and(eq(userGroup.id, id), eq(userGroup.organizationId, principal.organizationId)))
     .limit(1);
-  if (!row) throw notFound("Group");
+  if (!row) throw notFound("group");
   return row;
 }
 
@@ -88,8 +94,12 @@ export const getGroup = (db: Database, principal: Principal, id: string) => {
 
 function cleanName(name: string): string {
   const clean = name.replace(/\s+/g, " ").trim();
-  if (!clean) throw invalid("A group needs a name.");
-  if (clean.length > 80) throw invalid("Group names can be at most 80 characters.");
+  if (!clean) throw invalid("group.name_missing", "A group needs a name.");
+  if (clean.length > NAME_MAX) {
+    throw invalid("group.name_too_long", `Group names can be at most ${NAME_MAX} characters.`, {
+      max: NAME_MAX,
+    });
+  }
   return clean;
 }
 
@@ -105,7 +115,7 @@ async function assertNameFree(db: Database, principal: Principal, name: string, 
       ),
     )
     .limit(1);
-  if (taken) throw conflict(`A group named "${name}" already exists.`);
+  if (taken) throw conflict("group.name_taken", `A group named "${name}" already exists.`, { name });
 }
 
 export async function createGroup(
@@ -147,7 +157,8 @@ export async function updateGroup(
 ): Promise<Group> {
   assertAdmin(principal);
   const group = await loadGroup(db, principal, id);
-  if (isSynced(group)) throw invalid("This group comes from your directory; change it there.");
+  if (isSynced(group))
+    throw invalid("group.synced", "This group comes from your directory; change it there.");
   const name = input.name === undefined ? undefined : cleanName(input.name);
   if (name !== undefined) await assertNameFree(db, principal, name, id);
   await db
@@ -199,8 +210,9 @@ export async function deleteGroup(db: Database, principal: Principal, id: string
     .then((r) => (r as unknown as { rows: { n: number }[] }).rows);
   if (sole && Number(sole.n) > 0) {
     throw conflict(
+      "group.sole_restriction",
       `"${group.name}" is the only group or person allowed on ${sole.n === 1 ? "a restricted page" : `${sole.n} restricted pages`}. Change those restrictions first, so the pages do not open up to everyone.`,
-      { pages: Number(sole.n) },
+      { name: group.name, pages: Number(sole.n) },
     );
   }
   await announceAccessChange(db, principal, id);
@@ -234,7 +246,8 @@ async function addMembers(db: Database, principal: Principal, groupId: string, u
     .select({ userId: member.userId })
     .from(member)
     .where(and(eq(member.organizationId, principal.organizationId), inArray(member.userId, ids)));
-  if (members.length !== ids.length) throw invalid("Only members of this workspace can join a group.");
+  if (members.length !== ids.length)
+    throw invalid("group.members_outside", "Only members of this workspace can join a group.");
   await db
     .insert(userGroupMember)
     .values(ids.map((userId) => ({ groupId, userId })))
@@ -250,7 +263,8 @@ export async function setGroupMember(
 ) {
   assertAdmin(principal);
   const group = await loadGroup(db, principal, groupId);
-  if (isSynced(group)) throw invalid("This group comes from your directory; change its members there.");
+  if (isSynced(group))
+    throw invalid("group.synced", "This group comes from your directory; change its members there.");
   if (input.member) await addMembers(db, principal, groupId, [input.userId]);
   else {
     await db
@@ -284,14 +298,16 @@ export async function assertSubjects(db: Database, organizationId: string, subje
       .select({ id: member.userId })
       .from(member)
       .where(and(eq(member.organizationId, organizationId), inArray(member.userId, users)));
-    if (found.length !== users.length) throw invalid("That person is not a member of this workspace.");
+    if (found.length !== users.length)
+      throw invalid("subject.person_unknown", "That person is not a member of this workspace.");
   }
   if (groups.length) {
     const found = await db
       .select({ id: userGroup.id })
       .from(userGroup)
       .where(and(eq(userGroup.organizationId, organizationId), inArray(userGroup.id, groups)));
-    if (found.length !== groups.length) throw invalid("That group does not exist in this workspace.");
+    if (found.length !== groups.length)
+      throw invalid("subject.group_unknown", "That group does not exist in this workspace.");
   }
 }
 

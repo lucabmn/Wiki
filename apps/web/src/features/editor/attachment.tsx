@@ -1,7 +1,9 @@
+import { m } from "@octavo/i18n/messages";
 import { mergeAttributes, Node } from "@tiptap/core";
 import { type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
 import { ArrowClockwise, WarningCircle, X } from "@phosphor-icons/react";
 import { AttachmentCard } from "./attachment-card.tsx";
+import { formatPercent } from "./ui.tsx";
 import { cancelUpload, retryUpload, useUploadState } from "./uploads.ts";
 
 function AttachmentView({ node, selected, deleteNode, editor }: NodeViewProps) {
@@ -25,10 +27,10 @@ function AttachmentView({ node, selected, deleteNode, editor }: NodeViewProps) {
         <progress
           max={1}
           value={upload.progress}
-          aria-label="Upload progress"
+          aria-label={m.editor_upload_progress_aria()}
           className="upload-progress h-1.5 w-28"
         />
-        <span className="tabular-nums">{Math.round(upload.progress * 100)}%</span>
+        <span className="tabular-nums">{formatPercent(upload.progress)}</span>
       </span>
     );
   else if (upload?.status === "error")
@@ -37,12 +39,12 @@ function AttachmentView({ node, selected, deleteNode, editor }: NodeViewProps) {
         <WarningCircle size={14} weight="fill" /> {upload.message}
       </span>
     );
-  else if (uploadId) status = "Upload stopped";
+  else if (uploadId) status = m.editor_upload_stopped();
 
   return (
     <NodeViewWrapper data-drag-handle="" contentEditable={false}>
       <AttachmentCard
-        name={name || "File"}
+        name={name || m.editor_attachment_untitled()}
         size={size}
         fileId={uploadId ? null : fileId}
         status={status}
@@ -55,8 +57,8 @@ function AttachmentView({ node, selected, deleteNode, editor }: NodeViewProps) {
                   type="button"
                   onClick={() => retryUpload(uploadId)}
                   className="attachment-action"
-                  aria-label="Retry upload"
-                  title="Retry"
+                  aria-label={m.editor_upload_retry_aria()}
+                  title={m.editor_upload_retry()}
                 >
                   <ArrowClockwise size={16} />
                 </button>
@@ -65,8 +67,8 @@ function AttachmentView({ node, selected, deleteNode, editor }: NodeViewProps) {
                 type="button"
                 onClick={remove}
                 className="attachment-action"
-                aria-label={uploadId ? "Cancel upload" : "Remove file"}
-                title={uploadId ? "Cancel" : "Remove"}
+                aria-label={uploadId ? m.editor_upload_cancel_aria() : m.editor_attachment_remove_aria()}
+                title={uploadId ? m.common_cancel() : m.editor_remove()}
               >
                 <X size={16} />
               </button>
@@ -118,12 +120,12 @@ export const Attachment = Node.create({
         "data-name": node.attrs.name,
         "data-size": node.attrs.size,
       }),
-      node.attrs.name ?? "File",
+      node.attrs.name ?? m.editor_attachment_untitled(),
     ];
   },
 
   renderText({ node }) {
-    return String(node.attrs.name ?? "File");
+    return String(node.attrs.name ?? m.editor_attachment_untitled());
   },
 
   addNodeView() {

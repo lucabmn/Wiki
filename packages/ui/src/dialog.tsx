@@ -1,4 +1,5 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import { m } from "@octavo/i18n/messages";
 import { X } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
@@ -43,7 +44,7 @@ export function Dialog({
               {title}
             </BaseDialog.Title>
             <BaseDialog.Close
-              aria-label="Close"
+              aria-label={m.ui_close()}
               className="-mt-1 -mr-2 inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
             >
               <X size={16} />

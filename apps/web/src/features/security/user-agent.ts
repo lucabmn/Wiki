@@ -1,6 +1,8 @@
+import { m } from "@octavo/i18n/messages";
+
 /** A readable "Browser on OS" for a session row. Best effort; the raw string is never shown. */
 export function describeUserAgent(ua: string | null | undefined): { label: string; mobile: boolean } {
-  if (!ua) return { label: "Unknown device", mobile: false };
+  if (!ua) return { label: m.security_device_unknown(), mobile: false };
   const browser = /Edg\//.test(ua)
     ? "Edge"
     : /OPR\//.test(ua)
@@ -12,8 +14,8 @@ export function describeUserAgent(ua: string | null | undefined): { label: strin
           : /Safari\//.test(ua)
             ? "Safari"
             : /curl|node|undici|python|Go-http/i.test(ua)
-              ? "Script"
-              : "Browser";
+              ? m.security_device_script()
+              : m.security_device_browser();
   const os = /iPhone|iPad|iPod/.test(ua)
     ? "iOS"
     : /Android/.test(ua)
@@ -27,5 +29,8 @@ export function describeUserAgent(ua: string | null | undefined): { label: strin
             : /Linux/.test(ua)
               ? "Linux"
               : null;
-  return { label: os ? `${browser} on ${os}` : browser, mobile: /Mobile|iPhone|Android/.test(ua) };
+  return {
+    label: os ? m.security_device_browser_on_os({ browser, os }) : browser,
+    mobile: /Mobile|iPhone|Android/.test(ua),
+  };
 }

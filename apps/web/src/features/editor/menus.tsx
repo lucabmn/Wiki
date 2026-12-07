@@ -1,5 +1,6 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Popover as BasePopover } from "@base-ui/react/popover";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { CaretRight, Check } from "@phosphor-icons/react";
 import { type ComponentProps, type ReactElement, type ReactNode, useRef } from "react";
@@ -89,7 +90,9 @@ export function EditorMenuItem({
       {shortcut ? (
         <span className="menu-shortcut text-xs text-subtle">{formatShortcut(shortcut)}</span>
       ) : null}
-      {checked ? <Check size={14} weight="bold" className="text-fg" aria-label="Current" /> : null}
+      {checked ? (
+        <Check size={14} weight="bold" className="text-fg" aria-label={m.editor_menu_current_aria()} />
+      ) : null}
     </BaseMenu.Item>
   );
 }

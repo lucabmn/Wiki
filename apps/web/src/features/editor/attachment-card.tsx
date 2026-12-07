@@ -1,4 +1,5 @@
 import { fileTypeLabel, formatBytes } from "@octavo/core/markdown";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import {
   DownloadSimple,
@@ -49,8 +50,10 @@ export type AttachmentCardProps = {
  * so it must not import Tiptap.
  */
 export function AttachmentCard({ name, size, fileId, status, actions, selected }: AttachmentCardProps) {
-  const type = fileTypeLabel(name);
-  const TypeIcon = ICONS[type] ?? File;
+  const extension = fileTypeLabel(name);
+  const TypeIcon = ICONS[extension] ?? File;
+  // Extensions come back in upper case; "File" is the helper's word for a name without one.
+  const type = extension === "File" ? m.editor_attachment_type_generic() : extension;
   return (
     <div className={cx("attachment-card", selected && "is-selected")} data-attachment="">
       <span className="attachment-icon" aria-hidden>
@@ -65,7 +68,7 @@ export function AttachmentCard({ name, size, fileId, status, actions, selected }
           <span className="attachment-name">{name}</span>
         )}
         <span className="attachment-meta">
-          {status ?? (size !== null ? `${type}, ${formatBytes(size)}` : type)}
+          {status ?? (size !== null ? m.editor_attachment_meta({ type, size: formatBytes(size) }) : type)}
         </span>
       </span>
       {actions}
@@ -73,8 +76,8 @@ export function AttachmentCard({ name, size, fileId, status, actions, selected }
         <a
           href={downloadUrl(fileId)}
           download={name}
-          aria-label={`Download ${name}`}
-          title="Download"
+          aria-label={m.editor_attachment_download_aria({ name })}
+          title={m.editor_attachment_download()}
           className="attachment-action"
           draggable={false}
         >

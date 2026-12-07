@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { URL_LABELS, type UrlErrorDetails, type UrlErrorReason, type UrlLabel } from "./reasons.ts";
 
 /**
  * Guards server-side requests to URLs that admins type in (OIDC discovery, SAML metadata).
@@ -9,10 +10,25 @@ import { isIP } from "node:net";
 export type OutboundPolicy = { trustedOrigins: readonly string[] };
 
 export class UnsafeUrlError extends Error {
-  constructor(message: string) {
+  readonly reason: UrlErrorReason;
+  readonly details: UrlErrorDetails[UrlErrorReason];
+
+  constructor(reason: UrlErrorReason, message: string, details: UrlErrorDetails[UrlErrorReason]) {
     super(message);
     this.name = "UnsafeUrlError";
+    this.reason = reason;
+    this.details = details;
   }
+}
+
+/** `write` gets the English name of the URL; the error carries its id for other languages. */
+function unsafe<R extends UrlErrorReason>(
+  reason: R,
+  label: UrlLabel,
+  write: (name: string) => string,
+  extra: Omit<UrlErrorDetails[R], "label">,
+): UnsafeUrlError {
+  return new UnsafeUrlError(reason, write(URL_LABELS[label]), { label, ...extra } as UrlErrorDetails[R]);
 }
 
 const BLOCKED_HOSTNAMES = /^(localhost|.*\.localhost|.*\.local|.*\.internal|metadata\.google\.internal)$/i;
@@ -65,20 +81,26 @@ export function isPrivateAddress(ip: string): boolean {
 }
 
 /** Synchronous checks on the URL itself: scheme, credentials, host literal. Returns the parsed URL. */
-export function assertSafeUrl(raw: string, policy: OutboundPolicy, label = "URL"): URL {
+export function assertSafeUrl(raw: string, policy: OutboundPolicy, label: UrlLabel = "url"): URL {
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
-    throw new UnsafeUrlError(`The ${label} is not a valid URL.`);
+    throw unsafe("url.invalid", label, (name) => `The ${name} is not a valid URL.`, {});
   }
   if (policy.trustedOrigins.includes(url.origin)) return url;
-  if (url.protocol !== "https:") throw new UnsafeUrlError(`The ${label} must start with https://.`);
-  if (url.username || url.password) throw new UnsafeUrlError(`The ${label} must not contain credentials.`);
+  if (url.protocol !== "https:")
+    throw unsafe("url.not_https", label, (name) => `The ${name} must start with https://.`, {});
+  if (url.username || url.password)
+    throw unsafe("url.credentials", label, (name) => `The ${name} must not contain credentials.`, {});
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (BLOCKED_HOSTNAMES.test(host) || isPrivateAddress(host) || (!host.includes(".") && !isIP(host))) {
-    throw new UnsafeUrlError(
-      `The ${label} points to a private or local address. Add its origin to AUTH_TRUSTED_IDP_ORIGINS if this identity provider runs on your internal network.`,
+    throw unsafe(
+      "url.private_address",
+      label,
+      (name) =>
+        `The ${name} points to a private or local address. Add its origin to AUTH_TRUSTED_IDP_ORIGINS if this identity provider runs on your internal network.`,
+      { setting: "AUTH_TRUSTED_IDP_ORIGINS" },
     );
   }
   return url;
@@ -88,7 +110,7 @@ export function assertSafeUrl(raw: string, policy: OutboundPolicy, label = "URL"
 export async function assertSafeOutbound(
   raw: string,
   policy: OutboundPolicy,
-  label = "URL",
+  label: UrlLabel = "url",
   resolve: (host: string) => Promise<string[]> = defaultResolve,
 ): Promise<URL> {
   const url = assertSafeUrl(raw, policy, label);
@@ -97,10 +119,20 @@ export async function assertSafeOutbound(
   try {
     addresses = await resolve(url.hostname);
   } catch {
-    throw new UnsafeUrlError(`The host of the ${label} (${url.hostname}) could not be resolved.`);
+    throw unsafe(
+      "url.host_unresolved",
+      label,
+      (name) => `The host of the ${name} (${url.hostname}) could not be resolved.`,
+      { host: url.hostname },
+    );
   }
   if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
-    throw new UnsafeUrlError(`The host of the ${label} (${url.hostname}) resolves to a private address.`);
+    throw unsafe(
+      "url.host_private",
+      label,
+      (name) => `The host of the ${name} (${url.hostname}) resolves to a private address.`,
+      { host: url.hostname },
+    );
   }
   return url;
 }
@@ -115,7 +147,7 @@ async function defaultResolve(host: string): Promise<string[]> {
 export async function fetchJsonSafely(
   raw: string,
   policy: OutboundPolicy,
-  label: string,
+  label: UrlLabel,
   fetchImpl: typeof fetch = fetch,
 ): Promise<unknown> {
   const url = await assertSafeOutbound(raw, policy, label);
@@ -127,18 +159,32 @@ export async function fetchJsonSafely(
       signal: AbortSignal.timeout(8000),
     });
   } catch {
-    throw new UnsafeUrlError(`The ${label} did not answer within 8 seconds.`);
+    throw unsafe("url.timeout", label, (name) => `The ${name} did not answer within 8 seconds.`, {});
   }
   if (response.status >= 300 && response.status < 400) {
-    throw new UnsafeUrlError(`The ${label} redirects elsewhere. Enter the final URL instead.`);
+    throw unsafe(
+      "url.redirect",
+      label,
+      (name) => `The ${name} redirects elsewhere. Enter the final URL instead.`,
+      {},
+    );
   }
-  if (!response.ok) throw new UnsafeUrlError(`The ${label} answered with HTTP ${response.status}.`);
+  if (!response.ok) {
+    throw unsafe("url.http_status", label, (name) => `The ${name} answered with HTTP ${response.status}.`, {
+      status: response.status,
+    });
+  }
   const text = await response.text();
   if (text.length > 256 * 1024)
-    throw new UnsafeUrlError(`The ${label} returned an unexpectedly large document.`);
+    throw unsafe(
+      "url.too_large",
+      label,
+      (name) => `The ${name} returned an unexpectedly large document.`,
+      {},
+    );
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    throw new UnsafeUrlError(`The ${label} did not return JSON.`);
+    throw unsafe("url.not_json", label, (name) => `The ${name} did not return JSON.`, {});
   }
 }

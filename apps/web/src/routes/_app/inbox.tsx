@@ -1,6 +1,8 @@
+import { m } from "@octavo/i18n/messages";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { InboxScreen, inboxListQuery, proposalQuery } from "#/features/inbox/inbox-screen.tsx";
+import { pageTitle } from "#/lib/format.ts";
 
 export const Route = createFileRoute("/_app/inbox")({
   validateSearch: z.object({
@@ -20,7 +22,7 @@ export const Route = createFileRoute("/_app/inbox")({
       throw error;
     }
   },
-  head: () => ({ meta: [{ title: "Inbox · Octavo" }] }),
+  head: () => ({ meta: [{ title: pageTitle(m.nav_inbox()) }] }),
   component: function InboxRoute() {
     const { tab, id } = Route.useSearch();
     return <InboxScreen tab={tab ?? "waiting"} id={id} />;

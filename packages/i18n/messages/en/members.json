@@ -1,0 +1,65 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "members_title": "Members",
+  "members_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} member",
+        "countPlural=other": "{count} members"
+      }
+    }
+  ],
+  "members_error_load": "Members could not be loaded.",
+  "members_only_owner": "Only owner",
+  "members_role_aria": "Role of {name}",
+  "members_role_toast_changed": [
+    {
+      "declarations": ["input name", "input role"],
+      "selectors": ["role"],
+      "match": {
+        "role=owner": "{name} is now an owner",
+        "role=admin": "{name} is now an admin",
+        "role=editor": "{name} is now an editor",
+        "role=viewer": "{name} is now a viewer",
+        "role=*": "{name} has a new role"
+      }
+    }
+  ],
+  "members_role_toast_not_changed": "Role not changed",
+  "members_role_description_owner": "Everything, including deleting the workspace.",
+  "members_role_description_admin": "Manages members, sign-on, integrations and audit log.",
+  "members_role_description_editor": "Creates and edits spaces and pages.",
+  "members_role_description_viewer": "Reads and comments.",
+
+  "members_remove": "Remove",
+  "members_remove_aria": "Remove {name}",
+  "members_remove_title": "Remove {name}?",
+  "members_remove_description": "They lose access at once. Their pages and comments stay.",
+  "members_remove_toast_removed": "{name} removed",
+  "members_remove_toast_not_removed": "Not removed",
+
+  "members_invite": "Invite people",
+  "members_invite_submit": "Invite",
+  "members_invite_sending": "Sending",
+  "members_invite_field_email": "Email",
+  "members_invite_field_role": "Role",
+  "members_invite_error_email": "Enter a valid email address.",
+  "members_invite_sent_title": "Invitation sent",
+  "members_invite_sent_description": "We emailed {email}. The link works once, for 7 days.",
+  "members_invite_done": "Done",
+  "members_invite_copy_link": "Copy invitation link",
+
+  "members_invitations_title": "Pending invitations",
+  "members_invitations_error_load": "Invitations could not be loaded.",
+  "members_invitation_expired": "Expired",
+  "members_invitation_expires": "Expires {date}",
+  "members_invitation_copy_link_aria": "Copy invitation link for {email}",
+  "members_invitation_resend": "Resend",
+  "members_invitation_cancel": "Cancel",
+  "members_invitation_toast_resent": "Invitation resent",
+  "members_invitation_toast_not_sent": "Not sent",
+  "members_invitation_toast_cancelled": "Invitation cancelled",
+  "members_invitation_toast_not_cancelled": "Not cancelled"
+}

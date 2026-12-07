@@ -3,6 +3,7 @@ import { ssoProvider } from "@octavo/db/schema";
 import { env } from "@octavo/env";
 import { eq } from "drizzle-orm";
 import { isWorkspaceRole, type WorkspaceRole } from "./permissions.ts";
+import type { SsoErrorDetails, SsoErrorReason } from "./reasons.ts";
 import { fetchJsonSafely, type OutboundPolicy, UnsafeUrlError, assertSafeUrl } from "./ssrf.ts";
 
 /** Better Auth SSO routes that change providers; only the audited `sso.*` API procedures call them. */
@@ -43,12 +44,25 @@ export async function ssoTargetWorkspace(
   return row?.organizationId ?? undefined;
 }
 
+/** A configuration problem the admin can act on. Without a reason the message is all there is to show. */
 export class SsoConfigError extends Error {
-  constructor(message: string) {
+  readonly reason: SsoErrorReason | undefined;
+  readonly details: Record<string, unknown> | undefined;
+
+  constructor(message: string, reason?: SsoErrorReason, details?: Record<string, unknown>) {
     super(message);
     this.name = "SsoConfigError";
+    this.reason = reason;
+    this.details = details;
   }
 }
+
+/** A configuration error with its reason; the details are checked against what the reason interpolates. */
+export const ssoError = <R extends keyof SsoErrorDetails>(
+  reason: R,
+  message: string,
+  ...[details]: SsoErrorDetails[R] extends undefined ? [] : [details: SsoErrorDetails[R]]
+) => new SsoConfigError(message, reason, details);
 
 export const outboundPolicy = (): OutboundPolicy => ({ trustedOrigins: env.AUTH_TRUSTED_IDP_ORIGINS });
 
@@ -72,13 +86,14 @@ const PROVIDER_ID = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 export function parseProviderId(value: string): string {
   const id = value.trim().toLowerCase();
   if (!PROVIDER_ID.test(id)) {
-    throw new SsoConfigError(
+    throw ssoError(
+      "sso.provider_id_invalid",
       "Use 1–40 lowercase letters, digits or dashes for the provider ID, e.g. fernhill-entra.",
     );
   }
   // Better Auth reserves the IDs of built-in sign-in methods.
   if (["credential", "email", "microsoft", "google", "github", "apple"].includes(id)) {
-    throw new SsoConfigError(`"${id}" is reserved. Choose another provider ID.`);
+    throw ssoError("sso.provider_id_reserved", `"${id}" is reserved. Choose another provider ID.`, { id });
   }
   return id;
 }
@@ -103,6 +118,8 @@ const PUBLIC_MAIL_DOMAINS = new Set([
   "aol.com",
 ]);
 
+const MAX_DOMAINS = 20;
+
 /** "fernhill.example, Fernhill.dev" → ["fernhill.example", "fernhill.dev"]. */
 export function parseDomains(input: string): string[] {
   const domains = [
@@ -114,12 +131,22 @@ export function parseDomains(input: string): string[] {
     ),
   ];
   if (domains.length === 0)
-    throw new SsoConfigError("Enter at least one email domain, e.g. fernhill.example.");
-  if (domains.length > 20) throw new SsoConfigError("Use at most 20 email domains per provider.");
+    throw ssoError("sso.domains_missing", "Enter at least one email domain, e.g. fernhill.example.");
+  if (domains.length > MAX_DOMAINS) {
+    throw ssoError("sso.domains_too_many", `Use at most ${MAX_DOMAINS} email domains per provider.`, {
+      max: MAX_DOMAINS,
+    });
+  }
   for (const domain of domains) {
-    if (!DOMAIN.test(domain)) throw new SsoConfigError(`"${domain}" is not a valid email domain.`);
+    if (!DOMAIN.test(domain)) {
+      throw ssoError("sso.domain_invalid", `"${domain}" is not a valid email domain.`, { domain });
+    }
     if (PUBLIC_MAIL_DOMAINS.has(domain)) {
-      throw new SsoConfigError(`${domain} is a public mail service and cannot be tied to single sign-on.`);
+      throw ssoError(
+        "sso.domain_public",
+        `${domain} is a public mail service and cannot be tied to single sign-on.`,
+        { domain },
+      );
     }
   }
   return domains;
@@ -144,7 +171,8 @@ export type OidcEndpoints = {
 export function entraEndpoints(tenantId: string): OidcEndpoints {
   const tenant = tenantId.trim().toLowerCase();
   if (!TENANT_ID.test(tenant)) {
-    throw new SsoConfigError(
+    throw ssoError(
+      "sso.tenant_id_invalid",
       "Enter the Directory (tenant) ID from the app's Overview page in Entra: 36 characters like 0f1e2d3c-….",
     );
   }
@@ -174,30 +202,36 @@ export async function discoverOidc(
 ): Promise<OidcEndpoints> {
   const issuer = trimSlash(input.issuer.trim());
   try {
-    assertSafeUrl(issuer, policy, "issuer URL");
+    assertSafeUrl(issuer, policy, "issuer");
     const discoveryEndpoint = input.discoveryUrl?.trim() || `${issuer}/.well-known/openid-configuration`;
-    const doc = (await fetchJsonSafely(discoveryEndpoint, policy, "discovery URL", fetchImpl)) as Record<
+    const doc = (await fetchJsonSafely(discoveryEndpoint, policy, "discovery", fetchImpl)) as Record<
       string,
       unknown
     >;
     const field = (name: string) => (typeof doc[name] === "string" ? (doc[name] as string) : undefined);
     if (trimSlash(field("issuer") ?? "") !== issuer) {
-      throw new SsoConfigError(
-        `The discovery document belongs to the issuer "${field("issuer") ?? "unknown"}", not "${issuer}". Use exactly the issuer the provider publishes.`,
+      const found = field("issuer") ?? "unknown";
+      throw ssoError(
+        "sso.issuer_mismatch",
+        `The discovery document belongs to the issuer "${found}", not "${issuer}". Use exactly the issuer the provider publishes.`,
+        { found, expected: issuer },
       );
     }
     const authorizationEndpoint = field("authorization_endpoint");
     const tokenEndpoint = field("token_endpoint");
     const jwksEndpoint = field("jwks_uri");
     if (!authorizationEndpoint || !tokenEndpoint || !jwksEndpoint) {
-      throw new SsoConfigError("The discovery document lacks the authorization, token or keys endpoint.");
+      throw ssoError(
+        "sso.discovery_incomplete",
+        "The discovery document lacks the authorization, token or keys endpoint.",
+      );
     }
     const userInfoEndpoint = field("userinfo_endpoint");
     for (const [label, url] of [
-      ["authorization endpoint", authorizationEndpoint],
-      ["token endpoint", tokenEndpoint],
-      ["keys endpoint", jwksEndpoint],
-      ...(userInfoEndpoint ? [["user info endpoint", userInfoEndpoint]] : []),
+      ["authorization_endpoint", authorizationEndpoint],
+      ["token_endpoint", tokenEndpoint],
+      ["keys_endpoint", jwksEndpoint],
+      ...(userInfoEndpoint ? ([["userinfo_endpoint", userInfoEndpoint]] as const) : []),
     ] as const) {
       assertSafeUrl(url, policy, label);
     }
@@ -210,7 +244,10 @@ export async function discoverOidc(
         ? "client_secret_post"
         : null;
     if (!tokenEndpointAuthentication) {
-      throw new SsoConfigError("The provider accepts neither client_secret_basic nor client_secret_post.");
+      throw ssoError(
+        "sso.token_auth_unsupported",
+        "The provider accepts neither client_secret_basic nor client_secret_post.",
+      );
     }
     return {
       issuer,
@@ -222,7 +259,7 @@ export async function discoverOidc(
       tokenEndpointAuthentication,
     };
   } catch (error) {
-    if (error instanceof UnsafeUrlError) throw new SsoConfigError(error.message);
+    if (error instanceof UnsafeUrlError) throw new SsoConfigError(error.message, error.reason, error.details);
     throw error;
   }
 }
@@ -231,7 +268,10 @@ export async function discoverOidc(
 export function normalizeCertificate(input: string): string {
   const body = input.replace(/-----(BEGIN|END) CERTIFICATE-----/g, "").replace(/\s+/g, "");
   if (!/^[A-Za-z0-9+/]+=*$/.test(body) || body.length < 200) {
-    throw new SsoConfigError("Paste the identity provider's signing certificate (PEM or base64).");
+    throw ssoError(
+      "sso.certificate_invalid",
+      "Paste the identity provider's signing certificate (PEM or base64).",
+    );
   }
   const lines = body.match(/.{1,64}/g) ?? [];
   return `-----BEGIN CERTIFICATE-----\n${lines.join("\n")}\n-----END CERTIFICATE-----`;

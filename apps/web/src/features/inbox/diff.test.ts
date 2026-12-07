@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { describe, expect, it } from "vite-plus/test";
 import {
   diffMarkdown,
@@ -68,7 +69,8 @@ const a = 1;
     expect(blocks[5]?.marker).toBe("1.");
     expect(blocks[6]?.marker).toBe("done");
     expect(blocks[8]?.text).toBe("1  ·  2");
-    expect(blocks[9]?.text).toBe("Tip: Be kind.");
+    // The name of the callout follows the current locale: "Tip: Be kind." in English.
+    expect(blocks[9]?.text).toBe(m.inbox_diff_callout({ kind: "tip", text: "Be kind." }));
     expect(blocks[10]?.text).toBe("const a = 1;");
   });
 });

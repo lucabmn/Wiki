@@ -75,7 +75,7 @@ export type CreateProposalInput = {
 /** Called by the assistant and agents. The preview is computed with the assignee's rights. */
 export async function createProposal(db: Database, input: CreateProposalInput): Promise<Proposal> {
   const title = input.title.trim();
-  if (!title) throw invalid("A proposal needs a title.");
+  if (!title) throw invalid("proposal.title_missing", "A proposal needs a title.");
   const assignee = await principalFromSession(db, {
     userId: input.assigneeId,
     activeOrganizationId: input.organizationId,
@@ -106,7 +106,8 @@ export async function createProposal(db: Database, input: CreateProposalInput): 
 
 /** Proposals and their previews are shared-wiki content: credentials without `wiki:read` see none. */
 function assertWikiRead(principal: Principal) {
-  if (!hasScope(principal, "wiki:read")) throw forbidden("This credential cannot read the shared wiki.");
+  if (!hasScope(principal, "wiki:read"))
+    throw forbidden("api.scope_missing", "This credential cannot read the shared wiki.");
 }
 
 const SOURCE_TYPE: Record<Principal["via"], AiProposalSourceType> = {
@@ -136,7 +137,12 @@ export async function proposeChange(
   const policy = await workspacePolicy(db, principal);
   const workspaceReason = aiWriteDenial(principal, policy, "standard");
   if (workspaceReason) {
-    throw new DomainError("FORBIDDEN", AI_WRITE_DENIED[workspaceReason], { reason: workspaceReason });
+    throw new DomainError(
+      "FORBIDDEN",
+      AI_WRITE_DENIED[workspaceReason],
+      { reason: workspaceReason },
+      "ai.write_denied",
+    );
   }
   let title: string;
   let target: { kind: SpaceKind; aiAccess: SpaceAiAccess };
@@ -148,10 +154,11 @@ export async function proposeChange(
     title = `Edit "${current.title}"`;
     target = current.space;
   }
-  if (target.kind !== "standard") throw invalid("Proposals are for pages in the shared wiki.");
+  if (target.kind !== "standard")
+    throw invalid("proposal.shared_wiki_only", "Proposals are for pages in the shared wiki.");
   // A space may allow AI to read only; proposals are writes too.
   const reason = aiWriteDenial(principal, policy, target);
-  if (reason) throw new DomainError("FORBIDDEN", AI_WRITE_DENIED[reason], { reason });
+  if (reason) throw new DomainError("FORBIDDEN", AI_WRITE_DENIED[reason], { reason }, "ai.write_denied");
   const proposal = await createProposal(db, {
     organizationId: principal.organizationId,
     assigneeId: principal.userId,
@@ -235,7 +242,7 @@ async function loadOwn(db: Database, principal: Principal, id: string): Promise<
     .where(and(eq(aiProposal.id, id), mine(principal)))
     .limit(1);
   // Someone else's proposal does not exist for the caller.
-  if (!row) throw notFound("Proposal");
+  if (!row) throw notFound("proposal");
   return row;
 }
 
@@ -273,16 +280,18 @@ export async function decideProposal(
   input: Decision,
   meta?: RequestMeta,
 ): Promise<Proposal> {
-  if (principal.via !== "session") throw forbidden("Approve or reject proposals in Octavo in your browser.");
+  if (principal.via !== "session")
+    throw forbidden("api.browser_only", "Approve or reject proposals in Octavo in your browser.");
   const row = await loadOwn(db, principal, id);
-  if (row.status !== "pending") throw conflict("This proposal was already decided.", { status: row.status });
+  if (row.status !== "pending")
+    throw conflict("proposal.already_decided", "This proposal was already decided.", { status: row.status });
   const approve = input.decision === "approve";
   const [claimed] = await db
     .update(aiProposal)
     .set({ status: approve ? "approved" : "rejected", decidedBy: principal.userId, decidedAt: new Date() })
     .where(and(eq(aiProposal.id, id), eq(aiProposal.status, "pending")))
     .returning();
-  if (!claimed) throw conflict("This proposal was already decided.");
+  if (!claimed) throw conflict("proposal.already_decided", "This proposal was already decided.");
 
   let final = claimed;
   if (approve) {
@@ -293,11 +302,22 @@ export async function decideProposal(
     const actor: Principal = { ...principal, client: claimed.sourceLabel?.trim() || "AI", aiDrafted: true };
     let update: Partial<Proposal>;
     try {
-      if (!apply) throw invalid(`Octavo cannot apply proposals of the kind "${claimed.kind}".`);
+      if (!apply)
+        throw invalid(
+          "proposal.kind_unsupported",
+          `Octavo cannot apply proposals of the kind "${claimed.kind}".`,
+        );
       const result = await apply({ db, principal: actor, proposal: claimed, payload });
       update = { status: "applied", result: { ...result, ...(edits ? { edited: Object.keys(edits) } : {}) } };
     } catch (error) {
-      update = { status: "failed", error: messageOf(error).slice(0, 2000) };
+      update = {
+        status: "failed",
+        error: messageOf(error).slice(0, 2000),
+        // The web app words the failure by its reason; `error` is the English text for everyone else.
+        ...(error instanceof DomainError && error.reason
+          ? { result: { reason: error.reason, ...error.details } }
+          : {}),
+      };
     }
     [final = claimed] = await db.update(aiProposal).set(update).where(eq(aiProposal.id, id)).returning();
   }
@@ -328,9 +348,9 @@ export async function decideProposal(
 const str = (value: unknown, field: string, { optional = false } = {}): string | undefined => {
   if (value === undefined || value === null) {
     if (optional) return undefined;
-    throw invalid(`Missing "${field}".`);
+    throw invalid("proposal.payload_invalid", `Missing "${field}".`);
   }
-  if (typeof value !== "string") throw invalid(`"${field}" must be text.`);
+  if (typeof value !== "string") throw invalid("proposal.payload_invalid", `"${field}" must be text.`);
   return value;
 };
 
@@ -344,16 +364,18 @@ registerProposalPreview("page.create", async ({ db, principal, payload }) => {
   const markdown = str(payload.markdown, "markdown") as string;
   const parentId = str(payload.parentId, "parentId", { optional: true }) ?? null;
   const access = await spaceAccessFor(db, principal, spaceId);
-  if (!access?.level) throw notFound("Space");
+  if (!access?.level) throw notFound("space");
   if (!canEditPages(access.level, principal, access.space.kind)) {
-    throw forbidden(`${principal.actorLabel} cannot create pages in this space.`);
+    throw forbidden("page.create_not_allowed", `${principal.actorLabel} cannot create pages in this space.`);
   }
   let parentTitle: string | null = null;
   if (parentId) {
     const parent = await pageAccessFor(db, principal, parentId);
-    if (!parent) throw notFound("Page");
-    if (parent.page.spaceId !== spaceId) throw invalid("The parent page is in another space.");
-    if (parent.editBlocked) throw forbidden(`${principal.actorLabel} cannot add pages below this page.`);
+    if (!parent) throw notFound("page");
+    if (parent.page.spaceId !== spaceId)
+      throw invalid("page.parent_elsewhere", "The parent page is in another space.");
+    if (parent.editBlocked)
+      throw forbidden("page.child_not_allowed", `${principal.actorLabel} cannot add pages below this page.`);
     parentTitle = parent.page.title;
   }
   return {
@@ -373,10 +395,12 @@ registerProposalApplier("page.create", async ({ db, principal, payload }) => {
 });
 
 function contentEditOf(value: unknown): ContentEdit {
-  if (!value || typeof value !== "object") throw invalid('"edit" must be an object.');
+  if (!value || typeof value !== "object")
+    throw invalid("proposal.payload_invalid", '"edit" must be an object.');
   const v = value as Json;
   const mode = v.mode as ContentEdit["mode"];
-  if (!EDIT_MODES.includes(mode)) throw invalid(`"edit.mode" must be one of ${EDIT_MODES.join(", ")}.`);
+  if (!EDIT_MODES.includes(mode))
+    throw invalid("proposal.payload_invalid", `"edit.mode" must be one of ${EDIT_MODES.join(", ")}.`);
   const section = str(v.section, "edit.section", { optional: !needsSection(mode) });
   return { mode, markdown: str(v.markdown, "edit.markdown") as string, section };
 }
@@ -388,15 +412,19 @@ function contentEditOf(value: unknown): ContentEdit {
 registerProposalPreview("page.edit", async ({ db, principal, payload }) => {
   const pageId = str(payload.pageId, "pageId") as string;
   const current = await getPage(db, principal, pageId);
-  if (!current.canEdit) throw forbidden(`${principal.actorLabel} cannot edit this page.`);
+  if (!current.canEdit)
+    throw forbidden("page.edit_not_allowed", `${principal.actorLabel} cannot edit this page.`);
   const baseVersion = payload.baseVersion === undefined ? current.version : Number(payload.baseVersion);
-  if (!Number.isInteger(baseVersion)) throw invalid('"baseVersion" must be a page version.');
+  if (!Number.isInteger(baseVersion))
+    throw invalid("proposal.payload_invalid", '"baseVersion" must be a page version.');
   const title = str(payload.title, "title", { optional: true })?.trim();
   const markdown = str(payload.markdown, "markdown", { optional: true });
   const edit = payload.edit === undefined ? undefined : contentEditOf(payload.edit);
-  if ((markdown === undefined) === (edit === undefined)) throw invalid('Give either "markdown" or "edit".');
+  if ((markdown === undefined) === (edit === undefined))
+    throw invalid("proposal.payload_invalid", 'Give either "markdown" or "edit".');
   if (baseVersion !== current.version) {
     throw conflict(
+      "proposal.base_outdated",
       "The page changed since it was read. Read it again and propose the edit on the new version.",
     );
   }
@@ -434,6 +462,7 @@ registerProposalApplier("page.edit", async ({ db, principal, payload }) => {
   const current = await getPage(db, principal, pageId);
   if (current.version !== baseVersion) {
     throw conflict(
+      "proposal.base_outdated",
       `The page was changed after this edit was proposed (version ${baseVersion}, now ${current.version}). Reject it and ask for a new proposal.`,
       { baseVersion, currentVersion: current.version },
     );

@@ -1,4 +1,5 @@
 import { Toast as BaseToast } from "@base-ui/react/toast";
+import { m } from "@octavo/i18n/messages";
 import { CheckCircle, WarningCircle, X } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
@@ -33,7 +34,7 @@ function ToastList() {
       {/* Renders only for toasts added with `actionProps`, e.g. Undo. */}
       <BaseToast.Action className="-my-0.5 inline-flex h-7 shrink-0 items-center rounded-sm px-2 text-sm font-medium text-fg hover:bg-hover" />
       <BaseToast.Close
-        aria-label="Dismiss"
+        aria-label={m.ui_dismiss()}
         className="inline-flex size-6 items-center justify-center rounded-sm text-subtle hover:bg-hover hover:text-fg"
       >
         <X size={12} />

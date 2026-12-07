@@ -1,130 +1,175 @@
-/** Plain-word labels for audit actions. Unknown actions fall back to a readable form of the dotted name. */
-const LABELS: Record<string, string> = {
-  "auth.sign_in": "Signed in",
-  "auth.sign_up": "Created an account",
-  "auth.sign_in_failed_burst": "Repeated failed sign-ins",
-  "security.password_change": "Changed password",
-  "security.password_reset": "Reset password",
-  "security.two_factor_enable": "Turned on two-step verification",
-  "security.two_factor_disable": "Turned off two-step verification",
-  "security.backup_codes_regenerate": "Made new backup codes",
-  "security.passkey_add": "Added a passkey",
-  "security.passkey_remove": "Removed a passkey",
-  "security.session_revoke": "Signed out a session",
-  "member.invite": "Invited someone",
-  "member.invite_resend": "Resent an invitation",
-  "member.invite_cancel": "Cancelled an invitation",
-  "member.join": "Joined the workspace",
-  "member.role_change": "Changed a member's role",
-  "member.remove": "Removed a member",
-  "group.create": "Created a group",
-  "group.update": "Changed a group",
-  "group.delete": "Deleted a group",
-  "group.member_add": "Added someone to a group",
-  "group.member_remove": "Removed someone from a group",
-  "sso.provider_create": "Added a single sign-on provider",
-  "sso.provider_update": "Changed a single sign-on provider",
-  "sso.provider_delete": "Removed a single sign-on provider",
-  "sso.domain_verify": "Verified a single sign-on domain",
-  "workspace.update": "Changed workspace settings",
-  "settings.ai_memory_personal": "Changed their AI memory setting",
-  "audit.export": "Exported the audit log",
-  "search.reindex": "Rebuilt the search index",
-  "api_key.create": "Created an API key",
-  "api_key.update": "Changed an API key",
-  "api_key.revoke": "Revoked an API key",
-  "oauth.revoke": "Disconnected an AI client",
-  "oauth.spaces_set": "Limited an AI client to spaces",
-  "webhook.create": "Added a webhook",
-  "webhook.update": "Changed a webhook",
-  "webhook.rotate_secret": "Replaced a webhook secret",
-  "webhook.delete": "Deleted a webhook",
-  "page.create": "Created a page",
-  "page.update": "Edited a page",
-  "page.publish": "Published a page",
-  "page.publish_note": "Published a private note",
-  "page.move": "Moved a page",
-  "page.trash": "Moved a page to trash",
-  "page.restore": "Restored a page",
-  "page.restore_version": "Restored an earlier version",
-  "page.delete": "Deleted a page for good",
-  "page.html": "Exported a page",
-  "page.restrictions_set": "Changed page restrictions",
-  "space.create": "Created a space",
-  "space.update": "Changed a space",
-  "space.archive": "Archived a space",
-  "space.access_update": "Changed who can use a space",
-  "space.grant_set": "Gave access to a space",
-  "space.grant_remove": "Removed access to a space",
-  "space.visibility_change": "Changed who can see a space",
-  "space.member_set": "Changed space access",
-  "space.member_remove": "Removed someone from a space",
-  "comment.create": "Commented",
-  "comment.update": "Edited a comment",
-  "comment.delete": "Deleted a comment",
-  "comment.resolve": "Resolved a comment",
-  "comment.reopen": "Reopened a comment",
-  "file.upload": "Uploaded a file",
-  "ai.search": "AI searched the wiki",
-  "ai.fetch": "AI read a page",
-  "ai.list_spaces": "AI listed spaces",
-  "ai.list_pages": "AI listed pages",
-  "ai.page_create": "AI created a page",
-  "ai.page_update": "AI edited a page",
-  "ai.recent_changes": "AI listed recent changes",
-  "ai.recall": "AI recalled from memory",
-  "ai.remember": "AI saved a memory",
-  "ai.forget": "AI deleted a memory",
-  "proposal.create": "AI proposed a change",
-  "proposal.approve": "Approved an AI proposal",
-  "proposal.reject": "Rejected an AI proposal",
+import { m } from "@octavo/i18n/messages";
+
+/**
+ * Plain-word labels for audit actions, as message functions: a label is resolved when it is shown.
+ * Unknown actions fall back to a readable form of the dotted name.
+ */
+const LABELS: Record<string, () => string> = {
+  "auth.sign_in": m.audit_action_auth_sign_in,
+  "auth.sign_up": m.audit_action_auth_sign_up,
+  "auth.sign_in_failed_burst": m.audit_action_auth_sign_in_failed_burst,
+  "security.password_change": m.audit_action_security_password_change,
+  "security.password_reset": m.audit_action_security_password_reset,
+  "security.two_factor_enable": m.audit_action_security_two_factor_enable,
+  "security.two_factor_disable": m.audit_action_security_two_factor_disable,
+  "security.backup_codes_regenerate": m.audit_action_security_backup_codes_regenerate,
+  "security.passkey_add": m.audit_action_security_passkey_add,
+  "security.passkey_remove": m.audit_action_security_passkey_remove,
+  "security.session_revoke": m.audit_action_security_session_revoke,
+  "member.invite": m.audit_action_member_invite,
+  "member.invite_resend": m.audit_action_member_invite_resend,
+  "member.invite_cancel": m.audit_action_member_invite_cancel,
+  "member.join": m.audit_action_member_join,
+  "member.role_change": m.audit_action_member_role_change,
+  "member.remove": m.audit_action_member_remove,
+  "group.create": m.audit_action_group_create,
+  "group.update": m.audit_action_group_update,
+  "group.delete": m.audit_action_group_delete,
+  "group.member_add": m.audit_action_group_member_add,
+  "group.member_remove": m.audit_action_group_member_remove,
+  "sso.provider_create": m.audit_action_sso_provider_create,
+  "sso.provider_update": m.audit_action_sso_provider_update,
+  "sso.provider_delete": m.audit_action_sso_provider_delete,
+  "sso.domain_verify": m.audit_action_sso_domain_verify,
+  "workspace.update": m.audit_action_workspace_update,
+  "settings.ai_memory_personal": m.audit_action_settings_ai_memory_personal,
+  "audit.export": m.audit_action_audit_export,
+  "search.reindex": m.audit_action_search_reindex,
+  "api_key.create": m.audit_action_api_key_create,
+  "api_key.update": m.audit_action_api_key_update,
+  "api_key.revoke": m.audit_action_api_key_revoke,
+  "oauth.revoke": m.audit_action_oauth_revoke,
+  "oauth.spaces_set": m.audit_action_oauth_spaces_set,
+  "webhook.create": m.audit_action_webhook_create,
+  "webhook.update": m.audit_action_webhook_update,
+  "webhook.rotate_secret": m.audit_action_webhook_rotate_secret,
+  "webhook.delete": m.audit_action_webhook_delete,
+  "page.create": m.audit_action_page_create,
+  "page.update": m.audit_action_page_update,
+  "page.publish": m.audit_action_page_publish,
+  "page.publish_note": m.audit_action_page_publish_note,
+  "page.move": m.audit_action_page_move,
+  "page.trash": m.audit_action_page_trash,
+  "page.restore": m.audit_action_page_restore,
+  "page.restore_version": m.audit_action_page_restore_version,
+  "page.delete": m.audit_action_page_delete,
+  "page.html": m.audit_action_page_html,
+  "page.restrictions_set": m.audit_action_page_restrictions_set,
+  "space.create": m.audit_action_space_create,
+  "space.update": m.audit_action_space_update,
+  "space.archive": m.audit_action_space_archive,
+  "space.access_update": m.audit_action_space_access_update,
+  "space.grant_set": m.audit_action_space_grant_set,
+  "space.grant_remove": m.audit_action_space_grant_remove,
+  "space.visibility_change": m.audit_action_space_visibility_change,
+  "space.member_set": m.audit_action_space_member_set,
+  "space.member_remove": m.audit_action_space_member_remove,
+  "comment.create": m.audit_action_comment_create,
+  "comment.update": m.audit_action_comment_update,
+  "comment.delete": m.audit_action_comment_delete,
+  "comment.resolve": m.audit_action_comment_resolve,
+  "comment.reopen": m.audit_action_comment_reopen,
+  "file.upload": m.audit_action_file_upload,
+  "ai.search": m.audit_action_ai_search,
+  "ai.fetch": m.audit_action_ai_fetch,
+  "ai.list_spaces": m.audit_action_ai_list_spaces,
+  "ai.list_pages": m.audit_action_ai_list_pages,
+  "ai.page_create": m.audit_action_ai_page_create,
+  "ai.page_update": m.audit_action_ai_page_update,
+  "ai.recent_changes": m.audit_action_ai_recent_changes,
+  "ai.recall": m.audit_action_ai_recall,
+  "ai.remember": m.audit_action_ai_remember,
+  "ai.forget": m.audit_action_ai_forget,
+  "proposal.create": m.audit_action_proposal_create,
+  "proposal.approve": m.audit_action_proposal_approve,
+  "proposal.reject": m.audit_action_proposal_reject,
 };
 
 export function actionLabel(action: string): string {
   const known = LABELS[action];
-  if (known) return known;
+  if (known) return known();
   const [, rest = action] = action.split(".", 2);
   const words = rest.replace(/[_.]+/g, " ").trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : action;
 }
 
 export const ACTOR_LABELS = {
-  user: "Person",
-  api_key: "API key",
-  oauth_client: "AI client",
-  system: "System",
+  user: m.audit_actor_user,
+  api_key: m.audit_actor_api_key,
+  oauth_client: m.audit_actor_oauth_client,
+  system: m.audit_actor_system,
 } as const;
 
 export type ActorType = keyof typeof ACTOR_LABELS;
 
 export const GROUP_LABELS = {
-  sign_in: "Sign-ins",
-  security: "Account security",
-  members: "Members",
-  sso: "Single sign-on",
-  content: "Pages and spaces",
-  ai: "AI access",
-  api: "API keys and integrations",
-  workspace: "Workspace",
+  sign_in: m.audit_group_sign_in,
+  security: m.audit_group_security,
+  members: m.audit_group_members,
+  sso: m.common_sso,
+  content: m.audit_group_content,
+  ai: m.audit_group_ai,
+  api: m.audit_group_api,
+  workspace: m.audit_group_workspace,
 } as const;
 
 export type AuditGroup = keyof typeof GROUP_LABELS;
 
+// Metadata holds the stored identifiers; unknown ones are shown as they are.
+const ROLES: Record<string, () => string> = {
+  owner: m.common_role_owner,
+  admin: m.common_role_admin,
+  editor: m.common_role_editor,
+  viewer: m.common_role_viewer,
+};
+const LEVELS: Record<string, () => string> = {
+  read: m.access_level_read,
+  comment: m.access_level_comment,
+  edit: m.access_level_edit,
+  manage: m.access_level_manage,
+};
+// Keyed by the text `signInMethod` in packages/auth/src/audit.ts writes.
+const SIGN_IN_METHODS: Record<string, () => string> = {
+  password: m.audit_summary_sign_in_password,
+  passkey: m.audit_summary_sign_in_passkey,
+  "password + authenticator app": m.audit_summary_sign_in_totp,
+  "password + backup code": m.audit_summary_sign_in_backup_code,
+  "single sign-on": m.audit_summary_sign_in_sso,
+  Microsoft: m.audit_summary_sign_in_microsoft,
+  "new account": m.audit_summary_sign_in_new_account,
+};
+const SESSION_SCOPES: Record<string, () => string> = {
+  one: m.audit_summary_sessions_one,
+  others: m.audit_summary_sessions_others,
+  all: m.audit_summary_sessions_all,
+};
+const named = (names: Record<string, () => string>, value: string) => names[value]?.() ?? value;
+
 /** One-line context from metadata, for the row (the drawer shows everything). */
 export function metadataSummary(action: string, metadata: Record<string, unknown>): string | null {
   const s = (key: string) => (typeof metadata[key] === "string" ? (metadata[key] as string) : null);
-  if (action === "member.role_change" && s("to")) return `${s("from") ?? "?"} → ${s("to")}`;
-  if (action === "member.invite" && s("role")) return `as ${s("role")}`;
-  if (action === "space.grant_set" && s("level"))
-    return `${s("subjectType") === "group" ? "group" : "person"}, ${s("level")}`;
-  if (action === "auth.sign_in" && s("method")) return `with ${s("method")}`;
+  const to = s("to");
+  const role = s("role");
+  const level = s("level");
+  const method = s("method");
+  const scope = s("scope");
+  if (action === "member.role_change" && to) {
+    const from = s("from");
+    return m.audit_summary_role_change({ from: from ? named(ROLES, from) : "?", to: named(ROLES, to) });
+  }
+  if (action === "member.invite" && role) return m.audit_summary_invite({ role: named(ROLES, role) });
+  if (action === "space.grant_set" && level)
+    return m.audit_summary_grant({
+      subject: s("subjectType") === "group" ? "group" : "person",
+      level: named(LEVELS, level),
+    });
+  if (action === "auth.sign_in" && method)
+    return SIGN_IN_METHODS[method]?.() ?? m.audit_summary_sign_in_other({ method });
   if (action === "auth.sign_in_failed_burst" && typeof metadata.attempts === "number")
-    return `${metadata.attempts} failures in ${typeof metadata.windowMinutes === "number" ? metadata.windowMinutes : 15} minutes`;
-  if (action === "security.session_revoke" && s("scope"))
-    return (
-      { one: "one session", others: "all other sessions", all: "all sessions" }[
-        s("scope") as "one" | "others" | "all"
-      ] ?? null
-    );
+    return m.audit_summary_failed_burst({
+      attempts: metadata.attempts,
+      minutes: typeof metadata.windowMinutes === "number" ? metadata.windowMinutes : 15,
+    });
+  if (action === "security.session_revoke" && scope) return SESSION_SCOPES[scope]?.() ?? null;
   return null;
 }

@@ -1,4 +1,5 @@
 import type { AppOutputs } from "@octavo/api";
+import { m } from "@octavo/i18n/messages";
 import { Badge, type BadgeTone } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { cx } from "@octavo/ui/cx";
@@ -9,12 +10,12 @@ import { ArrowLeft, ArrowSquareOut, Check, Robot, Warning, X } from "@phosphor-i
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { createElement, Suspense } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
 import { TopBar } from "#/components/shell/top-bar.tsx";
+import { errorMessage, reasonMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { NoticeList } from "./notices.tsx";
-import { type ProposalDetail, rendererFor } from "./preview-registry.tsx";
+import { type ProposalDetail, proposalTitle, rendererFor } from "./preview-registry.tsx";
 
 export type InboxTab = "waiting" | "done";
 type Item = AppOutputs["proposals"]["list"][number];
@@ -23,12 +24,12 @@ export const inboxListQuery = (tab: InboxTab) =>
   orpc.proposals.list.queryOptions({ input: { status: tab === "done" ? "done" : "pending" } });
 export const proposalQuery = (id: string) => orpc.proposals.get.queryOptions({ input: { id } });
 
-const STATUS: Record<Item["status"], { label: string; tone: BadgeTone }> = {
-  pending: { label: "Waiting", tone: "mark" },
-  approved: { label: "Approved", tone: "success" },
-  applied: { label: "Applied", tone: "success" },
-  rejected: { label: "Rejected", tone: "neutral" },
-  failed: { label: "Failed", tone: "danger" },
+const STATUS: Record<Item["status"], { label: () => string; tone: BadgeTone }> = {
+  pending: { label: m.inbox_status_pending, tone: "mark" },
+  approved: { label: m.inbox_status_approved, tone: "success" },
+  applied: { label: m.inbox_status_applied, tone: "success" },
+  rejected: { label: m.inbox_status_rejected, tone: "neutral" },
+  failed: { label: m.inbox_status_failed, tone: "danger" },
 };
 
 function SourceLine({ item, className }: { item: Item; className?: string }) {
@@ -37,7 +38,7 @@ function SourceLine({ item, className }: { item: Item; className?: string }) {
     <span className={cx("flex min-w-0 items-center gap-1.5 text-xs text-muted", className)}>
       {createElement(renderer.icon, { size: 14, className: "shrink-0" })}
       <span className="truncate">
-        {renderer.label}
+        {renderer.label()}
         {item.sourceLabel ? ` · ${item.sourceLabel}` : ""}
       </span>
     </span>
@@ -56,7 +57,7 @@ function TabLink({ tab, current, count }: { tab: InboxTab; current: InboxTab; co
         active ? "text-fg" : "text-muted hover:text-fg",
       )}
     >
-      {tab === "done" ? "Done" : "Waiting"}
+      {tab === "done" ? m.inbox_tab_done() : m.inbox_tab_waiting()}
       {count ? <span className="text-xs text-subtle tabular-nums">{count}</span> : null}
       {active ? <span aria-hidden className="absolute right-0 bottom-[-1px] left-0 h-0.5 bg-mark" /> : null}
     </Link>
@@ -78,7 +79,7 @@ function ProposalList({
   if (!items.length) {
     return (
       <p className="px-5 py-10 text-center text-sm text-muted md:hidden">
-        {tab === "done" ? "Nothing decided yet." : "Nothing waiting for you."}
+        {tab === "done" ? m.inbox_list_empty_done() : m.inbox_list_empty_waiting()}
       </p>
     );
   }
@@ -110,10 +111,10 @@ function ProposalList({
                 <SourceLine item={item} className="flex-1" />
                 <TimeAgo date={item.decidedAt ?? item.createdAt} className="shrink-0 text-xs text-subtle" />
               </span>
-              <span className="line-clamp-2 text-sm font-medium text-fg">{item.title}</span>
+              <span className="line-clamp-2 text-sm font-medium text-fg">{proposalTitle(item)}</span>
               {tab === "done" ? (
                 <Badge tone={STATUS[item.status].tone} className="self-start">
-                  {STATUS[item.status].label}
+                  {STATUS[item.status].label()}
                 </Badge>
               ) : null}
             </Link>
@@ -145,25 +146,31 @@ function Outcome({ proposal }: { proposal: ProposalDetail }) {
         proposal.status === "failed" ? "border-danger/40 bg-danger-soft" : "border-line bg-raised",
       )}
     >
-      <Badge tone={status.tone}>{status.label}</Badge>
+      <Badge tone={status.tone}>{status.label()}</Badge>
       {proposal.decidedAt ? (
         <span className="text-muted">
           <TimeAgo date={proposal.decidedAt} />
         </span>
       ) : null}
-      {proposal.error ? <span className="basis-full text-fg">{proposal.error}</span> : null}
+      {proposal.error ? <span className="basis-full text-fg">{failureText(proposal)}</span> : null}
       {pageId && proposal.status === "applied" ? (
         <Link
           to="/pages/$pageId"
           params={{ pageId }}
           className="ml-auto flex items-center gap-1.5 font-medium text-fg hover:underline"
         >
-          Open page
+          {m.inbox_proposal_open_page()}
           <ArrowSquareOut size={14} />
         </Link>
       ) : null}
     </div>
   );
+}
+
+/** Why applying failed, in the reader's language: the stored `error` is the server's English text. */
+function failureText(proposal: Pick<ProposalDetail, "result" | "error">) {
+  if (proposal.result?.reason === "proposal.base_outdated") return m.inbox_proposal_error_outdated();
+  return reasonMessage(proposal.result) ?? proposal.error ?? undefined;
 }
 
 function ProposalPane({ id, onDecided }: { id: string; onDecided: (id: string) => void }) {
@@ -185,16 +192,28 @@ function ProposalPane({ id, onDecided }: { id: string; onDecided: (id: string) =
       decision === "approve" ? client.proposals.approve({ id }) : client.proposals.reject({ id }),
     onSuccess: (result) => {
       if (result.status === "failed") {
-        toast.add({ title: "Could not apply it", description: result.error ?? undefined, type: "error" });
+        toast.add({
+          title: m.inbox_proposal_toast_failed(),
+          description: failureText(result),
+          type: "error",
+        });
       } else {
         toast.add({
-          title: result.status === "rejected" ? "Rejected" : "Approved",
-          description: result.title,
+          title:
+            result.status === "rejected"
+              ? m.inbox_proposal_toast_rejected()
+              : m.inbox_proposal_toast_approved(),
+          description: proposalTitle(result),
         });
       }
       onDecided(id);
     },
-    onError: (error) => toast.add({ title: "Not saved", description: errorMessage(error), type: "error" }),
+    onError: (error) =>
+      toast.add({
+        title: m.inbox_proposal_toast_not_saved(),
+        description: errorMessage(error),
+        type: "error",
+      }),
     onSettled: refresh,
   });
 
@@ -207,13 +226,13 @@ function ProposalPane({ id, onDecided }: { id: string; onDecided: (id: string) =
           className="flex items-center gap-1.5 self-start text-sm text-muted hover:text-fg md:hidden"
         >
           <ArrowLeft size={14} />
-          Inbox
+          {m.nav_inbox()}
         </Link>
         <header className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
             <span className="flex items-center gap-1.5">
               {createElement(renderer.icon, { size: 14 })}
-              {renderer.label}
+              {renderer.label()}
             </span>
             {proposal.sourceLabel ? (
               <span className="flex items-center gap-1.5">
@@ -223,7 +242,7 @@ function ProposalPane({ id, onDecided }: { id: string; onDecided: (id: string) =
             ) : null}
             <TimeAgo date={proposal.createdAt} />
           </div>
-          <h2 className="font-display text-3xl text-fg">{proposal.title}</h2>
+          <h2 className="font-display text-3xl text-fg">{proposalTitle(proposal)}</h2>
           {proposal.summary ? <p className="text-base text-muted">{proposal.summary}</p> : null}
           {target ? <p className="text-sm text-subtle">{target}</p> : null}
         </header>
@@ -231,7 +250,7 @@ function ProposalPane({ id, onDecided }: { id: string; onDecided: (id: string) =
         {pending && proposal.outdated ? (
           <p className="flex items-start gap-2 rounded-md border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-fg">
             <Warning size={16} className="mt-0.5 shrink-0 text-danger" />
-            The page changed after this was proposed. Approving it will fail.
+            {m.inbox_proposal_outdated()}
           </p>
         ) : null}
         {!pending ? <Outcome proposal={proposal} /> : null}
@@ -244,11 +263,11 @@ function ProposalPane({ id, onDecided }: { id: string; onDecided: (id: string) =
           <div className="mx-auto flex w-full max-w-3xl items-center justify-end gap-2 px-5 py-3 md:px-10">
             <Button variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate("reject")}>
               <X size={16} />
-              Reject
+              {m.inbox_proposal_reject()}
             </Button>
             <Button variant="primary" disabled={decide.isPending} onClick={() => decide.mutate("approve")}>
               <Check size={16} />
-              Approve
+              {m.inbox_proposal_approve()}
             </Button>
           </div>
         </div>
@@ -274,18 +293,18 @@ export function InboxScreen({ tab, id }: { tab: InboxTab; id?: string }) {
 
   return (
     <>
-      <TopBar crumbs={[{ label: "Inbox" }]} />
+      <TopBar crumbs={[{ label: m.nav_inbox() }]} />
       <div className="flex min-h-0 flex-1">
         <section
-          aria-label="Proposals"
+          aria-label={m.inbox_list_aria()}
           className={cx(
             "flex w-full flex-col md:w-[340px] md:shrink-0 md:border-r md:border-line",
             id && "hidden md:flex",
           )}
         >
           <div className="px-5 pt-8 md:pt-12">
-            <h1 className="font-display text-3xl text-fg md:text-4xl">Inbox</h1>
-            <nav aria-label="Inbox" className="mt-5 flex gap-5 border-b border-line">
+            <h1 className="font-display text-3xl text-fg md:text-4xl">{m.nav_inbox()}</h1>
+            <nav aria-label={m.nav_inbox()} className="mt-5 flex gap-5 border-b border-line">
               <TabLink tab="waiting" current={tab} count={count?.pending} />
               <TabLink tab="done" current={tab} />
             </nav>
@@ -293,7 +312,10 @@ export function InboxScreen({ tab, id }: { tab: InboxTab; id?: string }) {
           {tab === "waiting" ? <NoticeList /> : null}
           <ProposalList tab={tab} items={items} selectedId={selectedId} explicit={Boolean(id)} />
         </section>
-        <section aria-label="Proposal" className={cx("min-w-0 flex-1", !id && "hidden md:block")}>
+        <section
+          aria-label={m.inbox_detail_aria()}
+          className={cx("min-w-0 flex-1", !id && "hidden md:block")}
+        >
           {selectedId ? (
             <Suspense fallback={<DetailSkeleton />}>
               <ProposalPane key={selectedId} id={selectedId} onDecided={afterDecision} />
@@ -301,7 +323,7 @@ export function InboxScreen({ tab, id }: { tab: InboxTab; id?: string }) {
           ) : (
             <EmptyState
               className="py-24"
-              title={tab === "done" ? "Nothing decided yet." : "All caught up."}
+              title={tab === "done" ? m.inbox_list_empty_done() : m.inbox_empty_caught_up()}
             />
           )}
         </section>

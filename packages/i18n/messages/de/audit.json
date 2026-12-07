@@ -1,0 +1,201 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "audit_title": "Audit-Log",
+  "audit_error_load": "Das Audit-Log konnte nicht geladen werden.",
+  "audit_empty": "Noch keine Ereignisse",
+  "audit_empty_filtered": "Keine passenden Ereignisse",
+  "audit_load_more": "Mehr laden",
+  "audit_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} Ereignis",
+        "countPlural=other": "{countText} Ereignisse"
+      }
+    }
+  ],
+  "audit_count_so_far": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Bisher {countText} Ereignis",
+        "countPlural=other": "Bisher {countText} Ereignisse"
+      }
+    }
+  ],
+
+  "audit_export": "CSV exportieren",
+  "audit_export_exporting": "Export läuft",
+  "audit_export_toast_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} Ereignis exportiert",
+        "countPlural=other": "{countText} Ereignisse exportiert"
+      }
+    }
+  ],
+  "audit_export_toast_truncated": "Nur die neuesten Ereignisse. Grenz den Zeitraum ein, um mehr zu erhalten.",
+  "audit_export_toast_failed": "Export fehlgeschlagen",
+
+  "audit_filter_search_placeholder": "Suchen",
+  "audit_filter_search_aria": "Audit-Log durchsuchen",
+  "audit_filter_actor_aria": "Art des Auslösers",
+  "audit_filter_actor_all": "Alle Auslöser",
+  "audit_filter_group_aria": "Art des Ereignisses",
+  "audit_filter_group_all": "Alle Ereignisse",
+  "audit_filter_from_aria": "Von Datum",
+  "audit_filter_to_aria": "Bis Datum",
+
+  "audit_column_time": "Zeit",
+  "audit_column_event": "Ereignis",
+  "audit_column_target": "Ziel",
+  "audit_column_ip": "IP-Adresse",
+
+  "audit_detail_when": "Wann",
+  "audit_detail_who": "Wer",
+  "audit_detail_what": "Was",
+  "audit_detail_action": "Aktion",
+  "audit_detail_target": "Ziel",
+  "audit_detail_target_type": "Zieltyp",
+  "audit_detail_ip": "IP-Adresse",
+  "audit_detail_device": "Gerät",
+  "audit_detail_event_id": "Ereignis-ID",
+  "audit_detail_metadata": "Details",
+
+  "audit_actor_user": "Person",
+  "audit_actor_api_key": "API-Schlüssel",
+  "audit_actor_oauth_client": "KI-Client",
+  "audit_actor_system": "System",
+
+  "audit_group_sign_in": "Anmeldungen",
+  "audit_group_security": "Kontosicherheit",
+  "audit_group_members": "Mitglieder",
+  "audit_group_content": "Seiten und Bereiche",
+  "audit_group_ai": "KI-Zugriff",
+  "audit_group_api": "API-Schlüssel und Integrationen",
+  "audit_group_workspace": "Workspace",
+
+  "audit_summary_role_change": "{from} → {to}",
+  "audit_summary_invite": "als {role}",
+  "audit_summary_grant": [
+    {
+      "declarations": ["input subject", "input level"],
+      "selectors": ["subject"],
+      "match": {
+        "subject=group": "Gruppe: {level}",
+        "subject=*": "Person: {level}"
+      }
+    }
+  ],
+  "audit_summary_sign_in_password": "mit Passwort",
+  "audit_summary_sign_in_passkey": "mit Passkey",
+  "audit_summary_sign_in_totp": "mit Passwort und Authenticator-App",
+  "audit_summary_sign_in_backup_code": "mit Passwort und Backup-Code",
+  "audit_summary_sign_in_sso": "mit SSO",
+  "audit_summary_sign_in_microsoft": "mit Microsoft",
+  "audit_summary_sign_in_new_account": "mit neuem Konto",
+  "audit_summary_sign_in_other": "mit {method}",
+  "audit_summary_failed_burst": [
+    {
+      "declarations": [
+        "input attempts",
+        "input minutes",
+        "local attemptsPlural = attempts: plural",
+        "local minutesPlural = minutes: plural"
+      ],
+      "selectors": ["attemptsPlural", "minutesPlural"],
+      "match": {
+        "attemptsPlural=one, minutesPlural=one": "{attempts} Fehlversuch in {minutes} Minute",
+        "attemptsPlural=one, minutesPlural=other": "{attempts} Fehlversuch in {minutes} Minuten",
+        "attemptsPlural=other, minutesPlural=one": "{attempts} Fehlversuche in {minutes} Minute",
+        "attemptsPlural=other, minutesPlural=other": "{attempts} Fehlversuche in {minutes} Minuten"
+      }
+    }
+  ],
+  "audit_summary_sessions_one": "eine Sitzung",
+  "audit_summary_sessions_others": "alle anderen Sitzungen",
+  "audit_summary_sessions_all": "alle Sitzungen",
+
+  "audit_action_auth_sign_in": "Angemeldet",
+  "audit_action_auth_sign_up": "Konto erstellt",
+  "audit_action_auth_sign_in_failed_burst": "Anmeldung wiederholt fehlgeschlagen",
+  "audit_action_security_password_change": "Passwort geändert",
+  "audit_action_security_password_reset": "Passwort zurückgesetzt",
+  "audit_action_security_two_factor_enable": "Zwei-Faktor-Authentifizierung eingeschaltet",
+  "audit_action_security_two_factor_disable": "Zwei-Faktor-Authentifizierung ausgeschaltet",
+  "audit_action_security_backup_codes_regenerate": "Neue Backup-Codes erstellt",
+  "audit_action_security_passkey_add": "Passkey hinzugefügt",
+  "audit_action_security_passkey_remove": "Passkey entfernt",
+  "audit_action_security_session_revoke": "Sitzung abgemeldet",
+  "audit_action_member_invite": "Person eingeladen",
+  "audit_action_member_invite_resend": "Einladung erneut gesendet",
+  "audit_action_member_invite_cancel": "Einladung zurückgezogen",
+  "audit_action_member_join": "Workspace beigetreten",
+  "audit_action_member_role_change": "Rolle eines Mitglieds geändert",
+  "audit_action_member_remove": "Mitglied entfernt",
+  "audit_action_group_create": "Gruppe erstellt",
+  "audit_action_group_update": "Gruppe geändert",
+  "audit_action_group_delete": "Gruppe gelöscht",
+  "audit_action_group_member_add": "Person zu Gruppe hinzugefügt",
+  "audit_action_group_member_remove": "Person aus Gruppe entfernt",
+  "audit_action_sso_provider_create": "SSO-Anbieter hinzugefügt",
+  "audit_action_sso_provider_update": "SSO-Anbieter geändert",
+  "audit_action_sso_provider_delete": "SSO-Anbieter entfernt",
+  "audit_action_sso_domain_verify": "SSO-Domain verifiziert",
+  "audit_action_workspace_update": "Workspace-Einstellungen geändert",
+  "audit_action_settings_ai_memory_personal": "Eigene Einstellung für das KI-Gedächtnis geändert",
+  "audit_action_audit_export": "Audit-Log exportiert",
+  "audit_action_search_reindex": "Suchindex neu aufgebaut",
+  "audit_action_api_key_create": "API-Schlüssel erstellt",
+  "audit_action_api_key_update": "API-Schlüssel geändert",
+  "audit_action_api_key_revoke": "API-Schlüssel widerrufen",
+  "audit_action_oauth_revoke": "KI-Client getrennt",
+  "audit_action_oauth_spaces_set": "KI-Client auf Bereiche beschränkt",
+  "audit_action_webhook_create": "Webhook hinzugefügt",
+  "audit_action_webhook_update": "Webhook geändert",
+  "audit_action_webhook_rotate_secret": "Webhook-Secret ersetzt",
+  "audit_action_webhook_delete": "Webhook gelöscht",
+  "audit_action_page_create": "Seite erstellt",
+  "audit_action_page_update": "Seite bearbeitet",
+  "audit_action_page_publish": "Seite veröffentlicht",
+  "audit_action_page_publish_note": "Private Notiz veröffentlicht",
+  "audit_action_page_move": "Seite verschoben",
+  "audit_action_page_trash": "Seite in den Papierkorb verschoben",
+  "audit_action_page_restore": "Seite wiederhergestellt",
+  "audit_action_page_restore_version": "Frühere Version wiederhergestellt",
+  "audit_action_page_delete": "Seite endgültig gelöscht",
+  "audit_action_page_html": "Seite exportiert",
+  "audit_action_page_restrictions_set": "Seiteneinschränkungen geändert",
+  "audit_action_space_create": "Bereich erstellt",
+  "audit_action_space_update": "Bereich geändert",
+  "audit_action_space_archive": "Bereich archiviert",
+  "audit_action_space_access_update": "Zugriff für alle oder KI-Zugriff eines Bereichs geändert",
+  "audit_action_space_grant_set": "Zugriff auf Bereich erteilt",
+  "audit_action_space_grant_remove": "Zugriff auf Bereich entzogen",
+  "audit_action_space_visibility_change": "Sichtbarkeit eines Bereichs geändert",
+  "audit_action_space_member_set": "Person zu Bereich hinzugefügt oder ihre Rolle geändert",
+  "audit_action_space_member_remove": "Person aus Bereich entfernt",
+  "audit_action_comment_create": "Kommentar geschrieben",
+  "audit_action_comment_update": "Kommentar bearbeitet",
+  "audit_action_comment_delete": "Kommentar gelöscht",
+  "audit_action_comment_resolve": "Kommentar erledigt",
+  "audit_action_comment_reopen": "Kommentar wieder geöffnet",
+  "audit_action_file_upload": "Datei hochgeladen",
+  "audit_action_ai_search": "KI: Wiki durchsucht",
+  "audit_action_ai_fetch": "KI: Seite gelesen",
+  "audit_action_ai_list_spaces": "KI: Bereiche aufgelistet",
+  "audit_action_ai_list_pages": "KI: Seiten aufgelistet",
+  "audit_action_ai_page_create": "KI: Seite erstellt",
+  "audit_action_ai_page_update": "KI: Seite bearbeitet",
+  "audit_action_ai_recent_changes": "KI: Letzte Änderungen aufgelistet",
+  "audit_action_ai_recall": "KI: Gedächtnis abgerufen",
+  "audit_action_ai_remember": "KI: Eintrag im Gedächtnis gespeichert",
+  "audit_action_ai_forget": "KI: Eintrag im Gedächtnis gelöscht",
+  "audit_action_proposal_create": "KI: Änderung vorgeschlagen",
+  "audit_action_proposal_approve": "KI-Vorschlag angenommen",
+  "audit_action_proposal_reject": "KI-Vorschlag abgelehnt"
+}

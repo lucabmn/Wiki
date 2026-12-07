@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { IconButton } from "@octavo/ui/icon-button";
 import { Tooltip } from "@octavo/ui/tooltip";
@@ -5,8 +6,8 @@ import { Brain, Plus } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useId } from "react";
-import { MEMORY_NAME, NOTES_NAME, PrivateMark } from "#/features/notes/marks.tsx";
-import { NEW_NOTE_KEYS, personalSpaceQuery, useNewNote } from "#/features/notes/notes-actions.ts";
+import { PrivateMark } from "#/features/notes/marks.tsx";
+import { newNoteKeys, personalSpaceQuery, useNewNote } from "#/features/notes/notes-actions.ts";
 import { PageTree } from "./page-tree-view.tsx";
 import { TreeStateProvider } from "./tree-state.tsx";
 
@@ -27,13 +28,13 @@ export function NotesSection() {
             id={headingId}
             className="rounded-sm text-xs font-medium text-subtle hover:text-fg data-[status=active]:text-fg"
           >
-            {NOTES_NAME}
+            {m.nav_notes()}
           </Link>
           <PrivateMark size={12} />
         </span>
-        <Tooltip content={`New note (${NEW_NOTE_KEYS})`} side="right">
+        <Tooltip content={m.common_with_shortcut({ label: m.notes_new(), keys: newNoteKeys() })} side="right">
           <IconButton
-            label="New note"
+            label={m.notes_new()}
             size="sm"
             aria-keyshortcuts="Control+Alt+N Meta+Alt+N"
             className="size-6"
@@ -59,7 +60,7 @@ export function NotesSection() {
             <span className="inline-flex size-5 items-center justify-center text-[var(--space-plum)]">
               <Brain size={14} weight={isActive ? "fill" : "bold"} />
             </span>
-            <span className="truncate pl-1">{MEMORY_NAME}</span>
+            <span className="truncate pl-1">{m.nav_memory()}</span>
           </>
         )}
       </Link>

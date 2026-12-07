@@ -1,0 +1,15 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "nav_home": "Start",
+  "nav_inbox": "Inbox",
+  "nav_favorites": "Favoriten",
+  "nav_activity": "Aktivität",
+  "nav_search": "Suche",
+  "nav_notes": "Meine Notizen",
+  "nav_memory": "KI-Gedächtnis",
+  "nav_memory_privacy": "Datenschutz & Daten",
+  "nav_spaces": "Bereiche",
+  "nav_space": "Bereich",
+  "nav_trash": "Papierkorb",
+  "nav_settings": "Einstellungen"
+}

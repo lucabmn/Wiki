@@ -1,4 +1,5 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { ArrowDown, ArrowUp, Copy, DotsSixVertical, Plus, Trash } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/core";
@@ -83,7 +84,7 @@ export function BlockMenuItems({
     <>
       {canTurnInto(target) ? (
         <>
-          <EditorSubmenu label="Turn into">
+          <EditorSubmenu label={m.editor_block_menu_turn_into()}>
             {TURN_INTO.map((action) => (
               <EditorMenuItem
                 key={action.id}
@@ -93,7 +94,7 @@ export function BlockMenuItems({
                   action.run(editor, ctx);
                 }}
               >
-                {action.label}
+                {action.label()}
               </EditorMenuItem>
             ))}
           </EditorSubmenu>
@@ -101,7 +102,7 @@ export function BlockMenuItems({
         </>
       ) : null}
       <EditorMenuItem icon={<Copy size={16} />} onClick={() => duplicateBlock(editor, target)}>
-        Duplicate
+        {m.editor_block_menu_duplicate()}
       </EditorMenuItem>
       <EditorMenuItem
         icon={<ArrowUp size={16} />}
@@ -112,7 +113,7 @@ export function BlockMenuItems({
           editor.view.focus();
         }}
       >
-        Move up
+        {m.editor_block_menu_move_up()}
       </EditorMenuItem>
       <EditorMenuItem
         icon={<ArrowDown size={16} />}
@@ -123,11 +124,11 @@ export function BlockMenuItems({
           editor.view.focus();
         }}
       >
-        Move down
+        {m.editor_block_menu_move_down()}
       </EditorMenuItem>
       <EditorMenuSeparator />
       <EditorMenuItem icon={<Trash size={16} />} danger onClick={() => deleteBlock(editor, target)}>
-        Delete
+        {m.editor_block_menu_delete()}
       </EditorMenuItem>
     </>
   );
@@ -283,11 +284,11 @@ export function BlockHandle({
       style={{ top: place.top, left: place.left }}
       contentEditable={false}
     >
-      <Hint label="Insert below" side="top">
+      <Hint label={m.editor_handle_insert()} side="top">
         <button
           ref={plus}
           type="button"
-          aria-label="Insert below"
+          aria-label={m.editor_handle_insert()}
           aria-haspopup="menu"
           aria-expanded={menu === "insert"}
           onMouseDown={(e) => e.preventDefault()}
@@ -297,12 +298,12 @@ export function BlockHandle({
           <Plus size={16} />
         </button>
       </Hint>
-      <Hint label="Drag to move, click for options" side="top">
+      <Hint label={m.editor_handle_grip_hint()} side="top">
         <button
           ref={grip}
           type="button"
           draggable
-          aria-label="Block options"
+          aria-label={m.editor_handle_grip_aria()}
           aria-haspopup="menu"
           aria-expanded={menu === "block"}
           onMouseDown={(e) => e.stopPropagation()}
@@ -337,7 +338,7 @@ export function BlockHandle({
               action.run(editor, ctx);
             }}
           >
-            {action.label}
+            {action.label()}
           </EditorMenuItem>
         ))}
       </AnchoredMenu>

@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { IconButton } from "@octavo/ui/icon-button";
 import { Input } from "@octavo/ui/input";
 import { Eye, EyeSlash, WarningCircle } from "@phosphor-icons/react";
@@ -11,7 +12,7 @@ export function PasswordInput(props: Omit<ComponentProps<typeof Input>, "type">)
     <div className="relative">
       <Input {...props} type={visible ? "text" : "password"} className="pr-10" spellCheck={false} />
       <IconButton
-        label={visible ? "Hide password" : "Show password"}
+        label={visible ? m.auth_password_hide() : m.auth_password_show()}
         size="sm"
         className="absolute top-1 right-1"
         onClick={() => setVisible((v) => !v)}
@@ -68,9 +69,9 @@ type AuthError = { status?: number; code?: string; message?: string } | null | u
 /** One message per failure that never says whether an account exists. */
 export function signInErrorMessage(error: AuthError): string {
   if (!error) return "";
-  if (error.status === 429) return "Too many attempts. Wait a minute, then try again.";
-  if (error.code === "EMAIL_NOT_VERIFIED") return "Confirm your email first. We sent a new link.";
-  return "That email and password do not match an account.";
+  if (error.status === 429) return m.common_error_rate_limited();
+  if (error.code === "EMAIL_NOT_VERIFIED") return m.auth_login_error_email_not_verified();
+  return m.auth_login_error_credentials();
 }
 
 /** After a sign-in, Better Auth may hand back where to go next (a pending OAuth authorisation). */

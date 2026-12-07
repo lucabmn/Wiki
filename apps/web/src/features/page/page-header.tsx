@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { Avatar } from "@octavo/ui/avatar";
 import { Badge } from "@octavo/ui/badge";
 import { LockSimple } from "@phosphor-icons/react";
@@ -49,8 +51,8 @@ function TitleField({
       rows={1}
       value={value}
       maxLength={200}
-      aria-label="Page title"
-      placeholder="Title"
+      aria-label={m.page_title_aria()}
+      placeholder={m.page_title_placeholder()}
       // oxlint-disable-next-line jsx-a11y/no-autofocus -- a new page has nothing else to do but name it
       autoFocus={autoFocus}
       onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, " "))}
@@ -88,22 +90,31 @@ export function PageHeader(props: PageHeaderProps) {
           autoFocus={props.autoFocusTitle}
         />
       ) : (
-        <h1 className="font-display text-3xl leading-[1.08] text-fg">{title || "Untitled"}</h1>
+        <h1 className="font-display text-3xl leading-[1.08] text-fg">{title || m.common_untitled()}</h1>
       )}
       <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
         {author ? (
-          <>
-            <Avatar name={author.name} src={author.image} size={20} />
-            <span className="text-fg">{author.name}</span>
-            <span>updated {timeAgo(props.updatedAt)}</span>
-          </>
+          // Avatar, name and the words around them are separate items of the flex row, in the order
+          // the sentence has in the reader's language.
+          <ParaglideMessage
+            message={m.page_meta_updated_by}
+            inputs={{ name: author.name, when: timeAgo(props.updatedAt) }}
+            markup={{
+              author: ({ children }) => (
+                <>
+                  <Avatar name={author.name} src={author.image} size={20} />
+                  <span className="text-fg">{children}</span>
+                </>
+              ),
+            }}
+          />
         ) : (
-          <span>Updated {timeAgo(props.updatedAt)}</span>
+          <span>{m.page_meta_updated({ when: timeAgo(props.updatedAt) })}</span>
         )}
-        {props.status === "draft" ? <Badge>Draft</Badge> : null}
+        {props.status === "draft" ? <Badge>{m.page_badge_draft()}</Badge> : null}
         {props.isPrivate ? (
           <Badge className="gap-1">
-            <LockSimple size={12} /> Private space
+            <LockSimple size={12} /> {m.page_badge_private_space()}
           </Badge>
         ) : null}
         {props.meta}

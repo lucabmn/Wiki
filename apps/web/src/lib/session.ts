@@ -4,7 +4,8 @@ import { getRequestHeaders } from "@tanstack/react-start/server";
 import { count } from "drizzle-orm";
 
 export type SessionInfo = {
-  user: { id: string; name: string; email: string; image: string | null };
+  /** `locale`: the language stored on the account, null while the person has not chosen one. */
+  user: { id: string; name: string; email: string; image: string | null; locale: string | null };
   activeOrganizationId: string | null;
 } | null;
 
@@ -19,6 +20,7 @@ export const getSession = createServerFn({ method: "GET" }).handler(async (): Pr
       name: session.user.name,
       email: session.user.email,
       image: session.user.image ?? null,
+      locale: session.user.locale ?? null,
     },
     activeOrganizationId: session.session.activeOrganizationId ?? null,
   };

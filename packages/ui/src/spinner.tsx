@@ -1,9 +1,10 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "./cx.ts";
 
 export function Spinner({
   size = 16,
   className,
-  label = "Loading",
+  label = m.ui_loading(),
 }: {
   size?: number;
   className?: string;

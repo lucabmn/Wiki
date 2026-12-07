@@ -1,4 +1,5 @@
 import { autoUpdate, computePosition, flip, offset, shift } from "@floating-ui/dom";
+import { m } from "@octavo/i18n/messages";
 import { type Editor, posToDOMRect } from "@tiptap/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -60,7 +61,7 @@ export function EmojiPanel({ editor }: { editor: Editor }) {
     <div
       ref={panel}
       role="dialog"
-      aria-label="Emoji"
+      aria-label={m.editor_emoji()}
       className="pop-motion fixed top-0 left-0 z-50 rounded-lg border border-line bg-raised p-2 shadow-pop"
     >
       <EmojiGrid onPick={close} onCancel={() => close(null)} />

@@ -56,7 +56,7 @@ export async function reindexWorkspace(
   principal: Principal,
   meta?: RequestMeta,
 ): Promise<{ queued: number }> {
-  assert(canManageWorkspace(principal), "Only workspace admins can re-index search.");
+  assert(canManageWorkspace(principal), "access.admin_only", "Only workspace admins can re-index search.");
   const queued = await reindexAll(db, principal.organizationId);
   await appendAudit(
     db,

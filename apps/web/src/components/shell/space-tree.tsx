@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import type { AppOutputs } from "@octavo/api";
 import { cx } from "@octavo/ui/cx";
 import { IconButton } from "@octavo/ui/icon-button";
@@ -59,12 +60,16 @@ function SpaceSection({
           <SpaceTile color={space.color} icon={space.icon} size={18} />
           <span className="truncate">{space.name}</span>
           {space.defaultAccess === "none" ? (
-            <LockSimple size={12} aria-label="Invited only" className="shrink-0 text-subtle" />
+            <LockSimple
+              size={12}
+              aria-label={m.shell_space_invited_only_aria()}
+              className="shrink-0 text-subtle"
+            />
           ) : null}
         </Link>
         {canEdit ? (
           <IconButton
-            label={`New page in ${space.name}`}
+            label={m.shell_space_new_page_in({ space: space.name })}
             size="sm"
             className={cx("size-6", rowActionClass)}
             disabled={createChild.isPending}
@@ -77,20 +82,24 @@ function SpaceSection({
           <Menu
             align="start"
             trigger={
-              <IconButton label={`${space.name} options`} size="sm" className={cx("size-6", rowActionClass)}>
+              <IconButton
+                label={m.shell_options_named({ name: space.name })}
+                size="sm"
+                className={cx("size-6", rowActionClass)}
+              >
                 <DotsThree size={16} weight="bold" />
               </IconButton>
             }
           >
             <MenuItem icon={<Plus size={16} />} onClick={() => createChild.mutate(null)}>
-              New page
+              {m.shell_space_new_page()}
             </MenuItem>
             <MenuSeparator />
             <MenuItem icon={<UsersThree size={16} />} onClick={() => setSharing(true)}>
-              Access
+              {m.shell_space_access()}
             </MenuItem>
             <MenuItem icon={<GearSix size={16} />} onClick={() => setEditing(true)}>
-              Space settings
+              {m.shell_space_settings()}
             </MenuItem>
           </Menu>
         ) : null}
@@ -111,7 +120,7 @@ export function SpaceList() {
   const activeSpaceId = useActiveSpaceId();
 
   if (!spaces.length) {
-    return <p className="px-2 py-1 text-xs text-subtle">No spaces yet.</p>;
+    return <p className="px-2 py-1 text-xs text-subtle">{m.shell_spaces_empty()}</p>;
   }
   return (
     <TreeStateProvider>

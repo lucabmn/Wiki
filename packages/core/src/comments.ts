@@ -64,16 +64,18 @@ async function loadComment(db: Database, principal: Principal, id: string) {
     .from(comment)
     .where(and(eq(comment.id, id), eq(comment.organizationId, principal.organizationId)))
     .limit(1);
-  if (!row) throw notFound("Comment");
+  if (!row) throw notFound("comment");
   const access = await pageAccess(db, principal, row.pageId);
   return { comment: row, ...access };
 }
 
 function cleanBody(body: string): string {
   const text = body.replace(/\r\n?/g, "\n").trim();
-  if (!text) throw invalid("Write something before posting.");
+  if (!text) throw invalid("comment.empty", "Write something before posting.");
   if (text.length > COMMENT_MAX_LENGTH) {
-    throw invalid(`Comments can be at most ${COMMENT_MAX_LENGTH} characters.`);
+    throw invalid("comment.too_long", `Comments can be at most ${COMMENT_MAX_LENGTH} characters.`, {
+      max: COMMENT_MAX_LENGTH,
+    });
   }
   return text;
 }
@@ -122,7 +124,7 @@ export async function createComment(
   meta?: RequestMeta,
 ) {
   const { page: target, role } = await pageAccess(db, principal, input.pageId);
-  assert(canComment(role, principal), "You cannot comment on this page.");
+  assert(canComment(role, principal), "comment.not_allowed", "You cannot comment on this page.");
   const body = cleanBody(input.body);
   let parentId: string | null = null;
   if (input.parentId) {
@@ -131,7 +133,8 @@ export async function createComment(
       .from(comment)
       .where(eq(comment.id, input.parentId))
       .limit(1);
-    if (!parent || parent.pageId !== target.id) throw invalid("That comment is not on this page.");
+    if (!parent || parent.pageId !== target.id)
+      throw invalid("comment.parent_elsewhere", "That comment is not on this page.");
     // Replies are one level deep: a reply to a reply joins the same thread.
     parentId = parent.parentId ?? parent.id;
   }
@@ -170,6 +173,7 @@ export async function updateComment(
   const { comment: current, page: target, role } = await loadComment(db, principal, id);
   assert(
     current.authorId === principal.userId && canComment(role, principal),
+    "comment.edit_own_only",
     "You can only edit your own comments.",
   );
   const body = cleanBody(input.body);
@@ -198,6 +202,7 @@ export async function deleteComment(db: Database, principal: Principal, id: stri
   const own = current.authorId === principal.userId;
   assert(
     canComment(role, principal) && (own || canModerate(principal, role)),
+    "comment.delete_own_only",
     "You can only delete your own comments.",
   );
   await db.delete(comment).where(eq(comment.id, id));
@@ -223,10 +228,11 @@ export async function setCommentResolved(
   meta?: RequestMeta,
 ) {
   const { comment: current, page: target, role, canEditPage: editor } = await loadComment(db, principal, id);
-  if (current.parentId) throw invalid("Resolve the thread, not a single reply.");
+  if (current.parentId) throw invalid("comment.resolve_reply", "Resolve the thread, not a single reply.");
   assert(
     canComment(role, principal) &&
       (current.authorId === principal.userId || editor || canModerate(principal, role)),
+    "comment.resolve_not_allowed",
     "You cannot resolve this thread.",
   );
   const [updated] = await db

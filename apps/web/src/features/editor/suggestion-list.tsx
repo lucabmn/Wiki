@@ -52,8 +52,9 @@ function syncAria(editor: Editor) {
  */
 export function listRenderer<T>(options: {
   pluginKey: PluginKey;
-  label: string;
-  empty: string;
+  /** Messages, read each time the list opens or updates. */
+  label: () => string;
+  empty: () => string;
   toItem: (item: T) => ListItem;
 }) {
   return () => {
@@ -62,8 +63,8 @@ export function listRenderer<T>(options: {
       current = props;
       const byId = new Map(props.items.map((item) => [options.toItem(item).id, item]));
       set({
-        label: options.label,
-        empty: options.empty,
+        label: options.label(),
+        empty: options.empty(),
         items: props.items.map(options.toItem),
         index: 0,
         rect: () => props.clientRect?.() ?? null,

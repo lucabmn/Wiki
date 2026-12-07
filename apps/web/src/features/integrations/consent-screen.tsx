@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Checkbox } from "@octavo/ui/checkbox";
 import { Select } from "@octavo/ui/select";
@@ -69,12 +71,15 @@ export function ConsentScreen({
 
   if (!clientId || details.isError) {
     return (
-      <AuthLayout title="This link has expired." subtitle="Start again from the app you were connecting." />
+      <AuthLayout
+        title={m.integrations_consent_expired_title()}
+        subtitle={m.integrations_consent_expired_subtitle()}
+      />
     );
   }
   if (!details.data) {
     return (
-      <AuthLayout title="One moment.">
+      <AuthLayout title={m.integrations_consent_loading_title()}>
         <Spinner />
       </AuthLayout>
     );
@@ -88,7 +93,7 @@ export function ConsentScreen({
   async function switchWorkspace(organizationId: string) {
     setPending("workspace");
     const { error: failure } = await authClient.organization.setActive({ organizationId });
-    if (failure) setError("Could not switch the workspace. Try again.");
+    if (failure) setError(m.integrations_consent_error_workspace());
     await queryClient.invalidateQueries();
     setPending(null);
   }
@@ -104,35 +109,36 @@ export function ConsentScreen({
     });
     if (failure || !data?.url) {
       setPending(null);
-      setError("This request has expired. Go back to the app and connect again.");
+      setError(m.integrations_consent_error_expired());
       return;
     }
     window.location.assign(data.url);
   }
 
+  const actor = { name: session.user.name, email: session.user.email };
+
   return (
     <AuthLayout
-      title={`Allow ${client.name} to use your wiki?`}
+      title={m.integrations_consent_title({ client: client.name })}
       subtitle={
-        <>
-          It acts as {session.user.name} ({session.user.email})
-          {client.redirectHost ? (
-            <>
-              {" "}
-              and returns to <span className="font-medium text-fg">{client.redirectHost}</span>
-            </>
-          ) : null}
-          .
-        </>
+        client.redirectHost ? (
+          <ParaglideMessage
+            message={m.integrations_consent_acts_as_returns}
+            inputs={{ ...actor, host: client.redirectHost }}
+            markup={{ host: ({ children }) => <span className="font-medium text-fg">{children}</span> }}
+          />
+        ) : (
+          m.integrations_consent_acts_as(actor)
+        )
       }
     >
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium text-fg" id="consent-workspace">
-          Workspace
+          {m.integrations_consent_workspace()}
         </span>
         {workspaces.length > 1 ? (
           <Select
-            aria-label="Workspace"
+            aria-label={m.integrations_consent_workspace()}
             value={workspace?.id ?? ""}
             onValueChange={(id) => void switchWorkspace(id)}
             disabled={pending !== null}
@@ -145,49 +151,55 @@ export function ConsentScreen({
         )}
       </div>
 
-      <h2 className="mt-6 text-sm font-medium text-fg">It will be able to</h2>
+      <h2 className="mt-6 text-sm font-medium text-fg">{m.integrations_consent_permissions_heading()}</h2>
       <ul className="mt-1 divide-y divide-line border-y border-line">
-        <Permission icon={<MagnifyingGlass size={18} />} title="Search and read pages you can see" />
+        <Permission icon={<MagnifyingGlass size={18} />} title={m.integrations_consent_permission_read()} />
         {wantsWrite ? (
-          <Permission icon={<PencilSimple size={18} />} title="Create and edit pages as you">
+          <Permission icon={<PencilSimple size={18} />} title={m.integrations_consent_permission_write()}>
             {canWrite ? (
               <label className="mt-1.5 flex items-center gap-2 text-sm text-fg">
                 <Checkbox checked={allowWrite} onCheckedChange={(v) => setAllowWrite(v === true)} />
-                Allow this
+                {m.integrations_consent_allow_this()}
               </label>
             ) : (
-              "You can only read in this workspace."
+              m.integrations_consent_read_only_role()
             )}
             {canWrite && workspace && !workspace.aiWriteEnabled ? (
-              <span className="mt-1 block">AI writing is off here. An admin can turn it on.</span>
+              <span className="mt-1 block">{m.integrations_consent_write_off()}</span>
             ) : null}
           </Permission>
         ) : null}
         {wantsNotes ? (
           <Permission
             icon={<LockKey size={18} weight="bold" className="text-[var(--space-plum)]" />}
-            title="Read and add to your private notes and AI memory"
+            title={m.integrations_consent_permission_notes()}
           >
             <label className="mt-1.5 flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={allowNotes} onCheckedChange={(v) => setAllowNotes(v === true)} />
-              Allow this
+              {m.integrations_consent_allow_this()}
             </label>
             {workspace && !workspace.aiMemoryEnabled ? (
-              <span className="mt-1 block">AI memory is off, so it can only read.</span>
+              <span className="mt-1 block">{m.integrations_consent_memory_off()}</span>
             ) : null}
           </Permission>
         ) : null}
         {requested.some((s) => s === "profile" || s === "email") ? (
-          <Permission icon={<IdentificationCard size={18} />} title="See your name and email address" />
+          <Permission
+            icon={<IdentificationCard size={18} />}
+            title={m.integrations_consent_permission_profile()}
+          />
         ) : null}
         {requested.includes("offline_access") ? (
-          <Permission icon={<ArrowsClockwise size={18} />} title="Stay connected until you disconnect it" />
+          <Permission
+            icon={<ArrowsClockwise size={18} />}
+            title={m.integrations_consent_permission_offline()}
+          />
         ) : null}
       </ul>
 
       {workspace && !workspace.aiAccessEnabled ? (
         <Notice>
-          AI access is off in {workspace.name}. {client.name} cannot read anything until an admin turns it on.
+          {m.integrations_consent_access_off({ workspace: workspace.name, client: client.name })}
         </Notice>
       ) : null}
 
@@ -200,13 +212,13 @@ export function ConsentScreen({
       <div className="mt-6 flex flex-wrap gap-2">
         <Button variant="mark" size="lg" onClick={() => void decide(true)} disabled={pending !== null}>
           {pending === "allow" ? <Spinner /> : null}
-          Allow
+          {m.integrations_consent_allow()}
         </Button>
         <Button variant="secondary" size="lg" onClick={() => void decide(false)} disabled={pending !== null}>
-          Deny
+          {m.integrations_consent_deny()}
         </Button>
       </div>
-      <p className="mt-4 text-xs text-subtle">Disconnect any time in Settings › Integrations.</p>
+      <p className="mt-4 text-xs text-subtle">{m.integrations_consent_footer()}</p>
     </AuthLayout>
   );
 }

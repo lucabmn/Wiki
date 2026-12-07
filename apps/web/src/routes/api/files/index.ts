@@ -12,7 +12,10 @@ async function upload({ request }: { request: Request }): Promise<Response> {
     const declared = Number(request.headers.get("content-length") ?? 0);
     // Multipart framing adds a little; anything far beyond the cap is refused before reading it.
     if (declared > maxBytes() + 64 * 1024) {
-      return jsonError(413, `Files can be at most ${env.UPLOAD_MAX_MB} MB.`);
+      return jsonError(413, `Files can be at most ${env.UPLOAD_MAX_MB} MB.`, {
+        reason: "upload.too_large",
+        maxMb: env.UPLOAD_MAX_MB,
+      });
     }
     const { context, principal } = await filePrincipal(request, true);
     const limited = rateLimit(`upload:${principal.userId}`, { limit: 120, windowMs: 60_000 });

@@ -279,7 +279,7 @@ const kindCondition = (kind: MemoryKindFilter | undefined) =>
   kind === "untyped" ? isNull(page.memoryKind) : kind ? eq(page.memoryKind, kind) : undefined;
 
 function filterConditions(principal: Principal, input: MemoryFilters) {
-  if (!principal.scopes.includes("notes")) throw notFound("Private space");
+  if (!principal.scopes.includes("notes")) throw notFound("private_space");
   const words = (input.q ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 8);
   const tag = input.tag === undefined ? undefined : (normalizeTags([input.tag])[0] ?? "");
   return [
@@ -421,7 +421,7 @@ export async function memoryTimeline(
     .innerJoin(space, eq(space.id, page.spaceId))
     .where(and(...filterConditions(principal, {}), eq(page.id, input.around)))
     .limit(1);
-  if (!anchor) throw notFound("Memory");
+  if (!anchor) throw notFound("memory");
   const side = (n: number | undefined) => Math.min(Math.max(n ?? 3, 0), MAX_TIMELINE_SIDE);
   // Compared in SQL: Postgres keeps microseconds, a JS Date does not.
   const position = sql`(${page.createdAt}, ${page.id})`;
@@ -456,7 +456,7 @@ export async function memoryTimeline(
   const all = await summarize(db, principal, await memoryRows(db, principal, ids));
   const at = all.findIndex((m) => m.id === anchor.id);
   // The anchor was deleted between the queries.
-  if (at < 0) throw notFound("Memory");
+  if (at < 0) throw notFound("memory");
   return { before: all.slice(0, at), anchor: all[at] as MemorySummary, after: all.slice(at + 1) };
 }
 
@@ -489,7 +489,7 @@ function expiryFor(
   if (input.expiresInDays !== undefined) {
     const days = Math.trunc(input.expiresInDays);
     if (!(days >= 1 && days <= MAX_EXPIRES_IN_DAYS))
-      throw invalid(`expires_in_days must be between 1 and ${MAX_EXPIRES_IN_DAYS}.`);
+      throw invalid("memory.expiry_invalid", `expires_in_days must be between 1 and ${MAX_EXPIRES_IN_DAYS}.`);
     return new Date(Date.now() + days * DAY_MS);
   }
   // A new handoff (or an entry that becomes one) gets the default; an expiry the person cleared stays clear.
@@ -544,7 +544,7 @@ export async function remember(
       .innerJoin(space, eq(space.id, page.spaceId))
       .where(and(myMemories(principal), eq(page.id, input.id)))
       .limit(1);
-    if (!existing) throw notFound("Memory");
+    if (!existing) throw notFound("memory");
     target = existing;
   } else {
     const [sameTitle] = await db
@@ -662,7 +662,7 @@ export async function forget(db: Database, principal: Principal, id: string, met
     .innerJoin(space, eq(space.id, page.spaceId))
     .where(and(myMemories(principal), eq(page.id, id)))
     .limit(1);
-  if (!row) throw notFound("Memory");
+  if (!row) throw notFound("memory");
   await trashPage(db, principal, id, meta);
   return row;
 }
@@ -678,13 +678,17 @@ export async function setMemoryKind(
   id: string,
   kind: MemoryKind | null,
 ): Promise<{ id: string; kind: MemoryKind | null }> {
-  assert(principal.via === "session", "Change the kind of a memory in Octavo in your browser.");
+  assert(
+    principal.via === "session",
+    "api.browser_only",
+    "Change the kind of a memory in Octavo in your browser.",
+  );
   const [row] = await db
     .update(page)
     .set({ memoryKind: kind, ...keepUpdatedAt })
     .where(and(myMemoriesOnly(db, principal), eq(page.id, id)))
     .returning({ id: page.id, kind: page.memoryKind });
-  if (!row) throw notFound("Memory");
+  if (!row) throw notFound("memory");
   return row;
 }
 
@@ -718,7 +722,11 @@ export async function updateMemory(
   id: string,
   input: UpdateMemoryInput,
 ): Promise<MemoryFlags> {
-  assert(principal.via === "session", "Change your memory entries in Octavo in your browser.");
+  assert(
+    principal.via === "session",
+    "api.browser_only",
+    "Change your memory entries in Octavo in your browser.",
+  );
   const set = {
     ...(input.kind !== undefined ? { memoryKind: input.kind } : {}),
     ...(input.pinned !== undefined ? { memoryPinned: input.pinned } : {}),
@@ -742,7 +750,7 @@ export async function updateMemory(
         .where(where)
         .returning(columns)
     : await db.select(columns).from(page).where(where).limit(1);
-  if (!row) throw notFound("Memory");
+  if (!row) throw notFound("memory");
   return row;
 }
 
@@ -812,13 +820,21 @@ export async function setMemorySettings(
   input: MemorySettingsInput,
   meta?: RequestMeta,
 ): Promise<MemorySettings> {
-  assert(principal.via === "session", "Change AI memory settings in Octavo in your browser.");
+  assert(
+    principal.via === "session",
+    "api.browser_only",
+    "Change AI memory settings in Octavo in your browser.",
+  );
   if (
     input.retentionMonths !== undefined &&
     input.retentionMonths !== null &&
     !(MEMORY_RETENTION_MONTHS as readonly number[]).includes(input.retentionMonths)
   ) {
-    throw invalid(`Keep memory for ${MEMORY_RETENTION_MONTHS.join(", ")} months, or without a limit.`);
+    throw invalid(
+      "memory.retention_invalid",
+      `Keep memory for ${MEMORY_RETENTION_MONTHS.join(", ")} months, or without a limit.`,
+      { months: MEMORY_RETENTION_MONTHS },
+    );
   }
   const values = {
     ...(input.aiMemoryEnabled !== undefined ? { aiMemoryEnabled: input.aiMemoryEnabled } : {}),

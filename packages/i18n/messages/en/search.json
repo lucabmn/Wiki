@@ -1,0 +1,96 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "search_input_placeholder": "Search or ask your wiki…",
+  "search_input_aria": "Search your wiki",
+  "search_filters_aria": "Filters",
+  "search_filter_show": "Show",
+  "search_filter_space": "Space",
+  "search_filter_updated": "Updated",
+  "search_filter_all_spaces": "All spaces",
+  "search_scope_all": "Everything",
+  "search_scope_wiki": "Shared wiki",
+  "search_updated_any": "Any time",
+  "search_updated_week": "Past week",
+  "search_updated_month": "Past month",
+  "search_updated_year": "Past year",
+  "search_empty_start": "Search the whole wiki",
+  "search_error_title": "Search did not answer",
+  "search_error_description": "Server error. Try again in a moment.",
+  "search_none_title": "Nothing found for “{query}”",
+  "search_none_description": "Try other words or a question.",
+  "search_none_reset": "Search everything",
+  "search_results_weak": "No clear match. Loosely related:",
+  "search_results_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} page",
+        "countPlural=other": "{count} pages"
+      }
+    }
+  ],
+  "search_results_loading_aria": "Loading results",
+  "search_keyword_only": "Keyword matches only right now. {#link}Status{/link}",
+  "search_result_updated": "Updated {#time}{when}{/time}",
+  "search_result_introduction": "Introduction",
+  "search_match_semantic": "Similar meaning",
+  "search_match_keyword": "Keyword",
+  "search_match_both": "Keyword and meaning",
+
+  "search_settings_title": "Search index",
+  "search_settings_meaning_title": "Search by meaning",
+  "search_settings_state_ready": "On",
+  "search_settings_state_loading": "Starting",
+  "search_settings_state_loading_text": "Keywords only until the model has loaded.",
+  "search_settings_state_degraded": "Unavailable",
+  "search_settings_state_degraded_text": "Keywords only. Fix the problem below and restart Octavo.",
+  "search_settings_state_disabled": "Off",
+  "search_settings_state_disabled_text": "Keywords only ({setting}).",
+  "search_settings_provider_local": "Built-in model, runs on this server",
+  "search_settings_provider_openai": "OpenAI-compatible API",
+  "search_settings_provider_none": "None",
+  "search_settings_row_status": "Status",
+  "search_settings_row_model": "Language model",
+  "search_settings_row_problem": "Problem",
+  "search_settings_model_none": "None",
+  "search_settings_model_detail": "{provider}, {dimensions} dimensions",
+  "search_settings_index_title": "Index",
+  "search_settings_indexed": [
+    {
+      "declarations": ["input indexed", "input total", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{indexed} of {total} page indexed",
+        "countPlural=other": "{indexed} of {total} pages indexed"
+      }
+    }
+  ],
+  "search_settings_progress_aria": "Pages indexed",
+  "search_settings_stat_passages": "Passages",
+  "search_settings_stat_embedded": "With meaning",
+  "search_settings_stat_embedded_hint": "Passages the language model has read",
+  "search_settings_stat_waiting": "Waiting",
+  "search_settings_stat_failed": "Failed",
+  "search_settings_empty_pages": "Empty pages are found by their title.",
+  "search_settings_last_problem_title": "Last problem",
+  "search_settings_last_problem_description": "Octavo retries it on its own.",
+  "search_settings_last_problem_where": "{#link}{title}{/link}{#when}, {when}{/when}",
+  "search_settings_reindex_title": "Re-index the workspace",
+  "search_settings_reindex_description": "Use after changing the model. Search keeps working.",
+  "search_settings_reindex": "Re-index",
+  "search_settings_reindex_starting": "Starting…",
+  "search_settings_reindex_admins_only": "Only owners and admins can re-index.",
+  "search_settings_toast_reindex_started": "Re-indexing started",
+  "search_settings_toast_reindex_queued": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} page queued",
+        "countPlural=other": "{count} pages queued"
+      }
+    }
+  ],
+  "search_settings_toast_reindex_failed": "Could not start re-indexing"
+}

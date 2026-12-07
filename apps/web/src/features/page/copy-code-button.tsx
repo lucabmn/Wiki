@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Check, Copy } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 
@@ -18,7 +19,7 @@ export function CopyCodeButton({ code }: { code: string }) {
       }}
     >
       {copied ? <Check size={14} weight="bold" /> : <Copy size={14} />}
-      <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+      <span aria-live="polite">{copied ? m.common_copied() : m.common_copy()}</span>
     </button>
   );
 }

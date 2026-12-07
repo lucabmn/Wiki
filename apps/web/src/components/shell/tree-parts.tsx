@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { CaretRight } from "@phosphor-icons/react";
 
@@ -5,7 +6,7 @@ export function Caret({ open, onToggle, label }: { open: boolean; onToggle: () =
   return (
     <button
       type="button"
-      aria-label={open ? `Collapse ${label}` : `Expand ${label}`}
+      aria-label={open ? m.shell_collapse_named({ name: label }) : m.shell_expand_named({ name: label })}
       aria-expanded={open}
       onClick={onToggle}
       className="inline-flex size-5 shrink-0 items-center justify-center rounded-xs text-subtle hover:bg-active hover:text-fg"

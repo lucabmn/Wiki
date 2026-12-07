@@ -1,0 +1,65 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "members_title": "Mitglieder",
+  "members_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Mitglied",
+        "countPlural=other": "{count} Mitglieder"
+      }
+    }
+  ],
+  "members_error_load": "Die Mitglieder konnten nicht geladen werden.",
+  "members_only_owner": "Einziger Inhaber",
+  "members_role_aria": "Rolle von {name}",
+  "members_role_toast_changed": [
+    {
+      "declarations": ["input name", "input role"],
+      "selectors": ["role"],
+      "match": {
+        "role=owner": "{name} ist jetzt Inhaber",
+        "role=admin": "{name} ist jetzt Admin",
+        "role=editor": "{name} ist jetzt Bearbeiter",
+        "role=viewer": "{name} ist jetzt Betrachter",
+        "role=*": "{name} hat eine neue Rolle"
+      }
+    }
+  ],
+  "members_role_toast_not_changed": "Rolle nicht geändert",
+  "members_role_description_owner": "Darf alles, auch den Workspace löschen.",
+  "members_role_description_admin": "Verwaltet Mitglieder, SSO, Integrationen und das Audit-Log.",
+  "members_role_description_editor": "Erstellt und bearbeitet Bereiche und Seiten.",
+  "members_role_description_viewer": "Liest und kommentiert.",
+
+  "members_remove": "Entfernen",
+  "members_remove_aria": "{name} entfernen",
+  "members_remove_title": "{name} entfernen?",
+  "members_remove_description": "Der Zugriff endet sofort. Seiten und Kommentare der Person bleiben erhalten.",
+  "members_remove_toast_removed": "{name} entfernt",
+  "members_remove_toast_not_removed": "Nicht entfernt",
+
+  "members_invite": "Personen einladen",
+  "members_invite_submit": "Einladen",
+  "members_invite_sending": "Wird gesendet",
+  "members_invite_field_email": "E-Mail",
+  "members_invite_field_role": "Rolle",
+  "members_invite_error_email": "Gib eine gültige E-Mail-Adresse ein.",
+  "members_invite_sent_title": "Einladung gesendet",
+  "members_invite_sent_description": "Wir haben {email} eine E-Mail geschickt. Der Link gilt einmal und 7 Tage lang.",
+  "members_invite_done": "Fertig",
+  "members_invite_copy_link": "Einladungslink kopieren",
+
+  "members_invitations_title": "Offene Einladungen",
+  "members_invitations_error_load": "Die Einladungen konnten nicht geladen werden.",
+  "members_invitation_expired": "Abgelaufen",
+  "members_invitation_expires": "Läuft am {date} ab",
+  "members_invitation_copy_link_aria": "Einladungslink für {email} kopieren",
+  "members_invitation_resend": "Erneut senden",
+  "members_invitation_cancel": "Zurückziehen",
+  "members_invitation_toast_resent": "Einladung erneut gesendet",
+  "members_invitation_toast_not_sent": "Nicht gesendet",
+  "members_invitation_toast_cancelled": "Einladung zurückgezogen",
+  "members_invitation_toast_not_cancelled": "Nicht zurückgezogen"
+}

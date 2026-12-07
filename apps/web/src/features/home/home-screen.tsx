@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { Avatar } from "@octavo/ui/avatar";
 import { Button, buttonClass } from "@octavo/ui/button";
 import { Kbd } from "@octavo/ui/kbd";
@@ -10,7 +12,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef } from "react";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
 import { TopBar } from "#/components/shell/top-bar.tsx";
 import { PageTile, placeName } from "#/features/notes/marks.tsx";
-import { NEW_NOTE_KEYS, useNewNote } from "#/features/notes/notes-actions.ts";
+import { newNoteKeys, useNewNote } from "#/features/notes/notes-actions.ts";
 import { formText } from "#/lib/form.ts";
 import { firstName, greeting } from "#/lib/format.ts";
 import { orpc } from "#/lib/orpc.ts";
@@ -66,9 +68,9 @@ export function HomeScreen() {
   return (
     <>
       <TopBar
-        crumbs={[{ label: "Home" }]}
+        crumbs={[{ label: m.nav_home() }]}
         actions={
-          <Tooltip content={NEW_NOTE_KEYS}>
+          <Tooltip content={newNoteKeys()}>
             <Button
               variant="ghost"
               size="sm"
@@ -76,14 +78,14 @@ export function HomeScreen() {
               onClick={() => newNote.mutate(null)}
             >
               <NotePencil size={16} />
-              New note
+              {m.notes_new()}
             </Button>
           </Tooltip>
         }
       />
       <div className="mx-auto w-full max-w-3xl px-5 pt-14 pb-24 md:px-10 md:pt-20">
         <h1 className="font-display text-3xl text-fg">
-          {greeting()}, {firstName(session?.user.name ?? "")}.
+          {m.home_greeting({ greeting: greeting(), name: firstName(session?.user.name ?? "") })}
         </h1>
         <form role="search" onSubmit={onSearch} className="group relative mt-7">
           <MagnifyingGlass
@@ -96,8 +98,8 @@ export function HomeScreen() {
             type="search"
             enterKeyHint="search"
             autoComplete="off"
-            placeholder="Search or ask your wiki…"
-            aria-label="Search your wiki"
+            placeholder={m.home_search_placeholder()}
+            aria-label={m.home_search_aria()}
             aria-keyshortcuts="/"
             className="h-14 w-full rounded-lg border border-line bg-raised pr-14 pl-12 text-md text-fg shadow-[0_1px_0_var(--line)] transition-[border-color] duration-(--dur-fast) outline-none placeholder:text-subtle hover:border-line-strong focus-visible:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-search-cancel-button]:hidden"
           />
@@ -107,17 +109,21 @@ export function HomeScreen() {
         </form>
 
         {recent.length ? (
-          <Section title="Continue reading">
+          <Section title={m.home_recent_title()}>
             <ul>
               {recent.map((p) => (
                 <li key={p.id}>
                   <Link to="/pages/$pageId" params={{ pageId: p.id }} className={rowClass}>
                     <PageTile page={p} size={22} />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">
-                      {p.title || "Untitled"}
+                      {p.title || m.common_untitled()}
                     </span>
                     <span className="hidden shrink-0 truncate text-xs text-subtle sm:block">
-                      {placeName(p)}, opened <TimeAgo date={p.viewedAt} />
+                      <ParaglideMessage
+                        message={m.home_recent_meta}
+                        inputs={{ place: placeName(p) }}
+                        markup={{ time: () => <TimeAgo date={p.viewedAt} /> }}
+                      />
                     </span>
                   </Link>
                 </li>
@@ -126,7 +132,7 @@ export function HomeScreen() {
           </Section>
         ) : null}
 
-        <Section title="Recently updated">
+        <Section title={m.home_updated_title()}>
           {updated.length ? (
             <ul className="divide-y divide-line border-y border-line">
               {updated.map((p) => (
@@ -134,7 +140,7 @@ export function HomeScreen() {
                   <Link to="/pages/$pageId" params={{ pageId: p.id }} className={`${rowClass} py-3`}>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-fg">
-                        {p.title || "Untitled"}
+                        {p.title || m.common_untitled()}
                       </span>
                       <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted">
                         <PageTile page={p} size={14} />
@@ -156,15 +162,15 @@ export function HomeScreen() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">Nothing written yet</p>
+            <p className="text-sm text-muted">{m.home_updated_empty()}</p>
           )}
         </Section>
 
         <Section
-          title="Spaces"
+          title={m.nav_spaces()}
           action={
             <Link to="/spaces" className="rounded-sm text-xs text-subtle hover:text-fg">
-              All spaces
+              {m.home_spaces_all()}
             </Link>
           }
         >
@@ -182,11 +188,15 @@ export function HomeScreen() {
                       <span className="flex items-center gap-1.5 text-sm font-medium text-fg">
                         <span className="truncate">{s.name}</span>
                         {s.defaultAccess === "none" ? (
-                          <LockSimple size={12} aria-label="Invited only" className="shrink-0 text-subtle" />
+                          <LockSimple
+                            size={12}
+                            aria-label={m.home_space_invited_only_aria()}
+                            className="shrink-0 text-subtle"
+                          />
                         ) : null}
                       </span>
                       <span className="block truncate text-xs text-muted">
-                        {s.pageCount} {s.pageCount === 1 ? "page" : "pages"}
+                        {m.home_space_pages_count({ count: s.pageCount })}
                       </span>
                     </span>
                   </Link>
@@ -195,10 +205,10 @@ export function HomeScreen() {
             </ul>
           ) : (
             <div className="rounded-lg border border-dashed border-line-strong p-6 text-center">
-              <p className="text-sm text-muted">No spaces yet</p>
+              <p className="text-sm text-muted">{m.home_spaces_empty()}</p>
               {workspace.role === "viewer" ? null : (
                 <Link to="/spaces" className={buttonClass("primary", "md", "mt-4")}>
-                  Go to spaces
+                  {m.home_spaces_go()}
                 </Link>
               )}
             </div>

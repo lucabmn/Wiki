@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { CaretDown } from "@phosphor-icons/react";
@@ -9,18 +10,24 @@ import {
   type RefObject,
   useLayoutEffect,
 } from "react";
+import { numberFormat } from "#/lib/format.ts";
 
 const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
-/** "Mod-Shift-x" → "Ctrl+Shift+X" (or "⌘⇧X" on a Mac). */
+/** "45%" / "45 %": a fraction between 0 and 1 as a whole percentage, in the reader's language. */
+export const formatPercent = (fraction: number) =>
+  numberFormat({ style: "percent", maximumFractionDigits: 0 }).format(fraction);
+
+/** "Mod-Shift-x" → "Ctrl+Shift+X" (or "⌘⇧X" on a Mac); key names are messages ("Strg" on a German keyboard). */
 export function formatShortcut(keys: string): string {
   const mac = isMac();
   const parts = keys.split("-").map((part) => {
-    if (part === "Mod") return mac ? "⌘" : "Ctrl";
-    if (part === "Shift") return mac ? "⇧" : "Shift";
-    if (part === "Alt") return mac ? "⌥" : "Alt";
+    if (part === "Mod") return mac ? "⌘" : m.editor_key_ctrl();
+    if (part === "Shift") return mac ? "⇧" : m.editor_key_shift();
+    if (part === "Alt") return mac ? "⌥" : m.editor_key_alt();
     if (part === "ArrowUp") return "↑";
     if (part === "ArrowDown") return "↓";
+    if (part === "Tab") return m.editor_key_tab();
     return part.length === 1 ? part.toUpperCase() : part;
   });
   return parts.join(mac ? "" : "+");

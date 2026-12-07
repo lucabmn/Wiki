@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { Popover } from "@octavo/ui/popover";
 import { Check, EyeSlash, Funnel, MagnifyingGlass, PushPin, X } from "@phosphor-icons/react";
@@ -9,10 +10,10 @@ import { TagLabel } from "./memory-tags.tsx";
 /** A search field appears once there are more tags than fit at a glance. */
 const SEARCH_FROM = 8;
 
-const SHOW: { value: MemoryShow | undefined; label: string; icon?: ReactNode }[] = [
-  { value: undefined, label: "All entries" },
-  { value: "pinned", label: "Pinned", icon: <PushPin size={14} aria-hidden /> },
-  { value: "hidden", label: "Hidden from AI", icon: <EyeSlash size={14} aria-hidden /> },
+const SHOW: { value: MemoryShow | undefined; label: () => string; icon?: ReactNode }[] = [
+  { value: undefined, label: m.notes_filter_show_all },
+  { value: "pinned", label: m.notes_pinned, icon: <PushPin size={14} aria-hidden /> },
+  { value: "hidden", label: m.notes_hidden_from_ai, icon: <EyeSlash size={14} aria-hidden /> },
 ];
 
 function Option({
@@ -74,7 +75,7 @@ export function FilterButton({
       trigger={
         <button
           type="button"
-          aria-label={active ? `Filter, ${active} active` : "Filter"}
+          aria-label={active ? m.notes_filter_button_active_aria({ count: active }) : m.notes_filter_button()}
           className={cx(
             "inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-line bg-raised px-3 text-sm text-fg",
             "transition-[border-color,background-color] duration-(--dur-fast) hover:border-line-strong data-[popup-open]:border-line-strong",
@@ -83,7 +84,7 @@ export function FilterButton({
           )}
         >
           <Funnel size={15} weight={active ? "fill" : "regular"} aria-hidden className="text-muted" />
-          Filter
+          {m.notes_filter_button()}
           {active ? (
             <span className="min-w-5 rounded-pill bg-mark-soft px-1.5 text-xs leading-5 font-medium tabular-nums">
               {active}
@@ -94,17 +95,17 @@ export function FilterButton({
     >
       <div role="radiogroup" aria-labelledby={`${id}-show`}>
         <p id={`${id}-show`} className="px-2 pt-1 pb-1 text-xs text-subtle">
-          Show
+          {m.notes_filter_group_show()}
         </p>
         {SHOW.map((option) => (
           <Option
-            key={option.label}
+            key={option.value ?? "all"}
             role="radio"
             selected={params.show === option.value}
             onSelect={() => onChange({ show: option.value })}
           >
             <span className="flex flex-1 items-center gap-2">
-              {option.label}
+              {option.label()}
               {option.icon ? <span className="ml-auto text-subtle">{option.icon}</span> : null}
             </span>
           </Option>
@@ -113,7 +114,7 @@ export function FilterButton({
       <div className="mx-1 my-1.5 h-px bg-line" />
       <div role="group" aria-labelledby={`${id}-tags`}>
         <p id={`${id}-tags`} className="px-2 pt-1 pb-1 text-xs text-subtle">
-          Tag
+          {m.notes_filter_group_tag()}
         </p>
         {tags.length > SEARCH_FROM ? (
           <div className="relative mx-0.5 mb-1">
@@ -126,8 +127,8 @@ export function FilterButton({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Find a tag"
-              aria-label="Find a tag"
+              placeholder={m.notes_filter_tag_search()}
+              aria-label={m.notes_filter_tag_search()}
               autoComplete="off"
               spellCheck={false}
               className="h-8 w-full rounded-md border border-line bg-panel pr-2 pl-8 text-sm text-fg outline-none placeholder:text-subtle focus-visible:border-line-strong [@media(pointer:coarse)]:h-10 [&::-webkit-search-cancel-button]:hidden"
@@ -150,7 +151,9 @@ export function FilterButton({
               </Option>
             ))
           ) : (
-            <p className="px-2 py-2 text-sm text-subtle">{tags.length ? "No such tag" : "No tags yet"}</p>
+            <p className="px-2 py-2 text-sm text-subtle">
+              {tags.length ? m.notes_filter_tag_no_match() : m.notes_filter_tag_empty()}
+            </p>
           )}
         </div>
       </div>
@@ -165,7 +168,7 @@ function Chip({ label, onRemove, children }: { label: string; onRemove: () => vo
         {children}
         <button
           type="button"
-          aria-label={`Remove filter: ${label}`}
+          aria-label={m.notes_filter_remove_aria({ filter: label })}
           onClick={onRemove}
           className="inline-flex size-6 items-center justify-center rounded-pill text-subtle hover:bg-hover hover:text-fg [@media(pointer:coarse)]:size-8"
         >
@@ -185,29 +188,31 @@ export function ActiveFilters({
   onChange: (patch: Partial<MemoryParams>) => void;
 }) {
   if (!params.show && !params.tag && !params.since) return null;
+  const show = params.show === "pinned" ? m.notes_pinned() : m.notes_hidden_from_ai();
+  const since = params.since ? m.notes_filter_chip_since({ date: sinceLabel(params.since) }) : "";
   return (
-    <ul aria-label="Active filters" className="flex flex-wrap items-center gap-1.5">
+    <ul aria-label={m.notes_filter_active_aria()} className="flex flex-wrap items-center gap-1.5">
       {params.show ? (
-        <Chip
-          label={params.show === "pinned" ? "Pinned" : "Hidden from AI"}
-          onRemove={() => onChange({ show: undefined })}
-        >
+        <Chip label={show} onRemove={() => onChange({ show: undefined })}>
           {params.show === "pinned" ? (
             <PushPin size={12} weight="fill" aria-hidden className="text-muted" />
           ) : (
             <EyeSlash size={12} weight="bold" aria-hidden className="text-muted" />
           )}
-          {params.show === "pinned" ? "Pinned" : "Hidden from AI"}
+          {show}
         </Chip>
       ) : null}
       {params.tag ? (
-        <Chip label={`Tag ${params.tag}`} onRemove={() => onChange({ tag: undefined })}>
+        <Chip
+          label={m.notes_filter_chip_tag({ tag: params.tag })}
+          onRemove={() => onChange({ tag: undefined })}
+        >
           <TagLabel tag={params.tag} />
         </Chip>
       ) : null}
       {params.since ? (
-        <Chip label={`Since ${sinceLabel(params.since)}`} onRemove={() => onChange({ since: undefined })}>
-          Since {sinceLabel(params.since)}
+        <Chip label={since} onRemove={() => onChange({ since: undefined })}>
+          {since}
         </Chip>
       ) : null}
     </ul>

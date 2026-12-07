@@ -23,11 +23,13 @@
     "@electric-sql/pglite-pgvector": "catalog:",
     "@floating-ui/dom": "^1.8.0",
     "@huggingface/transformers": "catalog:",
+    "@inlang/paraglide-js-react": "^1.0.5",
     "@octavo/api": "workspace:*",
     "@octavo/auth": "workspace:*",
     "@octavo/core": "workspace:*",
     "@octavo/db": "workspace:*",
     "@octavo/env": "workspace:*",
+    "@octavo/i18n": "workspace:*",
     "@octavo/mcp": "workspace:*",
     "@octavo/ui": "workspace:*",
     "@orpc/client": "catalog:",
@@ -70,6 +72,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@inlang/paraglide-js": "catalog:",
     "@octavo/tsconfig": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "catalog:",

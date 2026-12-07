@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
 import { EmptyState } from "@octavo/ui/empty-state";
@@ -6,9 +7,10 @@ import { Input } from "@octavo/ui/input";
 import { toast } from "@octavo/ui/toast";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
+import { authErrorMessage } from "#/features/auth/auth-call.ts";
 import { slugify } from "#/features/space/space-dialog.tsx";
 import { authClient } from "#/lib/auth-client.ts";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { SettingsPage, SettingsSection } from "./settings-page.tsx";
 
@@ -18,7 +20,7 @@ function DeleteWorkspace({ id, name }: { id: string; name: string }) {
   const remove = useMutation({
     mutationFn: async () => {
       const { error } = await authClient.organization.delete({ organizationId: id });
-      if (error) throw new Error(error.message ?? "The workspace could not be deleted.");
+      if (error) throw new Error(authErrorMessage(error, m.settings_workspace_error_delete()));
       const { data: others } = await authClient.organization.list();
       const next = others?.find((org) => org.id !== id);
       if (next) await authClient.organization.setActive({ organizationId: next.id });
@@ -27,7 +29,7 @@ function DeleteWorkspace({ id, name }: { id: string; name: string }) {
     onSuccess: (hasAnother) => window.location.assign(hasAnother ? "/home" : "/onboarding"),
     onError: (error) =>
       toast.add({
-        title: "Workspace not deleted",
+        title: m.settings_workspace_toast_not_deleted(),
         description: errorMessage(error, error.message),
         type: "error",
       }),
@@ -37,11 +39,9 @@ function DeleteWorkspace({ id, name }: { id: string; name: string }) {
   return (
     <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-prose text-sm text-muted">
-          Deletes all spaces, pages, comments, files and API keys. Members lose access at once.
-        </p>
+        <p className="max-w-prose text-sm text-muted">{m.settings_workspace_delete_warning()}</p>
         <Button variant="danger" onClick={() => setOpen(true)}>
-          Delete workspace
+          {m.settings_workspace_delete()}
         </Button>
       </div>
       <Dialog
@@ -50,20 +50,20 @@ function DeleteWorkspace({ id, name }: { id: string; name: string }) {
           setOpen(value);
           if (!value) setTyped("");
         }}
-        title={`Delete ${name}?`}
-        description="Deletes all spaces, pages, comments, files and API keys. This cannot be undone."
+        title={m.settings_workspace_delete_title({ name })}
+        description={m.settings_workspace_delete_description()}
         footer={
           <>
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {m.common_cancel()}
             </Button>
             <Button variant="danger" disabled={!matches || remove.isPending} onClick={() => remove.mutate()}>
-              Delete workspace
+              {m.settings_workspace_delete()}
             </Button>
           </>
         }
       >
-        <Field label={`Type ${name} to confirm`}>
+        <Field label={m.settings_workspace_delete_confirm_label({ name })}>
           <Input value={typed} autoComplete="off" onChange={(e) => setTyped(e.currentTarget.value)} />
         </Field>
       </Dialog>
@@ -83,7 +83,7 @@ export function WorkspaceSettings() {
     mutationFn: () => client.workspace.update({ name: name.trim(), slug: slugify(slug) }),
     onSuccess: async (saved) => {
       setSlug(saved.slug);
-      toast.add({ title: "Workspace saved" });
+      toast.add({ title: m.settings_workspace_toast_saved() });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: orpc.workspace.key() }),
         queryClient.invalidateQueries({ queryKey: ["workspaces"] }),
@@ -94,8 +94,8 @@ export function WorkspaceSettings() {
 
   if (!admin) {
     return (
-      <SettingsPage title="General">
-        <EmptyState title="Only admins can change this." />
+      <SettingsPage title={m.settings_nav_general()}>
+        <EmptyState title={m.settings_workspace_admins_only()} />
       </SettingsPage>
     );
   }
@@ -103,7 +103,7 @@ export function WorkspaceSettings() {
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim() || !slugify(slug)) {
-      setError("The workspace needs a name and a URL name.");
+      setError(m.settings_workspace_error_required());
       return;
     }
     setError(null);
@@ -113,13 +113,13 @@ export function WorkspaceSettings() {
   const dirty = name.trim() !== workspace.name || slugify(slug) !== workspace.slug;
 
   return (
-    <SettingsPage title="General">
-      <SettingsSection title="Workspace">
+    <SettingsPage title={m.settings_nav_general()}>
+      <SettingsSection title={m.settings_workspace_section()}>
         <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
-          <Field label="Name">
+          <Field label={m.settings_workspace_name()}>
             <Input value={name} maxLength={80} onChange={(e) => setName(e.currentTarget.value)} />
           </Field>
-          <Field label="URL name" description="Used in invitation links.">
+          <Field label={m.settings_workspace_slug()} description={m.settings_workspace_slug_hint()}>
             <Input
               value={slug}
               maxLength={80}
@@ -134,15 +134,15 @@ export function WorkspaceSettings() {
           ) : null}
           <div>
             <Button variant="primary" type="submit" disabled={!dirty || save.isPending}>
-              Save
+              {m.common_save()}
             </Button>
           </div>
         </form>
       </SettingsSection>
       <SettingsSection
-        title="Danger zone"
+        title={m.settings_workspace_danger()}
         tone="danger"
-        description={workspace.role === "owner" ? undefined : "Only the owner can delete the workspace."}
+        description={workspace.role === "owner" ? undefined : m.settings_workspace_owner_only()}
       >
         {workspace.role === "owner" ? <DeleteWorkspace id={workspace.id} name={workspace.name} /> : null}
       </SettingsSection>

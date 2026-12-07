@@ -1,4 +1,5 @@
 import { autoUpdate, computePosition, flip, offset, shift } from "@floating-ui/dom";
+import { m } from "@octavo/i18n/messages";
 import { type Editor, Extension, getMarkRange, posToDOMRect } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -137,7 +138,7 @@ export function LinkPanel({ editor }: { editor: Editor }) {
     <div
       ref={panel}
       role="dialog"
-      aria-label="Link"
+      aria-label={m.editor_link()}
       className="pop-motion fixed top-0 left-0 z-50 rounded-lg border border-line bg-raised shadow-pop"
     >
       <LinkPicker

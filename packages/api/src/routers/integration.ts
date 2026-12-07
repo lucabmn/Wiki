@@ -180,7 +180,11 @@ export const integrationRouter = {
       }),
     )
     .handler(async ({ context, input }) => {
-      assert(context.principal.via === "session", "Open the consent screen in your browser.");
+      assert(
+        context.principal.via === "session",
+        "api.browser_only",
+        "Open the consent screen in your browser.",
+      );
       return {
         ...(await consentContext(context.db, context.principal.userId, input)),
         activeWorkspaceId: context.principal.organizationId,

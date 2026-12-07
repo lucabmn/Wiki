@@ -1,0 +1,50 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "groups_title": "Gruppen",
+  "groups_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Gruppe",
+        "countPlural=other": "{count} Gruppen"
+      }
+    }
+  ],
+  "groups_error_load": "Die Gruppen konnten nicht geladen werden.",
+  "groups_empty": "Noch keine Gruppen",
+  "groups_manage": "Verwalten",
+  "groups_view": "Ansehen",
+  "groups_close": "Schließen",
+  "groups_source_directory": "Verzeichnis",
+  "groups_field_name": "Name",
+  "groups_field_name_placeholder": "Geschäftsleitung",
+  "groups_field_description": "Beschreibung",
+  "groups_error_name": "Gib der Gruppe einen Namen.",
+
+  "groups_create": "Neue Gruppe",
+  "groups_create_submit": "Gruppe erstellen",
+
+  "groups_toast_saved": "Gruppe gespeichert",
+
+  "groups_delete": "Gruppe löschen",
+  "groups_delete_title": "{name} löschen?",
+  "groups_delete_description": "Damit entfallen auch ihr Zugriff auf Bereiche und ihre Seiteneinschränkungen.",
+  "groups_delete_confirm": "Löschen",
+  "groups_delete_toast_deleted": "{name} gelöscht",
+
+  "groups_members_title": "Mitglieder",
+  "groups_members_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Mitglied",
+        "countPlural=other": "{count} Mitglieder"
+      }
+    }
+  ],
+  "groups_members_add_placeholder": "Personen hinzufügen",
+  "groups_members_remove": "{name} entfernen",
+  "groups_members_toast_not_changed": "Mitglieder nicht geändert"
+}

@@ -1,10 +1,12 @@
+import { m } from "@octavo/i18n/messages";
 import { orpc } from "#/lib/orpc.ts";
 
+// Labels are message functions: these tables are built once, the text is resolved when it is rendered.
 export const UPDATED_OPTIONS = [
-  { value: "any", label: "Any time" },
-  { value: "week", label: "Past week" },
-  { value: "month", label: "Past month" },
-  { value: "year", label: "Past year" },
+  { value: "any", label: m.search_updated_any },
+  { value: "week", label: m.search_updated_week },
+  { value: "month", label: m.search_updated_month },
+  { value: "year", label: m.search_updated_year },
 ] as const;
 
 export type UpdatedFilter = "week" | "month" | "year";
@@ -13,11 +15,15 @@ export type UpdatedFilter = "week" | "month" | "year";
 export type SearchScope = "wiki" | "private" | "memory";
 
 export const SCOPE_OPTIONS = [
-  { value: "all", label: "Everything" },
-  { value: "wiki", label: "Shared wiki" },
-  { value: "private", label: "My notes" },
-  { value: "memory", label: "AI memory" },
+  { value: "all", label: m.search_scope_all },
+  { value: "wiki", label: m.search_scope_wiki },
+  { value: "private", label: m.nav_notes },
+  { value: "memory", label: m.nav_memory },
 ] as const;
+
+/** A table above as `Select` options in the current language. */
+export const selectOptions = <T extends string>(options: ReadonlyArray<{ value: T; label: () => string }>) =>
+  options.map((o) => ({ value: o.value, label: o.label() }));
 
 /** `/search?q=&scope=&space=&updated=`; anything unknown is dropped. */
 export type SearchParams = { q?: string; scope?: SearchScope; space?: string; updated?: UpdatedFilter };

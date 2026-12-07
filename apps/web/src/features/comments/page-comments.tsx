@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import type { AppOutputs } from "@octavo/api";
 import { Avatar } from "@octavo/ui/avatar";
 import { Button } from "@octavo/ui/button";
@@ -12,7 +14,7 @@ import { ArrowCounterClockwise, CheckCircle, DotsThree, PencilSimple, Trash } fr
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
-import { errorMessage } from "#/components/shell/network-status.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { sessionQuery } from "#/lib/session.ts";
 import { linkify } from "./linkify.ts";
@@ -89,12 +91,12 @@ function Composer({
       />
       <div className="flex items-center justify-between gap-3">
         <span id={hintId} className="text-xs text-subtle">
-          Ctrl Enter to send. Links work, formatting does not.
+          {m.comments_composer_hint()}
         </span>
         <span className="flex gap-2">
           {onCancel ? (
             <Button size="sm" variant="ghost" onClick={onCancel}>
-              Cancel
+              {m.common_cancel()}
             </Button>
           ) : null}
           <Button size="sm" variant="primary" type="submit" disabled={pending || !value.trim()}>
@@ -116,7 +118,7 @@ function CommentItem({
   onDelete: (comment: Comment) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const name = comment.author?.name ?? "Former member";
+  const name = comment.author?.name ?? m.comments_former_member();
   const edited = new Date(comment.updatedAt).getTime() - new Date(comment.createdAt).getTime() > 1000;
   const pending = comment.id.startsWith("pending-");
   return (
@@ -126,15 +128,23 @@ function CommentItem({
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-medium text-fg">{name}</span>
           <span className="shrink-0 text-xs text-subtle">
-            {pending ? "Sending…" : <TimeAgo date={comment.createdAt} />}
-            {edited ? ", edited" : ""}
+            {pending ? (
+              m.comments_sending()
+            ) : edited ? (
+              <ParaglideMessage
+                message={m.comments_time_edited}
+                markup={{ time: () => <TimeAgo date={comment.createdAt} /> }}
+              />
+            ) : (
+              <TimeAgo date={comment.createdAt} />
+            )}
           </span>
           {(comment.canEdit || comment.canDelete) && !pending ? (
             <Menu
               align="end"
               trigger={
                 <IconButton
-                  label="Comment options"
+                  label={m.comments_options_aria()}
                   size="sm"
                   className="ml-auto size-6 opacity-0 group-focus-within/comment:opacity-100 group-hover/comment:opacity-100 data-[popup-open]:opacity-100 [@media(hover:none)]:opacity-100"
                 >
@@ -144,12 +154,12 @@ function CommentItem({
             >
               {comment.canEdit ? (
                 <MenuItem icon={<PencilSimple size={16} />} onClick={() => setEditing(true)}>
-                  Edit
+                  {m.comments_edit()}
                 </MenuItem>
               ) : null}
               {comment.canDelete ? (
                 <MenuItem danger icon={<Trash size={16} />} onClick={() => onDelete(comment)}>
-                  Delete
+                  {m.comments_delete()}
                 </MenuItem>
               ) : null}
             </Menu>
@@ -160,8 +170,8 @@ function CommentItem({
             <Composer
               autoFocus
               initial={comment.body}
-              placeholder="Edit your comment"
-              submitLabel="Save"
+              placeholder={m.comments_edit_placeholder()}
+              submitLabel={m.common_save()}
               onCancel={() => setEditing(false)}
               onSubmit={(body) => {
                 setEditing(false);
@@ -187,9 +197,9 @@ function useCommentActions(pageId: string) {
     if (previous) queryClient.setQueryData(key, update(previous));
     return { previous };
   };
-  const fail = (title: string) => (error: unknown, _vars: unknown, context?: { previous?: Thread }) => {
+  const fail = (title: () => string) => (error: unknown, _vars: unknown, context?: { previous?: Thread }) => {
     if (context?.previous) queryClient.setQueryData(key, context.previous);
-    toast.add({ title, description: errorMessage(error), type: "error" });
+    toast.add({ title: title(), description: errorMessage(error), type: "error" });
   };
   const settle = () => queryClient.invalidateQueries({ queryKey: key });
 
@@ -212,7 +222,7 @@ function useCommentActions(pageId: string) {
       };
       return patch((t) => ({ ...t, comments: [...t.comments, optimistic] }));
     },
-    onError: fail("Your comment was not posted"),
+    onError: fail(m.comments_toast_not_posted),
     onSettled: settle,
   });
 
@@ -223,7 +233,7 @@ function useCommentActions(pageId: string) {
         ...t,
         comments: t.comments.map((c) => (c.id === id ? { ...c, body, updatedAt: new Date() } : c)),
       })),
-    onError: fail("Your edit was not saved"),
+    onError: fail(m.comments_toast_edit_not_saved),
     onSettled: settle,
   });
 
@@ -231,8 +241,8 @@ function useCommentActions(pageId: string) {
     mutationFn: (id: string) => client.comment.delete({ id }),
     onMutate: (id) =>
       patch((t) => ({ ...t, comments: t.comments.filter((c) => c.id !== id && c.parentId !== id) })),
-    onSuccess: () => toast.add({ title: "Comment deleted" }),
-    onError: fail("The comment was not deleted"),
+    onSuccess: () => toast.add({ title: m.comments_toast_deleted() }),
+    onError: fail(m.comments_toast_not_deleted),
     onSettled: settle,
   });
 
@@ -246,8 +256,8 @@ function useCommentActions(pageId: string) {
         ),
       })),
     onSuccess: (_data, { resolved }) =>
-      toast.add({ title: resolved ? "Thread resolved" : "Thread reopened" }),
-    onError: fail("The thread was not updated"),
+      toast.add({ title: resolved ? m.comments_toast_resolved() : m.comments_toast_reopened() }),
+    onError: fail(m.comments_toast_thread_not_updated),
     onSettled: settle,
   });
 
@@ -289,8 +299,12 @@ function ThreadView({
           {replying ? (
             <Composer
               autoFocus
-              placeholder={`Reply to ${root.author?.name ?? "this thread"}`}
-              submitLabel="Reply"
+              placeholder={
+                root.author
+                  ? m.comments_reply_to_author({ name: root.author.name })
+                  : m.comments_reply_to_thread()
+              }
+              submitLabel={m.comments_reply()}
               onCancel={() => setReplying(false)}
               onSubmit={(body) => {
                 setReplying(false);
@@ -301,7 +315,7 @@ function ThreadView({
             <div className="flex gap-1">
               {canComment && !resolved ? (
                 <Button size="sm" variant="ghost" onClick={() => setReplying(true)}>
-                  Reply
+                  {m.comments_reply()}
                 </Button>
               ) : null}
               {canResolve ? (
@@ -311,7 +325,7 @@ function ThreadView({
                   onClick={() => actions.resolve.mutate({ id: root.id, resolved: !resolved })}
                 >
                   {resolved ? <ArrowCounterClockwise size={14} /> : <CheckCircle size={14} />}
-                  {resolved ? "Reopen" : "Resolve"}
+                  {resolved ? m.comments_reopen() : m.comments_resolve()}
                 </Button>
               ) : null}
             </div>
@@ -324,7 +338,7 @@ function ThreadView({
 
 function CommentsSkeleton() {
   return (
-    <div className="flex flex-col gap-4 py-5" aria-busy="true" aria-label="Loading comments">
+    <div className="flex flex-col gap-4 py-5" aria-busy="true" aria-label={m.comments_loading_aria()}>
       {[0, 1].map((i) => (
         <div key={i} className="flex gap-3">
           <Skeleton className="size-7 rounded-pill" />
@@ -374,9 +388,11 @@ export function PageComments({ pageId }: { pageId: string }) {
     <section aria-labelledby={headingId} className="mt-16 border-t border-line pt-8">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id={headingId} className="text-md font-semibold text-fg">
-          Comments
+          {m.comments_title()}
           {open.length ? (
-            <span className="ml-2 text-sm font-normal text-subtle">{open.length} open</span>
+            <span className="ml-2 text-sm font-normal text-subtle">
+              {m.comments_open_count({ count: open.length })}
+            </span>
           ) : null}
         </h2>
         {resolved.length ? (
@@ -386,7 +402,7 @@ export function PageComments({ pageId }: { pageId: string }) {
             onClick={() => setShowResolved((v) => !v)}
             className="rounded-sm text-sm text-muted hover:text-fg"
           >
-            {showResolved ? "Hide resolved" : `Show ${resolved.length} resolved`}
+            {showResolved ? m.comments_resolved_hide() : m.comments_resolved_show({ count: resolved.length })}
           </button>
         ) : null}
       </div>
@@ -395,10 +411,16 @@ export function PageComments({ pageId }: { pageId: string }) {
         <CommentsSkeleton />
       ) : isError ? (
         <p className="py-5 text-sm text-muted">
-          Comments did not load.{" "}
-          <button type="button" className="underline hover:text-fg" onClick={() => void refetch()}>
-            Try again
-          </button>
+          <ParaglideMessage
+            message={m.comments_load_failed}
+            markup={{
+              retry: ({ children }) => (
+                <button type="button" className="underline hover:text-fg" onClick={() => void refetch()}>
+                  {children}
+                </button>
+              ),
+            }}
+          />
         </p>
       ) : (
         <>
@@ -406,7 +428,7 @@ export function PageComments({ pageId }: { pageId: string }) {
             <ul className="divide-y divide-line">{open.map(thread)}</ul>
           ) : (
             <p className="py-5 text-sm text-muted">
-              {resolved.length ? "Every thread is resolved." : "No comments yet."}
+              {resolved.length ? m.comments_all_resolved() : m.comments_empty()}
             </p>
           )}
           {showResolved && resolved.length ? (
@@ -417,8 +439,8 @@ export function PageComments({ pageId }: { pageId: string }) {
               <Avatar name={session?.user.name ?? ""} src={session?.user.image} size={28} className="mt-1" />
               <div className="min-w-0 flex-1">
                 <Composer
-                  placeholder="Add a comment"
-                  submitLabel="Comment"
+                  placeholder={m.comments_add_placeholder()}
+                  submitLabel={m.comments_submit()}
                   pending={actions.create.isPending}
                   onSubmit={(body) => actions.create.mutate({ body, parentId: null })}
                 />
@@ -431,16 +453,16 @@ export function PageComments({ pageId }: { pageId: string }) {
       <Dialog
         open={confirm !== null}
         onOpenChange={(value) => !value && setConfirm(null)}
-        title="Delete this comment?"
+        title={m.comments_delete_title()}
         description={
           confirm?.parentId === null && repliesOf(confirm.id).length
-            ? "Its replies are deleted with it."
-            : "This cannot be undone."
+            ? m.comments_delete_description_replies()
+            : m.comments_delete_description()
         }
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirm(null)}>
-              Cancel
+              {m.common_cancel()}
             </Button>
             <Button
               variant="danger"
@@ -449,7 +471,7 @@ export function PageComments({ pageId }: { pageId: string }) {
                 setConfirm(null);
               }}
             >
-              Delete
+              {m.comments_delete()}
             </Button>
           </>
         }

@@ -1,4 +1,5 @@
 import type { AppOutputs } from "@octavo/api";
+import { m } from "@octavo/i18n/messages";
 import { Avatar } from "@octavo/ui/avatar";
 import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
@@ -11,10 +12,10 @@ import { toast } from "@octavo/ui/toast";
 import { Plus, UsersThree, X } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import { SubjectAvatar, SubjectLine, SubjectPicker } from "#/features/access/subject-picker.tsx";
 import type { Subject } from "#/features/access/subjects.ts";
 import { SettingsPage, SettingsSection } from "#/features/settings/settings-page.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
 type Group = AppOutputs["groups"]["list"][number];
@@ -28,15 +29,15 @@ const asSubject = (g: Group): Subject => ({
   image: null,
   memberCount: g.memberCount,
 });
-const memberSubject = (m: Member): Subject => ({
+const memberSubject = (member: Member): Subject => ({
   type: "user",
-  id: m.userId,
-  name: m.name,
-  email: m.email,
-  image: m.image,
+  id: member.userId,
+  name: member.name,
+  email: member.email,
+  image: member.image,
   memberCount: null,
 });
-const countLabel = (n: number) => `${n} ${n === 1 ? "member" : "members"}`;
+const countLabel = (count: number) => m.groups_members_count({ count });
 
 function useRefreshGroups() {
   const queryClient = useQueryClient();
@@ -71,7 +72,7 @@ function CreateGroupDialog({ onCreated }: { onCreated: (group: Group) => void })
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim()) return setError("Give the group a name.");
+    if (!name.trim()) return setError(m.groups_error_name());
     create.mutate();
   }
 
@@ -82,33 +83,33 @@ function CreateGroupDialog({ onCreated }: { onCreated: (group: Group) => void })
       trigger={
         <Button variant="mark">
           <Plus size={16} aria-hidden />
-          New group
+          {m.groups_create()}
         </Button>
       }
-      title="New group"
+      title={m.groups_create()}
       footer={
         <>
           <Button variant="ghost" onClick={() => reset(false)}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button variant="primary" type="submit" form="create-group" disabled={create.isPending}>
-            Create group
+            {m.groups_create_submit()}
           </Button>
         </>
       }
     >
       <form id="create-group" onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        <Field label="Name" error={error}>
+        <Field label={m.groups_field_name()} error={error}>
           <Input
             value={name}
             maxLength={80}
-            placeholder="Leadership"
+            placeholder={m.groups_field_name_placeholder()}
             autoComplete="off"
             autoFocus
             onChange={(e) => setName(e.currentTarget.value)}
           />
         </Field>
-        <Field label="Description">
+        <Field label={m.groups_field_description()}>
           <Input
             value={description}
             maxLength={500}
@@ -129,7 +130,7 @@ function DeleteGroup({ group, onDeleted }: { group: Group; onDeleted: () => void
     mutationFn: () => client.groups.delete({ id: group.id }),
     onSuccess: () => {
       setOpen(false);
-      toast.add({ title: `${group.name} deleted` });
+      toast.add({ title: m.groups_delete_toast_deleted({ name: group.name }) });
       void refresh();
       onDeleted();
     },
@@ -145,18 +146,18 @@ function DeleteGroup({ group, onDeleted }: { group: Group; onDeleted: () => void
       }}
       trigger={
         <Button variant="danger" className="mr-auto">
-          Delete group
+          {m.groups_delete()}
         </Button>
       }
-      title={`Delete ${group.name}?`}
-      description="Its space access and page restrictions go with it."
+      title={m.groups_delete_title({ name: group.name })}
+      description={m.groups_delete_description()}
       footer={
         <>
           <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
-            Delete
+            {m.groups_delete_confirm()}
           </Button>
         </>
       }
@@ -194,7 +195,7 @@ function GroupDialog({
     mutationFn: () =>
       client.groups.update({ id: group.id, name: name.trim(), description: description.trim() }),
     onSuccess: () => {
-      toast.add({ title: "Group saved" });
+      toast.add({ title: m.groups_toast_saved() });
       void refresh();
     },
     onError: (failure) => setError(errorMessage(failure)),
@@ -210,7 +211,11 @@ function GroupDialog({
       void refresh();
     },
     onError: (failure) =>
-      toast.add({ title: "Members not changed", description: errorMessage(failure), type: "error" }),
+      toast.add({
+        title: m.groups_members_toast_not_changed(),
+        description: errorMessage(failure),
+        type: "error",
+      }),
   });
 
   return (
@@ -228,12 +233,12 @@ function GroupDialog({
               disabled={!dirty || !name.trim() || save.isPending}
               onClick={() => save.mutate()}
             >
-              Save
+              {m.common_save()}
             </Button>
           </>
         ) : (
           <Button variant="primary" onClick={() => onOpenChange(false)}>
-            Close
+            {m.groups_close()}
           </Button>
         )
       }
@@ -241,10 +246,10 @@ function GroupDialog({
       <div className="flex flex-col gap-6">
         {editable ? (
           <div className="flex flex-col gap-4">
-            <Field label="Name" error={error}>
+            <Field label={m.groups_field_name()} error={error}>
               <Input value={name} maxLength={80} onChange={(e) => setName(e.currentTarget.value)} />
             </Field>
-            <Field label="Description">
+            <Field label={m.groups_field_description()}>
               <Input
                 value={description}
                 maxLength={500}
@@ -254,20 +259,20 @@ function GroupDialog({
           </div>
         ) : group.description || synced ? (
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            {synced ? <Badge>Directory</Badge> : null}
+            {synced ? <Badge>{m.groups_source_directory()}</Badge> : null}
             {group.description}
           </p>
         ) : null}
 
         <section aria-labelledby="group-members" className="flex flex-col gap-3">
           <h3 id="group-members" className="text-sm font-medium text-fg">
-            {members ? countLabel(members.length) : "Members"}
+            {members ? countLabel(members.length) : m.groups_members_title()}
           </h3>
           {editable ? (
             <SubjectPicker
               kinds={["user"]}
-              placeholder="Add people"
-              exclude={new Set(members?.map((m) => `user:${m.userId}`))}
+              placeholder={m.groups_members_add_placeholder()}
+              exclude={new Set(members?.map((member) => `user:${member.userId}`))}
               onPick={(s) => setMember.mutate({ userId: s.id, add: true })}
             />
           ) : null}
@@ -275,17 +280,17 @@ function GroupDialog({
             <Skeleton className="h-10 w-2/3" />
           ) : members.length ? (
             <ul className="divide-y divide-line border-y border-line">
-              {members.map((m) => (
-                <li key={m.userId} className="py-2">
+              {members.map((member) => (
+                <li key={member.userId} className="py-2">
                   <SubjectLine
-                    subject={memberSubject(m)}
+                    subject={memberSubject(member)}
                     trailing={
                       editable ? (
                         <IconButton
-                          label={`Remove ${m.name}`}
+                          label={m.groups_members_remove({ name: member.name })}
                           size="sm"
                           disabled={setMember.isPending}
-                          onClick={() => setMember.mutate({ userId: m.userId, add: false })}
+                          onClick={() => setMember.mutate({ userId: member.userId, add: false })}
                         >
                           <X size={14} />
                         </IconButton>
@@ -296,7 +301,7 @@ function GroupDialog({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">Nobody yet</p>
+            <p className="text-sm text-muted">{m.common_nobody_yet()}</p>
           )}
         </section>
       </div>
@@ -311,8 +316,14 @@ function MemberFaces({ group }: { group: Group }) {
   return (
     <span className="flex items-center gap-2">
       <span className="flex -space-x-1.5">
-        {shown.map((m) => (
-          <Avatar key={m.userId} name={m.name} src={m.image} size={22} className="ring-2 ring-panel" />
+        {shown.map((member) => (
+          <Avatar
+            key={member.userId}
+            name={member.name}
+            src={member.image}
+            size={22}
+            className="ring-2 ring-panel"
+          />
         ))}
       </span>
       <span className="text-xs text-muted">{countLabel(group.memberCount)}</span>
@@ -329,20 +340,18 @@ export function GroupsSettings() {
 
   return (
     <SettingsPage
-      title="Groups"
+      title={m.groups_title()}
       actions={canManage ? <CreateGroupDialog onCreated={(g) => setOpenId(g.id)} /> : null}
     >
-      <SettingsSection
-        title={groups ? `${groups.length} ${groups.length === 1 ? "group" : "groups"}` : "Groups"}
-      >
+      <SettingsSection title={groups ? m.groups_count({ count: groups.length }) : m.groups_title()}>
         {isPending ? (
-          <p className="text-sm text-muted">Loading…</p>
+          <p className="text-sm text-muted">{m.common_loading()}</p>
         ) : isError ? (
-          <p className="text-sm text-danger">Groups could not be loaded.</p>
+          <p className="text-sm text-danger">{m.groups_error_load()}</p>
         ) : groups.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-muted">
             <UsersThree size={16} aria-hidden />
-            No groups yet
+            {m.groups_empty()}
           </p>
         ) : (
           <ul className="divide-y divide-line border-y border-line">
@@ -352,13 +361,13 @@ export function GroupsSettings() {
                 <div className="min-w-0 flex-1 basis-48">
                   <p className="flex items-center gap-2 truncate text-sm font-medium text-fg">
                     {g.name}
-                    {g.source !== "octavo" ? <Badge>Directory</Badge> : null}
+                    {g.source !== "octavo" ? <Badge>{m.groups_source_directory()}</Badge> : null}
                   </p>
                   {g.description ? <p className="truncate text-sm text-muted">{g.description}</p> : null}
                 </div>
                 <MemberFaces group={g} />
                 <Button size="sm" onClick={() => setOpenId(g.id)}>
-                  {canManage && g.source === "octavo" ? "Manage" : "View"}
+                  {canManage && g.source === "octavo" ? m.groups_manage() : m.groups_view()}
                 </Button>
               </li>
             ))}

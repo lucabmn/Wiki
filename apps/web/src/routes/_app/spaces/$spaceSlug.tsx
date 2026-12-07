@@ -1,6 +1,8 @@
+import { m } from "@octavo/i18n/messages";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { SpaceScreen } from "#/features/space/space-screen.tsx";
 import { orNotFound, orpc } from "#/lib/orpc.ts";
+import { pageTitle } from "#/lib/format.ts";
 
 export const Route = createFileRoute("/_app/spaces/$spaceSlug")({
   loader: async ({ context, params }) => {
@@ -14,7 +16,7 @@ export const Route = createFileRoute("/_app/spaces/$spaceSlug")({
     await context.queryClient.ensureQueryData(orpc.page.tree.queryOptions({ input: { spaceId: space.id } }));
     return { spaceId: space.id, title: space.name };
   },
-  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.title ?? "Space"} · Octavo` }] }),
+  head: ({ loaderData }) => ({ meta: [{ title: pageTitle(loaderData?.title ?? m.nav_space()) }] }),
   component: function SpaceRoute() {
     const { spaceSlug } = Route.useParams();
     return <SpaceScreen slug={spaceSlug} />;

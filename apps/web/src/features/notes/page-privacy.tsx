@@ -13,7 +13,8 @@ export function PagePrivacy({ pageId }: { pageId: string }) {
   const { data: session } = useQuery(sessionQuery);
   if (!page) return null;
   const editedBy = page.updatedByUser;
-  const editor = !editedBy || editedBy.id === session?.user.id ? "you" : editedBy.name;
+  // No name when the viewer made the last change: the mark then says "edited by you".
+  const editor = !editedBy || editedBy.id === session?.user.id ? undefined : editedBy.name;
   return (
     <>
       <PageMark isPrivate={page.isPrivate} isMemory={page.isMemory} label size={13} />

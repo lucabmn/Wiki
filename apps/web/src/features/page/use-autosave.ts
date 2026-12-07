@@ -1,6 +1,8 @@
 import type { TiptapNode } from "@octavo/core/markdown";
+import { m } from "@octavo/i18n/messages";
 import { ORPCError } from "@orpc/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { errorMessage as errorText } from "#/lib/errors.ts";
 import { client } from "#/lib/orpc.ts";
 
 export type SaveStatus = "idle" | "pending" | "saving" | "saved" | "offline" | "conflict" | "error";
@@ -61,7 +63,7 @@ export function useAutosave(pageId: string, initialVersion: number, onSaved: (re
         if (error instanceof ORPCError && error.code === "CONFLICT") {
           setStatus("conflict");
         } else if (error instanceof ORPCError && error.status < 500) {
-          setErrorMessage(error.message);
+          setErrorMessage(errorText(error, m.page_save_failed()));
           setStatus("error");
         } else {
           setStatus("offline");

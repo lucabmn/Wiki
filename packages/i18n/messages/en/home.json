@@ -1,0 +1,24 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "home_greeting": "{greeting}, {name}.",
+  "home_search_placeholder": "Search or ask your wiki…",
+  "home_search_aria": "Search your wiki",
+  "home_recent_title": "Continue reading",
+  "home_recent_meta": "{place}, opened {#time/}",
+  "home_updated_title": "Recently updated",
+  "home_updated_empty": "Nothing written yet",
+  "home_spaces_all": "All spaces",
+  "home_spaces_empty": "No spaces yet",
+  "home_spaces_go": "Go to spaces",
+  "home_space_invited_only_aria": "Invited only",
+  "home_space_pages_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} page",
+        "countPlural=other": "{count} pages"
+      }
+    }
+  ]
+}

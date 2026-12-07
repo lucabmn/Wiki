@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Field } from "@octavo/ui/field";
 import { Input } from "@octavo/ui/input";
@@ -16,12 +18,12 @@ type Errors = Partial<Record<"name" | "email" | "password" | "form", string>>;
 
 function validate(form: FormData): Errors {
   const errors: Errors = {};
-  if (!formText(form, "name").trim()) errors.name = "Enter your name.";
+  if (!formText(form, "name").trim()) errors.name = m.auth_signup_error_name();
   const email = formText(form, "email").trim();
-  if (!email) errors.email = "Enter your work email.";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Enter a valid email address.";
+  if (!email) errors.email = m.auth_signup_error_email_missing();
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = m.auth_signup_error_email_invalid();
   if (formText(form, "password").length < MIN_PASSWORD)
-    errors.password = `Use at least ${MIN_PASSWORD} characters.`;
+    errors.password = m.common_password_too_short({ min: MIN_PASSWORD });
   return errors;
 }
 
@@ -58,13 +60,13 @@ export function SignupForm({
       setErrors({
         form:
           error.status === 429
-            ? "Too many attempts. Wait a few minutes, then try again."
+            ? m.auth_error_rate_limited_minutes()
             : error.code === "PASSWORD_COMPROMISED"
-              ? "This password is in a known data breach. Choose another."
+              ? m.auth_password_breached()
               : error.status === 403
-                ? "Sign-up is by invitation. Ask an admin to invite this address."
+                ? m.auth_signup_error_invite_only()
                 : // Never confirm that an address already has an account.
-                  "Account not created. If you have one, sign in or reset your password.",
+                  m.auth_signup_error_not_created(),
       });
       return;
     }
@@ -88,9 +90,15 @@ export function SignupForm({
     return (
       <div className="flex flex-col gap-3 text-sm text-muted">
         <p>
-          We sent a link to <span className="font-medium text-fg">{sentTo}</span>. Open it to finish.
+          <ParaglideMessage
+            message={m.auth_signup_sent}
+            inputs={{ email: sentTo }}
+            markup={{
+              strong: ({ children }) => <span className="font-medium text-fg">{children}</span>,
+            }}
+          />
         </p>
-        <p>Nothing after a few minutes? Check spam.</p>
+        <p>{m.auth_signup_sent_hint()}</p>
       </div>
     );
   }
@@ -98,10 +106,10 @@ export function SignupForm({
   return (
     <div className="flex flex-col gap-5">
       <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-        <Field label="Your name" error={errors.name}>
+        <Field label={m.auth_field_name()} error={errors.name}>
           <Input name="name" autoComplete="name" enterKeyHint="next" required autoFocus />
         </Field>
-        <Field label="Work email" error={errors.email}>
+        <Field label={m.auth_field_work_email()} error={errors.email}>
           <Input
             name="email"
             type="email"
@@ -113,7 +121,11 @@ export function SignupForm({
             readOnly={Boolean(invitation)}
           />
         </Field>
-        <Field label="Password" description={`At least ${MIN_PASSWORD} characters.`} error={errors.password}>
+        <Field
+          label={m.auth_field_password()}
+          description={m.auth_password_min_hint({ min: MIN_PASSWORD })}
+          error={errors.password}
+        >
           <PasswordInput
             name="password"
             autoComplete="new-password"
@@ -124,13 +136,13 @@ export function SignupForm({
         </Field>
         <FormError>{errors.form}</FormError>
         <Button type="submit" variant="primary" size="lg" disabled={pending} className="mt-1 w-full">
-          {pending ? <Spinner className="text-on-ink" label="Creating account" /> : null}
-          {invitation ? "Create account and join" : "Create account"}
+          {pending ? <Spinner className="text-on-ink" label={m.auth_signup_creating()} /> : null}
+          {invitation ? m.auth_signup_submit_join() : m.auth_signup_submit()}
         </Button>
       </form>
       {entraEnabled && !invitation ? (
         <>
-          <Divider>or</Divider>
+          <Divider>{m.common_or()}</Divider>
           <MicrosoftButton callbackURL="/onboarding" />
         </>
       ) : null}

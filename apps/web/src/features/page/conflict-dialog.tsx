@@ -1,10 +1,16 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
 import { Spinner } from "@octavo/ui/spinner";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { timeAgo } from "#/lib/format.ts";
 
 export type ConflictInfo = { by: string | null; at: Date };
+
+const strong = ({ children }: { children?: ReactNode }) => (
+  <span className="font-medium text-fg">{children}</span>
+);
 
 /**
  * Someone saved while you were editing. Nothing is lost either way: overwriting keeps their
@@ -31,16 +37,18 @@ export function ConflictDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Someone else saved this page"
+      title={m.page_conflict_title()}
       description={
-        info
-          ? `${info.by ?? "Someone"} saved a newer version ${timeAgo(info.at)}, while you were editing. Your changes are still here and have not been saved.`
-          : "A newer version was saved while you were editing. Your changes are still here and have not been saved."
+        !info
+          ? m.page_conflict_description_unknown()
+          : info.by
+            ? m.page_conflict_description_by({ name: info.by, when: timeAgo(info.at) })
+            : m.page_conflict_description_someone({ when: timeAgo(info.at) })
       }
       footer={
         <>
           <Button variant="ghost" onClick={onLoadTheirs} disabled={busy}>
-            Load their version
+            {m.page_conflict_load_theirs()}
           </Button>
           <Button
             variant="primary"
@@ -55,24 +63,23 @@ export function ConflictDialog({
             }}
           >
             {busy ? <Spinner size={14} /> : null}
-            Keep mine
+            {m.page_conflict_keep_mine()}
           </Button>
         </>
       }
     >
       <ul className="space-y-2 text-sm text-muted">
         <li>
-          <span className="font-medium text-fg">Keep mine</span> saves your text on top. Their version stays
-          in the version history.
+          <ParaglideMessage message={m.page_conflict_keep_mine_help} markup={{ strong }} />
         </li>
         <li>
-          <span className="font-medium text-fg">Load their version</span> replaces your unsaved changes.{" "}
+          <ParaglideMessage message={m.page_conflict_load_theirs_help} markup={{ strong }} />{" "}
           <button
             type="button"
             className="text-fg underline decoration-line-strong underline-offset-2 hover:decoration-mark"
             onClick={() => void onCopyMine().then(() => setCopied(true))}
           >
-            {copied ? "Copied your version as Markdown" : "Copy your version first"}
+            {copied ? m.page_conflict_copied_mine() : m.page_conflict_copy_mine()}
           </button>
         </li>
       </ul>

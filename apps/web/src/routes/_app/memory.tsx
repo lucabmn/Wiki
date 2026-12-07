@@ -1,8 +1,9 @@
+import { m } from "@octavo/i18n/messages";
 import { createFileRoute } from "@tanstack/react-router";
-import { MEMORY_NAME } from "#/features/notes/marks.tsx";
 import { memoriesQuery, memorySearchSchema, pinnedMemoriesQuery } from "#/features/notes/memory-params.ts";
 import { MemoryScreen } from "#/features/notes/memory-screen.tsx";
 import { memorySettingsQuery } from "#/features/notes/memory-settings.tsx";
+import { pageTitle } from "#/lib/format.ts";
 
 export const Route = createFileRoute("/_app/memory")({
   validateSearch: memorySearchSchema,
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/_app/memory")({
         : context.queryClient.ensureInfiniteQueryData(memoriesQuery(deps)).catch(() => undefined),
     ]);
   },
-  head: () => ({ meta: [{ title: `${MEMORY_NAME} · Octavo` }] }),
+  head: () => ({ meta: [{ title: pageTitle(m.nav_memory()) }] }),
   component: function MemoryRoute() {
     return <MemoryScreen params={Route.useSearch()} />;
   },

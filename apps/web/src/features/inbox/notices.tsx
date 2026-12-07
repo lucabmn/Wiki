@@ -1,14 +1,14 @@
 import type { AppOutputs } from "@octavo/api";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { IconButton } from "@octavo/ui/icon-button";
 import { toast } from "@octavo/ui/toast";
 import { Bell, Brain, ClockCountdown, type Icon, X } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
-import { MEMORY_NAME } from "#/features/notes/marks.tsx";
 import { memorySearchSchema, sinceLabel } from "#/features/notes/memory-params.ts";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
 type Notices = AppOutputs["inbox"]["notices"];
@@ -57,7 +57,11 @@ function useNoticeActions() {
     onMutate: (id) => change((items) => items.filter((n) => n.id !== id)),
     onError: (error, _id, context) => {
       rollback(context);
-      toast.add({ title: "Not removed", description: errorMessage(error), type: "error" });
+      toast.add({
+        title: m.inbox_notice_toast_not_removed(),
+        description: errorMessage(error),
+        type: "error",
+      });
     },
     onSettled: settle,
   });
@@ -68,25 +72,55 @@ const num = (value: unknown) => (typeof value === "number" && Number.isFinite(va
 const isDay = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-/** Icon, tint and wording per notice kind; a kind this app does not know yet gets a plain row. */
+/** "Claude remembered 3 things", "Claude remembered 2 things and updated 1", "Claude forgot 1 thing". */
+function memoryActivityTitle(data: Record<string, unknown>): string {
+  // Rows stored before the server left the name out carry this English text for a client without one.
+  const named =
+    typeof data.client === "string" && data.client.trim() !== "An AI client" && data.client.trim();
+  const client = named || m.inbox_notice_client_unknown();
+  const created = num(data.created) ?? 0;
+  const updated = num(data.updated) ?? 0;
+  const forgotten = num(data.forgotten) ?? 0;
+  if (created && updated && forgotten) {
+    return m.inbox_notice_memory_created_updated_forgotten({ client, created, updated, forgotten });
+  }
+  if (created && updated) return m.inbox_notice_memory_created_updated({ client, created, updated });
+  if (created && forgotten) return m.inbox_notice_memory_created_forgotten({ client, created, forgotten });
+  if (updated && forgotten) return m.inbox_notice_memory_updated_forgotten({ client, updated, forgotten });
+  if (created) return m.inbox_notice_memory_created({ client, created });
+  if (updated) return m.inbox_notice_memory_updated({ client, updated });
+  if (forgotten) return m.inbox_notice_memory_forgotten({ client, forgotten });
+  return m.inbox_notice_memory_changed({ client });
+}
+
+/**
+ * Icon, tint and wording per notice kind, worded here from `kind` and `data` so it follows the person's
+ * language. A kind this app does not know yet gets a plain row with the server's title.
+ */
 function noticeView(notice: Notice): { icon: Icon; tint: string; title: string; detail?: string } {
   const kind = notice.kind as string;
   const data = (notice.data ?? {}) as Record<string, unknown>;
-  if (kind === "memory.activity") return { icon: Brain, tint: "var(--space-plum)", title: notice.title };
+  if (kind === "memory.activity") {
+    return { icon: Brain, tint: "var(--space-plum)", title: memoryActivityTitle(data) };
+  }
   if (kind === "memory.retention_cap") {
     const entries = num(data.entries);
     const months = num(data.months);
     if (entries === null || !isDay(data.deleteOn)) {
-      return { icon: ClockCountdown, tint: "var(--danger)", title: notice.title };
+      return {
+        icon: ClockCountdown,
+        tint: "var(--danger)",
+        title: m.inbox_notice_retention_title_generic(),
+      };
     }
     return {
       icon: ClockCountdown,
       tint: "var(--danger)",
-      title: `${entries === 1 ? "1 entry" : `${entries} entries`} deleted on ${sinceLabel(data.deleteOn)}`,
-      detail: `${months ? `Workspace limit: ${months} months. ` : ""}Restore from the trash until then.`,
+      title: m.inbox_notice_retention_title({ count: entries, date: sinceLabel(data.deleteOn) }),
+      detail: months ? m.inbox_notice_retention_detail_limit({ months }) : m.inbox_notice_retention_detail(),
     };
   }
-  return { icon: Bell, tint: "var(--fg-muted)", title: notice.title || "Notice" };
+  return { icon: Bell, tint: "var(--fg-muted)", title: notice.title || m.inbox_notice_fallback_title() };
 }
 
 function NoticeRow({
@@ -114,7 +148,7 @@ function NoticeRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={cx("text-sm break-words", unread ? "font-medium text-fg" : "text-muted")}>
-          {unread ? <span className="sr-only">Unread: </span> : null}
+          {unread ? <span className="sr-only">{m.inbox_notice_unread_prefix()} </span> : null}
           {view.title}
         </span>
         {view.detail ? <span className="text-xs text-muted">{view.detail}</span> : null}
@@ -144,7 +178,7 @@ function NoticeRow({
         <div className={rowClass}>{body}</div>
       )}
       <IconButton
-        label={`Remove: ${view.title}`}
+        label={m.inbox_notice_remove({ title: view.title })}
         size="sm"
         onClick={onDismiss}
         className="mt-2 mr-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 [@media(pointer:coarse)]:size-10"
@@ -162,7 +196,9 @@ export function NoticeList() {
   const items = data?.items ?? [];
   if (!items.length) return null;
   const unread = items.filter((n) => !n.readAt).length;
-  const heading = items.every((n) => (n.kind as string).startsWith("memory.")) ? MEMORY_NAME : "Notices";
+  const heading = items.every((n) => (n.kind as string).startsWith("memory."))
+    ? m.nav_memory()
+    : m.inbox_notices_heading();
   return (
     <section aria-label={heading} className="border-b border-line px-2 pt-3 pb-2">
       <div className="flex h-7 items-center justify-between px-3">
@@ -173,7 +209,7 @@ export function NoticeList() {
             onClick={() => markRead.mutate(undefined)}
             className="rounded-sm text-xs text-muted hover:text-fg [@media(pointer:coarse)]:h-10"
           >
-            Mark all read
+            {m.inbox_notices_mark_all_read()}
           </button>
         ) : null}
       </div>

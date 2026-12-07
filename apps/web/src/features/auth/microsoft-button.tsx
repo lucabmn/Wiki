@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Spinner } from "@octavo/ui/spinner";
 import { useState } from "react";
@@ -35,8 +36,8 @@ export function MicrosoftButton({ callbackURL }: { callbackURL: string }) {
         if (error) setPending(false);
       }}
     >
-      {pending ? <Spinner label="Redirecting to Microsoft" /> : <MicrosoftMark />}
-      Continue with Microsoft
+      {pending ? <Spinner label={m.auth_microsoft_redirecting()} /> : <MicrosoftMark />}
+      {m.auth_microsoft_continue()}
     </Button>
   );
 }

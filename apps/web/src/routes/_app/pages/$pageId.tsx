@@ -1,6 +1,8 @@
+import { m } from "@octavo/i18n/messages";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageScreen } from "#/features/page/page-screen.tsx";
 import { orNotFound, orpc } from "#/lib/orpc.ts";
+import { pageTitle } from "#/lib/format.ts";
 
 type PageSearch = { edit?: 1 };
 
@@ -13,7 +15,7 @@ export const Route = createFileRoute("/_app/pages/$pageId")({
     );
     return { spaceId: page.spaceId, title: page.title };
   },
-  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.title || "Untitled"} · Octavo` }] }),
+  head: ({ loaderData }) => ({ meta: [{ title: pageTitle(loaderData?.title || m.common_untitled()) }] }),
   component: function PageRoute() {
     const { pageId } = Route.useParams();
     const { edit } = Route.useSearch();

@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Menu, MenuRadioGroup, MenuRadioItem } from "@octavo/ui/menu";
 import { mergeAttributes, Node } from "@tiptap/core";
 import { NodeViewContent, type NodeViewProps, NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
@@ -15,7 +16,7 @@ function CalloutView({ node, updateAttributes, editor }: NodeViewProps) {
             trigger={
               <button
                 type="button"
-                aria-label={`${CALLOUT_KINDS[kind].label} callout. Change kind`}
+                aria-label={m.editor_callout_kind_aria({ kind })}
                 className="callout-kind"
               >
                 {icon}
@@ -25,7 +26,7 @@ function CalloutView({ node, updateAttributes, editor }: NodeViewProps) {
             <MenuRadioGroup value={kind} onValueChange={(value) => updateAttributes({ kind: value })}>
               {(Object.keys(CALLOUT_KINDS) as CalloutKind[]).map((k) => (
                 <MenuRadioItem key={k} value={k}>
-                  {CALLOUT_KINDS[k].label}
+                  {CALLOUT_KINDS[k].label()}
                 </MenuRadioItem>
               ))}
             </MenuRadioGroup>

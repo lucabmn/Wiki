@@ -1,4 +1,5 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import { m } from "@octavo/i18n/messages";
 import { X } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { cx } from "./cx.ts";
@@ -29,7 +30,7 @@ export function Sheet({ open, onOpenChange, title, icon, children, className }: 
             {icon ? <span className="flex text-muted">{icon}</span> : null}
             <BaseDialog.Title className="flex-1 text-sm font-semibold text-fg">{title}</BaseDialog.Title>
             <BaseDialog.Close
-              aria-label="Close"
+              aria-label={m.ui_close()}
               className="inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
             >
               <X size={16} />

@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Extension } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
@@ -28,9 +29,9 @@ export const SlashCommand = Extension.create<{ pageId: string }>({
         },
         render: listRenderer<BlockAction>({
           pluginKey,
-          label: "Insert block",
-          empty: "No matching blocks",
-          toItem: (action) => ({ id: action.id, label: action.label, icon: <action.icon size={16} /> }),
+          label: m.editor_slash_aria,
+          empty: m.editor_slash_empty,
+          toItem: (action) => ({ id: action.id, label: action.label(), icon: <action.icon size={16} /> }),
         }),
       }),
     ];

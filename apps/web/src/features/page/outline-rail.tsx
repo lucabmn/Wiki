@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import type { OutlineItem } from "@octavo/core/markdown";
 import { cx } from "@octavo/ui/cx";
 import { useEffect, useMemo, useState } from "react";
@@ -35,8 +36,8 @@ export function OutlineRail({ items }: { items: OutlineItem[] }) {
   const active = useActiveHeading(ids);
   if (items.length < 2) return null;
   return (
-    <nav aria-label="On this page" className="sticky top-20 text-sm">
-      <p className="mb-3 text-xs font-medium text-subtle">On this page</p>
+    <nav aria-label={m.page_outline_title()} className="sticky top-20 text-sm">
+      <p className="mb-3 text-xs font-medium text-subtle">{m.page_outline_title()}</p>
       <ul className="space-y-0.5 border-l border-line">
         {items.map((item) => (
           <li key={item.id}>

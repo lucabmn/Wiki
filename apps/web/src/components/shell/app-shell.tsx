@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
@@ -35,7 +36,7 @@ function MobileDrawer() {
   return (
     <dialog
       ref={ref}
-      aria-label="Navigation"
+      aria-label={m.shell_navigation_aria()}
       onClose={() => setNavOpen(false)}
       onClick={(event) => {
         // Clicks on the ::backdrop land on the dialog element itself.

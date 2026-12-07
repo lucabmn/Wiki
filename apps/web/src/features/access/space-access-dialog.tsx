@@ -1,4 +1,5 @@
 import type { AppOutputs } from "@octavo/api";
+import { m } from "@octavo/i18n/messages";
 import { Dialog } from "@octavo/ui/dialog";
 import { IconButton } from "@octavo/ui/icon-button";
 import { Select } from "@octavo/ui/select";
@@ -7,7 +8,7 @@ import { toast } from "@octavo/ui/toast";
 import { Buildings, Robot, X } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { sessionQuery } from "#/lib/session.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { SubjectLine, SubjectPicker } from "./subject-picker.tsx";
@@ -26,12 +27,9 @@ import {
 type Access = AppOutputs["space"]["access"];
 type Space = Pick<AppOutputs["space"]["get"], "id" | "name">;
 
-const options = <T extends string>(labels: Record<T, string>) =>
-  (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
-
-const LEVEL_OPTIONS = options(LEVEL_LABELS);
-const DEFAULT_OPTIONS = options(DEFAULT_ACCESS_LABELS);
-const AI_OPTIONS = options(AI_ACCESS_LABELS);
+// Called while rendering, so the labels follow the reader's language.
+const options = <T extends string>(labels: Record<T, () => string>) =>
+  (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value]() }));
 
 type Change =
   | { kind: "settings"; defaultAccess?: DefaultAccess; aiAccess?: AiAccess }
@@ -98,23 +96,28 @@ export function SpaceAccessDialog({
     onSuccess: (next) => queryClient.setQueryData(key, next),
     onError: (error, _c, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(key, ctx.previous);
-      toast.add({ title: "Access not changed", description: errorMessage(error), type: "error" });
+      toast.add({
+        title: m.access_space_toast_not_changed(),
+        description: errorMessage(error),
+        type: "error",
+      });
     },
     // Lock marks, capabilities and the sidebar follow the new settings.
     onSettled: () => queryClient.invalidateQueries({ queryKey: orpc.space.key() }),
   });
 
   const taken = new Set(access?.grants.map(subjectKey));
+  const levelOptions = options(LEVEL_LABELS);
 
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Access to ${space.name}`}
+      title={m.access_space_title({ space: space.name })}
       className="max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto"
     >
       {isError ? (
-        <p className="text-sm text-danger">Access could not be loaded.</p>
+        <p className="text-sm text-danger">{m.access_space_error_load()}</p>
       ) : !access ? (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-9 w-full" />
@@ -131,10 +134,10 @@ export function SpaceAccessDialog({
             />
             <div className="w-36 shrink-0">
               <Select<AccessLevel>
-                aria-label="Level for people you add"
+                aria-label={m.access_space_add_level_aria()}
                 value={addLevel}
                 onValueChange={setAddLevel}
-                options={LEVEL_OPTIONS}
+                options={levelOptions}
               />
             </div>
             <span className="w-7 shrink-0" />
@@ -150,18 +153,20 @@ export function SpaceAccessDialog({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm text-fg">
-                  Everyone in {workspace?.name ?? "the workspace"}
+                  {workspace
+                    ? m.access_space_everyone_in({ workspace: workspace.name })
+                    : m.access_space_everyone_in_workspace()}
                 </span>
                 <span className="block truncate text-xs text-muted">
-                  {people ? `${people.length} ${people.length === 1 ? "member" : "members"}` : " "}
+                  {people ? m.access_members_count({ count: people.length }) : " "}
                 </span>
               </span>
               <div className="w-36 shrink-0">
                 <Select<DefaultAccess>
-                  aria-label="Access for everyone in the workspace"
+                  aria-label={m.access_space_default_aria()}
                   value={access.defaultAccess}
                   onValueChange={(defaultAccess) => change.mutate({ kind: "settings", defaultAccess })}
-                  options={DEFAULT_OPTIONS}
+                  options={options(DEFAULT_ACCESS_LABELS)}
                 />
               </div>
               <span className="w-7 shrink-0" />
@@ -170,19 +175,21 @@ export function SpaceAccessDialog({
               <li key={subjectKey(grant)} className="py-2.5">
                 <SubjectLine
                   subject={grant}
-                  note={grant.type === "user" && grant.id === session?.user.id ? "(you)" : undefined}
+                  note={
+                    grant.type === "user" && grant.id === session?.user.id ? m.common_you_note() : undefined
+                  }
                   trailing={
                     <>
                       <div className="w-36 shrink-0">
                         <Select<AccessLevel>
-                          aria-label={`Access for ${grant.name}`}
+                          aria-label={m.access_space_grant_aria({ name: grant.name })}
                           value={grant.level}
                           onValueChange={(level) => change.mutate({ kind: "grant", subject: grant, level })}
-                          options={LEVEL_OPTIONS}
+                          options={levelOptions}
                         />
                       </div>
                       <IconButton
-                        label={`Remove ${grant.name}`}
+                        label={m.access_remove_subject({ name: grant.name })}
                         size="sm"
                         onClick={() => change.mutate({ kind: "grant", subject: grant, level: null })}
                       >
@@ -202,13 +209,13 @@ export function SpaceAccessDialog({
             >
               <Robot size={15} weight="bold" />
             </span>
-            <span className="min-w-0 flex-1 text-sm text-fg">AI access</span>
+            <span className="min-w-0 flex-1 text-sm text-fg">{m.access_space_ai_access()}</span>
             <div className="w-36 shrink-0">
               <Select<AiAccess>
-                aria-label="AI access"
+                aria-label={m.access_space_ai_access()}
                 value={access.aiAccess}
                 onValueChange={(aiAccess) => change.mutate({ kind: "settings", aiAccess })}
-                options={AI_OPTIONS}
+                options={options(AI_ACCESS_LABELS)}
               />
             </div>
             <span className="w-7 shrink-0" />

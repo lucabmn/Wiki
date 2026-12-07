@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { CommandDialog as Dialog, CommandList as Autocomplete } from "@octavo/ui/command";
 import { highlightRanges, queryTerms } from "@octavo/core/search/terms";
 import { Kbd } from "@octavo/ui/kbd";
@@ -17,13 +19,21 @@ import {
 } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { createElement, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
-import { MEMORY_NAME, NOTES_NAME, PageTile, placeName } from "#/features/notes/marks.tsx";
-import { NEW_NOTE_KEYS } from "#/features/notes/notes-actions.ts";
+import {
+  createElement,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { PageTile, placeName } from "#/features/notes/marks.tsx";
+import { newNoteKeys } from "#/features/notes/notes-actions.ts";
 import { HighlightedText } from "#/features/search/highlighted-text.tsx";
 import { SCOPE_OPTIONS } from "#/features/search/search-params.ts";
 import { SETTINGS_GROUPS } from "#/features/settings/settings-nav.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { applyTheme, getTheme, type Theme } from "#/lib/theme.ts";
 
@@ -79,20 +89,22 @@ type Item =
       run: () => void | Promise<void>;
     };
 
-type Group = { value: string; items: Item[] };
+type Group = { value: string; label: string; items: Item[] };
 
-const SEARCH_LABEL: Record<Scope, string> = {
-  all: "Search everything for",
-  wiki: "Search the wiki for",
-  private: "Search my notes for",
-  memory: "Search AI memory for",
+const SEARCH_LABEL: Record<Scope, (inputs: { query: string }) => string> = {
+  all: m.command_search_all,
+  wiki: m.command_search_wiki,
+  private: m.command_search_private,
+  memory: m.command_search_memory,
 };
 
-const THEME_ACTIONS: Record<Theme, { label: string; icon: Icon }> = {
-  dark: { label: "Switch to dark theme", icon: Moon },
-  light: { label: "Switch to light theme", icon: Sun },
-  system: { label: "Match the system theme", icon: Monitor },
+const THEME_ACTIONS: Record<Theme, { label: () => string; icon: Icon }> = {
+  dark: { label: m.command_action_theme_dark, icon: Moon },
+  light: { label: m.command_action_theme_light, icon: Sun },
+  system: { label: m.command_action_theme_system, icon: Monitor },
 };
+
+const kbd = ({ children }: { children?: ReactNode }) => <Kbd>{children}</Kbd>;
 
 /** Typing fires one request per pause, not per key; results are cached by query. */
 function useDebounced(value: string, ms: number): string {
@@ -157,52 +169,56 @@ export function CommandPalette() {
       {
         kind: "action",
         key: "new-note",
-        label: "New note",
-        hint: NEW_NOTE_KEYS,
+        label: m.notes_new(),
+        hint: newNoteKeys(),
         icon: NotePencil,
-        keywords: "new create add note private write capture my notes",
+        keywords: m.command_keywords_new_note(),
         run: async () => {
           try {
             const created = await client.notes.create({ title: "" });
             void queryClient.invalidateQueries({ queryKey: orpc.page.tree.key() });
             go(`/pages/${created.id}?edit=1`);
           } catch (error) {
-            toast.add({ title: "Note not created", description: errorMessage(error), type: "error" });
+            toast.add({
+              title: m.command_toast_note_not_created(),
+              description: errorMessage(error),
+              type: "error",
+            });
           }
         },
       },
       {
         kind: "action",
         key: "go-notes",
-        label: NOTES_NAME,
-        hint: "Go to",
+        label: m.nav_notes(),
+        hint: m.command_hint_go_to(),
         icon: LockKey,
-        keywords: "private notes my personal",
+        keywords: m.command_keywords_notes(),
         run: () => go("/notes"),
       },
       {
         kind: "action",
         key: "go-memory",
-        label: MEMORY_NAME,
-        hint: "Go to",
+        label: m.nav_memory(),
+        hint: m.command_hint_go_to(),
         icon: Brain,
-        keywords: "memory remembered ai claude memories",
+        keywords: m.command_keywords_memory(),
         run: () => go("/memory"),
       },
       ...editable.map((s) => ({
         kind: "action" as const,
         key: `new-${s.id}`,
-        label: `New page in ${s.name}`,
-        hint: "Create",
+        label: m.command_action_new_page({ space: s.name }),
+        hint: m.command_hint_create(),
         icon: NotePencil,
-        keywords: "new create add page write",
+        keywords: m.command_keywords_new_page(),
         run: async () => {
           try {
             const created = await client.page.create({ spaceId: s.id });
             go(`/pages/${created.id}?edit=1`);
           } catch (error) {
             toast.add({
-              title: "Could not create the page",
+              title: m.command_toast_page_not_created(),
               description: errorMessage(error),
               type: "error",
             });
@@ -214,10 +230,10 @@ export function CommandPalette() {
         .map((i) => ({
           kind: "action" as const,
           key: `settings-${i.to}`,
-          label: i.label,
-          hint: "Settings",
+          label: i.label(),
+          hint: m.nav_settings(),
           icon: i.icon,
-          keywords: "settings preferences go open",
+          keywords: m.command_keywords_settings(),
           run: () => go(i.to),
         })),
       ...(Object.keys(THEME_ACTIONS) as Theme[])
@@ -225,10 +241,10 @@ export function CommandPalette() {
         .map((t) => ({
           kind: "action" as const,
           key: `theme-${t}`,
-          label: THEME_ACTIONS[t].label,
-          hint: "Theme",
+          label: THEME_ACTIONS[t].label(),
+          hint: m.command_hint_theme(),
           icon: THEME_ACTIONS[t].icon,
-          keywords: "theme appearance dark light mode colour color",
+          keywords: m.command_keywords_theme(),
           run: () => {
             applyTheme(t);
             setOpen(false);
@@ -240,14 +256,15 @@ export function CommandPalette() {
       const recentItems: Item[] = (recent.data ?? []).map((p) => ({
         kind: "page",
         key: `page-${p.id}`,
-        label: p.title || "Untitled",
+        label: p.title || m.common_untitled(),
         page: p,
       }));
       // With nothing typed: where you were, then the quick actions (settings appear once you type).
       return [
-        { value: "Recent pages", items: recentItems },
+        { value: "recent", label: m.command_group_recent(), items: recentItems },
         {
-          value: "Actions",
+          value: "actions",
+          label: m.command_group_actions(),
           // oxlint-disable-next-line react/refs -- actions only run from event handlers, never during render
           items: actions.filter((a) => !a.key.startsWith("settings-") && !a.key.startsWith("go-")),
         },
@@ -258,20 +275,21 @@ export function CommandPalette() {
     const pages: Item[] = (suggest.data ?? []).map((p) => ({
       kind: "page",
       key: `page-${p.id}`,
-      label: p.title || "Untitled",
+      label: p.title || m.common_untitled(),
       page: p,
     }));
     // oxlint-disable-next-line react/refs -- actions only run from event handlers, never during render
     const matched = actions.filter((a) => matches(`${a.label} ${a.hint} ${a.keywords}`, terms)).slice(0, 6);
     const groups: Group[] = [
-      { value: "Pages", items: pages },
+      { value: "pages", label: m.command_group_pages(), items: pages },
       {
-        value: "Search",
+        value: "search",
+        label: m.nav_search(),
         items: [
-          { kind: "search", key: "search", label: `${SEARCH_LABEL[scope]} “${trimmed}”`, query: trimmed },
+          { kind: "search", key: "search", label: SEARCH_LABEL[scope]({ query: trimmed }), query: trimmed },
         ],
       },
-      { value: "Actions", items: matched },
+      { value: "actions", label: m.command_group_actions(), items: matched },
     ];
     // Typing an action's name ("new note") means that action: it goes first so Enter runs it.
     const named = matched.some((a) => a.label.toLowerCase().startsWith(trimmed.toLowerCase()));
@@ -313,7 +331,7 @@ export function CommandPalette() {
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-overlay transition-opacity duration-(--dur-fast) ease-out data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <Dialog.Viewport className="fixed inset-0 z-50 flex items-start justify-center overflow-hidden px-2 pt-2 sm:pt-[12vh]">
           <Dialog.Popup
-            aria-label="Command palette"
+            aria-label={m.command_palette_aria()}
             finalFocus={() => !navigated.current}
             className="pop-motion flex max-h-[min(34rem,calc(100dvh-1rem))] w-full max-w-[40rem] flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-pop outline-none [--transform-origin:top_center] [overscroll-behavior:contain]"
           >
@@ -334,9 +352,9 @@ export function CommandPalette() {
               <div className="flex items-center gap-3 border-b border-line px-4">
                 <MagnifyingGlass size={18} aria-hidden className="shrink-0 text-subtle" />
                 <Autocomplete.Input
-                  aria-label="Search pages and actions"
+                  aria-label={m.command_input_aria()}
                   aria-describedby="command-palette-keys"
-                  placeholder="Search pages and actions…"
+                  placeholder={m.command_input_placeholder()}
                   className="h-13 min-w-0 flex-1 bg-transparent text-md text-fg outline-none placeholder:text-subtle"
                 />
                 {suggest.isFetching ? (
@@ -346,12 +364,12 @@ export function CommandPalette() {
                     className="shrink-0 animate-spin text-subtle motion-reduce:animate-none"
                   />
                 ) : null}
-                <Dialog.Close className="sr-only">Close</Dialog.Close>
+                <Dialog.Close className="sr-only">{m.command_close()}</Dialog.Close>
               </div>
               {trimmed ? (
                 <div
                   role="group"
-                  aria-label="Search in"
+                  aria-label={m.command_scope_aria()}
                   className="flex gap-1 overflow-x-auto border-b border-line px-3 py-2"
                 >
                   {SCOPE_OPTIONS.map((o) => (
@@ -371,7 +389,7 @@ export function CommandPalette() {
                       ) : o.value === "memory" ? (
                         <Brain size={12} weight="bold" className="text-[var(--space-plum)]" />
                       ) : null}
-                      {o.label}
+                      {o.label()}
                     </button>
                   ))}
                 </div>
@@ -380,14 +398,14 @@ export function CommandPalette() {
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2 [scroll-padding-block:0.5rem]">
                 <Autocomplete.Empty>
                   <p className="px-4 py-6 text-sm text-muted">
-                    {recent.isPending ? "Loading…" : "Type to find a page."}
+                    {recent.isPending ? m.common_loading() : m.command_empty()}
                   </p>
                 </Autocomplete.Empty>
                 <Autocomplete.List>
                   {(group: Group) => (
                     <Autocomplete.Group key={group.value} items={group.items} className="not-last:mb-2">
                       <Autocomplete.GroupLabel className="px-4 pt-1 pb-1.5 text-xs font-medium text-subtle">
-                        {group.value}
+                        {group.label}
                       </Autocomplete.GroupLabel>
                       <Autocomplete.Collection>
                         {(item: Item) => (
@@ -411,17 +429,13 @@ export function CommandPalette() {
                 className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-muted max-sm:hidden"
               >
                 <span className="flex items-center gap-1.5">
-                  <Kbd>↑</Kbd>
-                  <Kbd>↓</Kbd>
-                  to move
+                  <ParaglideMessage message={m.command_keys_move} markup={{ kbd }} />
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Kbd>Enter</Kbd>
-                  to open
+                  <ParaglideMessage message={m.command_keys_open} markup={{ kbd }} />
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Kbd>Esc</Kbd>
-                  to close
+                  <ParaglideMessage message={m.command_keys_close} markup={{ kbd }} />
                 </span>
               </div>
             </Autocomplete.Root>

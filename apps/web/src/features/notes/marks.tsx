@@ -1,13 +1,9 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { type SpaceColor, SpaceTile } from "@octavo/ui/space-tile";
 import { Tooltip } from "@octavo/ui/tooltip";
 import { Brain, LockKey, PlugsConnected } from "@phosphor-icons/react";
-
-/** Product names for the private area and the AI memory; the marketing site uses the same words. */
-export const NOTES_NAME = "My notes";
-export const MEMORY_NAME = "AI memory";
-/** The person's export, retention, notices, access log and erase controls (`/memory/privacy`). */
-export const MEMORY_PRIVACY_NAME = "Privacy & data";
+import { dateTimeFormat } from "#/lib/format.ts";
 
 /** Plum is the identity of everything only its owner can see. */
 const PRIVATE_TINT = "text-[var(--space-plum)]";
@@ -49,12 +45,12 @@ function Mark({
 
 /** "Only you": the one marker for anything in the private area. */
 export function PrivateMark(props: MarkProps) {
-  return <Mark icon={LockKey} text="Only you" tip="Only you can see this" {...props} />;
+  return <Mark icon={LockKey} text={m.notes_mark_private()} tip={m.notes_mark_private_tip()} {...props} />;
 }
 
 /** An AI memory entry (also private to its owner). */
 export function MemoryMark(props: MarkProps) {
-  return <Mark icon={Brain} text={MEMORY_NAME} tip={`${MEMORY_NAME}, only you can see this`} {...props} />;
+  return <Mark icon={Brain} text={m.nav_memory()} tip={m.notes_mark_memory_tip()} {...props} />;
 }
 
 /** The marker that fits a page: memory, private note, or nothing for shared pages. */
@@ -79,7 +75,7 @@ export function PrivateTile({
   className?: string;
 }) {
   const Icon = isMemory ? Brain : LockKey;
-  const tip = isMemory ? `${MEMORY_NAME}, only you can see this` : "Only you can see this";
+  const tip = isMemory ? m.notes_mark_memory_tip() : m.notes_mark_private_tip();
   return (
     <Tooltip content={tip}>
       <span
@@ -125,7 +121,7 @@ export function PageTile({
 
 /** Where a page lives, as shown next to it: the space name, or the private area. */
 export const placeName = (page: { isPrivate: boolean; isMemory?: boolean; spaceName: string }) =>
-  page.isPrivate ? (page.isMemory ? MEMORY_NAME : NOTES_NAME) : page.spaceName;
+  page.isPrivate ? (page.isMemory ? m.nav_memory() : m.nav_notes()) : page.spaceName;
 
 export type AiProvenance = {
   /** The last AI client that wrote it; kept when a person edits it later. */
@@ -136,24 +132,31 @@ export type AiProvenance = {
   updatedAt: Date | string;
 };
 
-const longDate = (d: Date) => d.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" });
+const longDate = (d: Date) => dateTimeFormat({ day: "numeric", month: "short", year: "numeric" }).format(d);
 
 /**
  * "Written by Claude", "Edited by Claude", with "· edited by you" once a person changed it after the AI did.
- * `editor`: who made that later change ("you", or a name). Null when no AI client ever wrote it.
+ * `editor`: the name of who made that later change; left out when it was the viewer ("you"). Null when no AI
+ * client ever wrote it.
  */
-export function aiProvenance(item: AiProvenance, editor = "you"): { text: string; label: string } | null {
+export function aiProvenance(item: AiProvenance, editor?: string): { text: string; label: string } | null {
   if (!item.aiEditedVia) return null;
-  const client = item.aiEditedVia;
-  const verb = item.createdVia === client ? "Written" : "Edited";
+  const verb = item.createdVia === item.aiEditedVia ? "written" : "edited";
+  // "AI" is the server's stand-in for a client without a name.
+  const client = item.aiEditedVia === "AI" ? m.notes_ai_client_unnamed() : item.aiEditedVia;
   const at = item.aiEditedAt ? new Date(item.aiEditedAt) : null;
   // The AI's write bumps `updatedAt` as well; a later person edit leaves `updatedVia` empty.
   const personAfter =
     !item.updatedVia && at !== null && new Date(item.updatedAt).getTime() - at.getTime() > 1000;
-  const text = `${verb} by ${client}${personAfter ? ` · edited by ${editor}` : ""}`;
-  const label = `${verb} by the AI client ${client}${at ? ` on ${longDate(at)}` : ""}${
-    personAfter ? `, then edited by ${editor}` : ""
-  }`;
+  const after = !personAfter ? "none" : editor === undefined ? "you" : "other";
+  const text = m.notes_ai_text({ client, editor: editor ?? "", verb, after });
+  const label = m.notes_ai_label({
+    client,
+    editor: editor ?? "",
+    date: at ? longDate(at) : "",
+    verb,
+    detail: !at ? "undated" : after === "none" ? "dated" : after,
+  });
   return { text, label };
 }
 
@@ -200,12 +203,14 @@ export function ViaMark({
 }) {
   if (!via) return null;
   return (
-    <Tooltip content={`${created ? "Written" : "Last changed"} by ${via}`}>
+    <Tooltip
+      content={created ? m.notes_via_written_tip({ client: via }) : m.notes_via_changed_tip({ client: via })}
+    >
       <span
         className={cx("inline-flex shrink-0 items-center gap-1 rounded-sm text-xs text-subtle", className)}
       >
         <PlugsConnected size={12} aria-hidden />
-        via {via}
+        {m.notes_via({ client: via })}
       </span>
     </Tooltip>
   );

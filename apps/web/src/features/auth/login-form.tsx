@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Field } from "@octavo/ui/field";
 import { Input } from "@octavo/ui/input";
@@ -21,10 +22,8 @@ import { MicrosoftButton } from "./microsoft-button.tsx";
 
 type Mode = "password" | "sso";
 
-const CALLBACK_ERRORS: Record<string, string> = {
-  sso: "Single sign-on did not complete. Try again or use your password.",
-  microsoft: "Microsoft sign-in did not complete. New here? Ask an admin for an invitation.",
-};
+const callbackErrorMessage = (code: string) =>
+  code === "microsoft" ? m.auth_login_error_microsoft_callback() : m.auth_login_error_sso_callback();
 
 export function LoginForm({
   config,
@@ -39,7 +38,7 @@ export function LoginForm({
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>("password");
   const [error, setError] = useState<string | null>(
-    callbackError ? (CALLBACK_ERRORS[callbackError] ?? CALLBACK_ERRORS.sso ?? null) : null,
+    callbackError ? callbackErrorMessage(callbackError) : null,
   );
   const [pending, setPending] = useState<"password" | "sso" | "passkey" | null>(null);
 
@@ -106,10 +105,10 @@ export function LoginForm({
       setPending(null);
       setError(
         failure.status === 404
-          ? "No single sign-on for this email domain. Use your password."
+          ? m.auth_login_error_sso_no_domain()
           : failure.status === 429
-            ? "Too many attempts. Wait a minute, then try again."
-            : "Single sign-on is not available right now.",
+            ? m.common_error_rate_limited()
+            : m.auth_login_error_sso_unavailable(),
       );
     }
     // Success: the browser is on its way to the identity provider.
@@ -121,11 +120,7 @@ export function LoginForm({
     const { data, error: failure } = await authClient.signIn.passkey();
     if (failure) {
       setPending(null);
-      setError(
-        failure.status === 429
-          ? "Too many attempts. Wait a minute, then try again."
-          : "Passkey not accepted. Try again or use your password.",
-      );
+      setError(failure.status === 429 ? m.common_error_rate_limited() : m.auth_login_error_passkey());
       return;
     }
     await finish(data);
@@ -135,7 +130,7 @@ export function LoginForm({
     return (
       <div className="flex flex-col gap-5">
         <form method="post" onSubmit={onSso} className="flex flex-col gap-4">
-          <Field label="Work email">
+          <Field label={m.auth_field_work_email()}>
             <Input
               name="email"
               type="email"
@@ -154,8 +149,10 @@ export function LoginForm({
             disabled={pending !== null}
             className="mt-1 w-full"
           >
-            {pending === "sso" ? <Spinner className="text-on-ink" label="Redirecting" /> : null}
-            Continue
+            {pending === "sso" ? (
+              <Spinner className="text-on-ink" label={m.auth_login_sso_redirecting()} />
+            ) : null}
+            {m.auth_login_sso_continue()}
           </Button>
         </form>
         <Button
@@ -167,7 +164,7 @@ export function LoginForm({
             setError(null);
           }}
         >
-          Use password
+          {m.auth_login_use_password()}
         </Button>
       </div>
     );
@@ -176,7 +173,7 @@ export function LoginForm({
   return (
     <div className="flex flex-col gap-5">
       <form method="post" onSubmit={onPassword} className="flex flex-col gap-4">
-        <Field label="Email">
+        <Field label={m.auth_field_email()}>
           <Input
             name="email"
             type="email"
@@ -187,19 +184,21 @@ export function LoginForm({
             autoFocus
           />
         </Field>
-        <Field label="Password">
+        <Field label={m.auth_field_password()}>
           <PasswordInput name="password" autoComplete="current-password" enterKeyHint="go" required />
         </Field>
         <TextLink to="/forgot-password" className="-mt-2 self-end text-xs text-muted">
-          Forgot password?
+          {m.auth_login_forgot_password()}
         </TextLink>
         <FormError>{error}</FormError>
         <Button type="submit" variant="primary" size="lg" disabled={pending !== null} className="mt-1 w-full">
-          {pending === "password" ? <Spinner className="text-on-ink" label="Signing in" /> : null}
-          Sign in
+          {pending === "password" ? (
+            <Spinner className="text-on-ink" label={m.auth_login_signing_in()} />
+          ) : null}
+          {m.auth_sign_in()}
         </Button>
       </form>
-      <Divider>or</Divider>
+      <Divider>{m.common_or()}</Divider>
       <div className="flex flex-col gap-2">
         {config.entraEnabled ? <MicrosoftButton callbackURL={redirectTo} /> : null}
         <Button
@@ -209,8 +208,12 @@ export function LoginForm({
           disabled={pending !== null}
           onClick={onPasskey}
         >
-          {pending === "passkey" ? <Spinner label="Waiting for passkey" /> : <Fingerprint size={18} />}
-          Sign in with a passkey
+          {pending === "passkey" ? (
+            <Spinner label={m.auth_login_passkey_waiting()} />
+          ) : (
+            <Fingerprint size={18} />
+          )}
+          {m.auth_login_passkey()}
         </Button>
         {config.ssoEnabled ? (
           <Button
@@ -224,7 +227,7 @@ export function LoginForm({
             }}
           >
             <Buildings size={18} />
-            Sign in with SSO
+            {m.auth_login_sso()}
           </Button>
         ) : null}
       </div>

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "search_input_placeholder": "Durchsuch oder frag dein Wiki…",
+  "search_input_aria": "Dein Wiki durchsuchen",
+  "search_filters_aria": "Filter",
+  "search_filter_show": "Anzeigen",
+  "search_filter_space": "Bereich",
+  "search_filter_updated": "Aktualisiert",
+  "search_filter_all_spaces": "Alle Bereiche",
+  "search_scope_all": "Alles",
+  "search_scope_wiki": "Gemeinsames Wiki",
+  "search_updated_any": "Jederzeit",
+  "search_updated_week": "Letzte Woche",
+  "search_updated_month": "Letzter Monat",
+  "search_updated_year": "Letztes Jahr",
+  "search_empty_start": "Durchsuch das ganze Wiki",
+  "search_error_title": "Die Suche hat nicht geantwortet",
+  "search_error_description": "Serverfehler. Versuch es gleich noch einmal.",
+  "search_none_title": "Nichts gefunden für „{query}“",
+  "search_none_description": "Versuch es mit anderen Wörtern oder einer Frage.",
+  "search_none_reset": "Alles durchsuchen",
+  "search_results_weak": "Kein klarer Treffer. Entfernt verwandt:",
+  "search_results_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Seite",
+        "countPlural=other": "{count} Seiten"
+      }
+    }
+  ],
+  "search_results_loading_aria": "Ergebnisse werden geladen",
+  "search_keyword_only": "Im Moment nur Stichworttreffer. {#link}Status{/link}",
+  "search_result_updated": "Aktualisiert {#time}{when}{/time}",
+  "search_result_introduction": "Einleitung",
+  "search_match_semantic": "Ähnliche Bedeutung",
+  "search_match_keyword": "Stichwort",
+  "search_match_both": "Stichwort und Bedeutung",
+
+  "search_settings_title": "Suchindex",
+  "search_settings_meaning_title": "Suche nach Bedeutung",
+  "search_settings_state_ready": "Ein",
+  "search_settings_state_loading": "Startet",
+  "search_settings_state_loading_text": "Nur Stichwörter, bis das Modell geladen ist.",
+  "search_settings_state_degraded": "Nicht verfügbar",
+  "search_settings_state_degraded_text": "Nur Stichwörter. Behebe das Problem unten und starte Octavo neu.",
+  "search_settings_state_disabled": "Aus",
+  "search_settings_state_disabled_text": "Nur Stichwörter ({setting}).",
+  "search_settings_provider_local": "Eingebautes Modell, läuft auf diesem Server",
+  "search_settings_provider_openai": "OpenAI-kompatible API",
+  "search_settings_provider_none": "Keiner",
+  "search_settings_row_status": "Status",
+  "search_settings_row_model": "Sprachmodell",
+  "search_settings_row_problem": "Problem",
+  "search_settings_model_none": "Keines",
+  "search_settings_model_detail": "{provider}, {dimensions} Dimensionen",
+  "search_settings_index_title": "Index",
+  "search_settings_indexed": [
+    {
+      "declarations": ["input indexed", "input total", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{indexed} von {total} Seite indexiert",
+        "countPlural=other": "{indexed} von {total} Seiten indexiert"
+      }
+    }
+  ],
+  "search_settings_progress_aria": "Indexierte Seiten",
+  "search_settings_stat_passages": "Abschnitte",
+  "search_settings_stat_embedded": "Mit Bedeutung",
+  "search_settings_stat_embedded_hint": "Abschnitte, die das Sprachmodell gelesen hat",
+  "search_settings_stat_waiting": "Wartend",
+  "search_settings_stat_failed": "Fehlgeschlagen",
+  "search_settings_empty_pages": "Leere Seiten werden über ihren Titel gefunden.",
+  "search_settings_last_problem_title": "Letztes Problem",
+  "search_settings_last_problem_description": "Octavo versucht es von selbst erneut.",
+  "search_settings_last_problem_where": "{#link}{title}{/link}{#when}, {when}{/when}",
+  "search_settings_reindex_title": "Workspace neu indexieren",
+  "search_settings_reindex_description": "Sinnvoll nach einem Modellwechsel. Die Suche funktioniert währenddessen weiter.",
+  "search_settings_reindex": "Neu indexieren",
+  "search_settings_reindex_starting": "Wird gestartet…",
+  "search_settings_reindex_admins_only": "Nur Inhaber und Admins können neu indexieren.",
+  "search_settings_toast_reindex_started": "Neuindexierung gestartet",
+  "search_settings_toast_reindex_queued": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Seite eingereiht",
+        "countPlural=other": "{count} Seiten eingereiht"
+      }
+    }
+  ],
+  "search_settings_toast_reindex_failed": "Neuindexierung konnte nicht gestartet werden"
+}

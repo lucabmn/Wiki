@@ -1,0 +1,12 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "email_reset_subject": "Setz dein Octavo-Passwort zurück",
+  "email_reset_body": "Jemand möchte das Passwort für dieses Konto zurücksetzen. Der Link gilt eine Stunde. Wenn du das nicht warst, ignoriere diese E-Mail.",
+  "email_reset_action": "Neues Passwort wählen",
+  "email_verify_subject": "Bestätige deine E-Mail-Adresse",
+  "email_verify_body": "Bestätige {email}, um dein Octavo-Konto fertig einzurichten.",
+  "email_verify_action": "Adresse bestätigen",
+  "email_invite_subject": "{inviter} hat dich zu {workspace} auf Octavo eingeladen",
+  "email_invite_body": "{inviter} ({inviterEmail}) hat dich in den Workspace {workspace} eingeladen.",
+  "email_invite_action": "Einladung annehmen"
+}

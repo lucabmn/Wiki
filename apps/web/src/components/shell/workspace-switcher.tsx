@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { Logo } from "@octavo/ui/logo";
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from "@octavo/ui/menu";
@@ -5,6 +6,7 @@ import { toast } from "@octavo/ui/toast";
 import { CaretUpDown, Check, GearSix, Plus } from "@phosphor-icons/react";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { authErrorMessage } from "#/features/auth/auth-call.ts";
 import { authClient } from "#/lib/auth-client.ts";
 import { orpc } from "#/lib/orpc.ts";
 
@@ -12,7 +14,7 @@ const workspacesQuery = queryOptions({
   queryKey: ["workspaces"],
   queryFn: async () => {
     const { data, error } = await authClient.organization.list();
-    if (error) throw new Error(error.message ?? "Could not load your workspaces.");
+    if (error) throw new Error(authErrorMessage(error, m.shell_workspaces_load_failed()));
     return data;
   },
   staleTime: 60_000,
@@ -42,7 +44,11 @@ export function WorkspaceSwitcher({ compact }: { compact?: boolean }) {
     if (organizationId === workspace.id) return;
     const { error } = await authClient.organization.setActive({ organizationId });
     if (error) {
-      toast.add({ title: "Could not switch workspace", description: error.message, type: "error" });
+      toast.add({
+        title: m.shell_workspace_switch_failed(),
+        description: authErrorMessage(error),
+        type: "error",
+      });
       return;
     }
     // Every cached query belongs to the old workspace: start clean.
@@ -60,7 +66,7 @@ export function WorkspaceSwitcher({ compact }: { compact?: boolean }) {
           type="button"
           onPointerEnter={() => void refetch()}
           onFocus={() => void refetch()}
-          aria-label={`Workspace: ${workspace.name}. Switch workspace`}
+          aria-label={m.shell_workspace_switch_aria({ name: workspace.name })}
           className={cx(
             "flex h-10 min-w-0 items-center gap-2.5 rounded-md text-left hover:bg-hover",
             compact ? "w-10 justify-center" : "flex-1 px-2",
@@ -78,9 +84,9 @@ export function WorkspaceSwitcher({ compact }: { compact?: boolean }) {
         </button>
       }
     >
-      <MenuLabel>Workspaces</MenuLabel>
+      <MenuLabel>{m.shell_workspaces()}</MenuLabel>
       {isPending && !workspaces ? (
-        <MenuItem disabled>Loading…</MenuItem>
+        <MenuItem disabled>{m.common_loading()}</MenuItem>
       ) : (
         (workspaces ?? []).map((org) => (
           <MenuItem key={org.id} onClick={() => void switchTo(org.id)}>
@@ -95,11 +101,11 @@ export function WorkspaceSwitcher({ compact }: { compact?: boolean }) {
       <MenuSeparator />
       {canAdmin ? (
         <MenuItem icon={<GearSix size={16} />} onClick={() => void navigate({ to: "/settings/workspace" })}>
-          Workspace settings
+          {m.shell_workspace_settings()}
         </MenuItem>
       ) : null}
       <MenuItem icon={<Plus size={16} />} onClick={() => void navigate({ to: "/onboarding" })}>
-        Create workspace
+        {m.shell_workspace_create()}
       </MenuItem>
     </Menu>
   );

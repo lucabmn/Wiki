@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
 import { Field } from "@octavo/ui/field";
@@ -21,10 +22,10 @@ type Passkey = { id: string; name?: string | null; createdAt: Date | string; dev
 function defaultPasskeyName(): string {
   const ua = navigator.userAgent;
   if (/iPhone|iPad/.test(ua)) return "iPhone";
-  if (/Android/.test(ua)) return "Android phone";
+  if (/Android/.test(ua)) return m.security_passkeys_default_name_android();
   if (/Mac OS X/.test(ua)) return "Mac";
   if (/Windows/.test(ua)) return "Windows Hello";
-  return "Passkey";
+  return m.security_passkeys_default_name();
 }
 
 function NameDialog({
@@ -51,7 +52,7 @@ function NameDialog({
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = formText(new FormData(event.currentTarget), "name").trim();
-    if (!value) return setError("Give it a name.");
+    if (!value) return setError(m.security_passkeys_error_name());
     setError(null);
     save.mutate(value);
   }
@@ -68,17 +69,17 @@ function NameDialog({
       footer={
         <>
           <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button variant="primary" type="submit" form="passkey-name" disabled={save.isPending}>
-            {save.isPending ? <Spinner className="text-on-ink" label="Working" /> : null}
+            {save.isPending ? <Spinner className="text-on-ink" label={m.security_working()} /> : null}
             {action}
           </Button>
         </>
       }
     >
       <form id="passkey-name" onSubmit={onSubmit} noValidate className="flex flex-col gap-3">
-        <Field label="Name">
+        <Field label={m.security_passkeys_field_name()}>
           <Input
             name="name"
             value={name}
@@ -99,31 +100,40 @@ function RemovePasskey({ passkey, onRemoved }: { passkey: Passkey; onRemoved: ()
     mutationFn: () => authCall(authClient.passkey.deletePasskey({ id: passkey.id })),
     onSuccess: () => {
       setOpen(false);
-      toast.add({ title: "Passkey removed" });
+      toast.add({ title: m.security_passkeys_toast_removed() });
       onRemoved();
     },
     onError: (failure) =>
-      toast.add({ title: "Passkey not removed", description: failure.message, type: "error" }),
+      toast.add({
+        title: m.security_passkeys_toast_not_removed(),
+        description: failure.message,
+        type: "error",
+      }),
   });
-  const label = passkey.name || "this passkey";
+  const { name } = passkey;
   return (
     <Dialog
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <Button size="sm" aria-label={`Remove ${label}`}>
-          Remove
+        <Button
+          size="sm"
+          aria-label={
+            name ? m.security_passkeys_remove_aria({ name }) : m.security_passkeys_remove_aria_unnamed()
+          }
+        >
+          {m.security_passkeys_remove()}
         </Button>
       }
-      title={`Remove ${label}?`}
-      description="You can no longer sign in with it. Delete it from the device too."
+      title={name ? m.security_passkeys_remove_title({ name }) : m.security_passkeys_remove_title_unnamed()}
+      description={m.security_passkeys_remove_description()}
       footer={
         <>
           <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button variant="danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
-            Remove
+            {m.security_passkeys_remove()}
           </Button>
         </>
       }
@@ -141,38 +151,49 @@ export function PasskeysSection() {
   const supported = typeof window === "undefined" || typeof window.PublicKeyCredential !== "undefined";
 
   return (
-    <SettingsSection title="Passkeys" description="Sign in with fingerprint, face or device PIN.">
+    <SettingsSection title={m.security_passkeys_title()} description={m.security_passkeys_description()}>
       <div className="flex flex-col gap-4">
         {passkeys.isPending ? (
-          <p className="text-sm text-muted">Loading…</p>
+          <p className="text-sm text-muted">{m.common_loading()}</p>
         ) : passkeys.isError ? (
-          <p className="text-sm text-danger">Passkeys could not be loaded.</p>
+          <p className="text-sm text-danger">{m.security_passkeys_error_load()}</p>
         ) : passkeys.data.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-muted">
             <Fingerprint size={16} aria-hidden />
-            No passkeys yet
+            {m.security_passkeys_empty()}
           </p>
         ) : (
           <ul className="divide-y divide-line border-y border-line">
             {passkeys.data.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                 <div className="min-w-0 flex-1 basis-56">
-                  <p className="truncate text-sm font-medium text-fg">{p.name || "Unnamed passkey"}</p>
+                  <p className="truncate text-sm font-medium text-fg">
+                    {p.name || m.security_passkeys_unnamed()}
+                  </p>
                   <p className="mt-0.5 text-sm text-muted">
-                    Added {timeAgo(p.createdAt)}
-                    {p.deviceType === "multiDevice" ? " · Synced" : ""}
+                    {p.deviceType === "multiDevice"
+                      ? m.security_passkeys_added_synced({ when: timeAgo(p.createdAt) })
+                      : m.security_passkeys_added({ when: timeAgo(p.createdAt) })}
                   </p>
                 </div>
                 <div className="flex gap-2">
                   <NameDialog
                     trigger={
-                      <Button size="sm" variant="ghost" aria-label={`Rename ${p.name || "passkey"}`}>
-                        Rename
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={
+                          p.name
+                            ? m.security_passkeys_rename_aria({ name: p.name })
+                            : m.security_passkeys_rename_title()
+                        }
+                      >
+                        {m.security_passkeys_rename()}
                       </Button>
                     }
-                    title="Rename passkey"
+                    title={m.security_passkeys_rename_title()}
                     initial={() => p.name ?? ""}
-                    action="Save"
+                    action={m.common_save()}
                     onSave={async (name) => {
                       await authCall(authClient.passkey.updatePasskey({ id: p.id, name }));
                       await refresh();
@@ -189,20 +210,20 @@ export function PasskeysSection() {
             trigger={
               <Button className="self-start">
                 <Fingerprint size={16} aria-hidden />
-                Add passkey
+                {m.security_passkeys_add()}
               </Button>
             }
-            title="Add passkey"
+            title={m.security_passkeys_add()}
             initial={defaultPasskeyName}
-            action="Continue"
+            action={m.security_continue()}
             onSave={async (name) => {
               await authCall(authClient.passkey.addPasskey({ name }));
-              toast.add({ title: "Passkey added" });
+              toast.add({ title: m.security_passkeys_toast_added() });
               await refresh();
             }}
           />
         ) : (
-          <p className="text-sm text-muted">This browser does not support passkeys.</p>
+          <p className="text-sm text-muted">{m.security_passkeys_unsupported()}</p>
         )}
       </div>
     </SettingsSection>

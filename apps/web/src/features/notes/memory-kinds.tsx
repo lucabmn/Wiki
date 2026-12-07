@@ -1,4 +1,5 @@
-import { MEMORY_KIND_INFO, MEMORY_KINDS } from "@octavo/core/memory-kinds";
+import { MEMORY_KINDS } from "@octavo/core/memory-kinds";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { Menu, MenuRadioGroup, MenuRadioItem, MenuSeparator } from "@octavo/ui/menu";
 import {
@@ -28,8 +29,19 @@ const KIND_STYLE: Record<MemoryKindFilter, { icon: Icon; color: string }> = {
   untyped: { icon: CircleDashed, color: "var(--fg-subtle)" },
 };
 
-export const kindLabel = (kind: MemoryKindFilter) =>
-  kind === "untyped" ? "Untyped" : MEMORY_KIND_INFO[kind].label;
+/** The names shown in the app; `MEMORY_KIND_INFO` in core keeps the English ones the AI gets. */
+const KIND_LABEL: Record<MemoryKindFilter, () => string> = {
+  preference: m.notes_kind_preference,
+  fact: m.notes_kind_fact,
+  decision: m.notes_kind_decision,
+  status: m.notes_kind_status,
+  pitfall: m.notes_kind_pitfall,
+  howto: m.notes_kind_howto,
+  handoff: m.notes_kind_handoff,
+  untyped: m.notes_kind_untyped,
+};
+
+export const kindLabel = (kind: MemoryKindFilter) => KIND_LABEL[kind]();
 
 /** Accent mixed towards the text colour, so it reads on light and dark panels alike. */
 const ink = (kind: MemoryKindFilter) => `color-mix(in oklab, ${KIND_STYLE[kind].color} 78%, var(--fg))`;
@@ -92,7 +104,7 @@ export function KindMenu({
       trigger={
         <button
           type="button"
-          aria-label={`Kind: ${kindLabel(current)}. Change kind of ${title}`}
+          aria-label={m.notes_kind_menu_aria({ kind: kindLabel(current), title })}
           className={cx(
             "relative z-10 -mx-1 inline-flex h-6 items-center gap-1 rounded-sm px-1 text-xs font-medium",
             "transition-colors duration-(--dur-fast) hover:bg-active data-[popup-open]:bg-active",
@@ -122,7 +134,7 @@ export function KindMenu({
         <MenuSeparator />
         <MenuRadioItem value={NO_KIND} className="text-muted">
           <KindIcon kind="untyped" />
-          No kind
+          {m.notes_kind_none()}
         </MenuRadioItem>
       </MenuRadioGroup>
     </Menu>
@@ -166,7 +178,7 @@ export function KindChips({
     <div
       ref={ref}
       role="radiogroup"
-      aria-label="Kind"
+      aria-label={m.notes_kind_filter_aria()}
       onKeyDown={onKeyDown}
       className={cx("flex gap-1.5", className)}
     >
@@ -190,7 +202,7 @@ export function KindChips({
             )}
           >
             {chip.value ? <KindIcon kind={chip.value} tinted={!checked} /> : null}
-            {chip.value ? kindLabel(chip.value) : "All"}
+            {chip.value ? kindLabel(chip.value) : m.notes_kind_all()}
             <span className={cx("tabular-nums", checked ? "opacity-60" : "text-subtle")}>{chip.count}</span>
           </button>
         );

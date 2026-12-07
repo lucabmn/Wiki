@@ -19,6 +19,7 @@
     "@better-auth/sso": "catalog:",
     "@octavo/db": "workspace:*",
     "@octavo/env": "workspace:*",
+    "@octavo/i18n": "workspace:*",
     "@paralleldrive/cuid2": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",

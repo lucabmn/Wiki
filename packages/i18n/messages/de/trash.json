@@ -1,0 +1,13 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "trash_item_deleted": "{#link}{place}{/link}, gelöscht {#time/}",
+  "trash_restore": "Wiederherstellen",
+  "trash_delete_permanently": "Endgültig löschen",
+  "trash_delete_title": "Diese Seite endgültig löschen?",
+  "trash_delete_description": "„{title}“ und alle Unterseiten werden endgültig gelöscht.",
+  "trash_empty": "Der Papierkorb ist leer.",
+  "trash_toast_restored": "Wiederhergestellt",
+  "trash_toast_not_restored": "Nicht wiederhergestellt",
+  "trash_toast_deleted": "Gelöscht",
+  "trash_toast_not_deleted": "Nicht gelöscht"
+}

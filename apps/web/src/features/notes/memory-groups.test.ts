@@ -1,3 +1,5 @@
+import { getLocale } from "@octavo/i18n/locale";
+import { m } from "@octavo/i18n/messages";
 import { describe, expect, it } from "vite-plus/test";
 import { withKind, withoutMemory } from "./memory-cache.ts";
 import { dayLabel, groupTimeline, spansMonths } from "./memory-groups.ts";
@@ -7,14 +9,25 @@ import type { Memory, MemoryPages } from "./memory-params.ts";
 const now = new Date(2026, 11, 7, 12);
 const daysAgo = (n: number) => new Date(2026, 11, 7 - n, 9);
 
+// Labels follow the current locale, so the expected text is built the same way: "Friday", "Fri 27",
+// "Fri, Nov 27", "Nov 27, 2025" and "December" in English.
+const format = (options: Intl.DateTimeFormatOptions, date: Date) =>
+  new Intl.DateTimeFormat(getLocale(), options).format(date);
+const weekdayAndDay = (date: Date) =>
+  m.notes_day_weekday_day({ weekday: format({ weekday: "short" }, date), day: date.getDate() });
+const shortDate = (date: Date) => format({ weekday: "short", day: "numeric", month: "short" }, date);
+
 describe("dayLabel", () => {
   it("names recent days and dates older ones", () => {
-    expect(dayLabel(daysAgo(0), now, true)).toBe("Today");
-    expect(dayLabel(daysAgo(1), now, true)).toBe("Yesterday");
-    expect(dayLabel(daysAgo(3), now, true)).toBe("Friday");
-    expect(dayLabel(daysAgo(10), now, false)).toBe("Fri 27");
-    expect(dayLabel(daysAgo(10), now, true)).toBe("Fri, Nov 27");
-    expect(dayLabel(new Date(2025, 10, 27), now, true)).toBe("Nov 27, 2025");
+    expect(dayLabel(daysAgo(0), now, true)).toBe(m.notes_day_today());
+    expect(dayLabel(daysAgo(1), now, true)).toBe(m.notes_day_yesterday());
+    expect(dayLabel(daysAgo(3), now, true)).toBe(format({ weekday: "long" }, daysAgo(3)));
+    expect(dayLabel(daysAgo(10), now, false)).toBe(weekdayAndDay(daysAgo(10)));
+    expect(dayLabel(daysAgo(10), now, true)).toBe(shortDate(daysAgo(10)));
+    const lastYear = new Date(2025, 10, 27);
+    expect(dayLabel(lastYear, now, true)).toBe(
+      format({ day: "numeric", month: "short", year: "numeric" }, lastYear),
+    );
   });
 });
 
@@ -23,19 +36,21 @@ describe("groupTimeline", () => {
 
   it("groups consecutive items of a day and adds months for long ranges", () => {
     const months = groupTimeline(items, (m) => m.at, now);
-    expect(months.map((m) => m.label)).toEqual(["December", "November", "October"]);
+    expect(months.map((month) => month.label)).toEqual(
+      [0, 10, 40].map((n) => format({ month: "long" }, daysAgo(n))),
+    );
     expect(months[0]?.days.map((d) => [d.label, d.items.length])).toEqual([
-      ["Today", 2],
-      ["Yesterday", 1],
+      [m.notes_day_today(), 2],
+      [m.notes_day_yesterday(), 1],
     ]);
-    expect(months[1]?.days[0]?.label).toBe("Fri 27");
+    expect(months[1]?.days[0]?.label).toBe(weekdayAndDay(daysAgo(10)));
   });
 
   it("keeps one unlabelled group for short ranges", () => {
     const months = groupTimeline(items.slice(0, 4), (m) => m.at, now);
     expect(months).toHaveLength(1);
     expect(months[0]?.label).toBeNull();
-    expect(months[0]?.days.at(-1)?.label).toBe("Fri, Nov 27");
+    expect(months[0]?.days.at(-1)?.label).toBe(shortDate(daysAgo(10)));
   });
 
   it("needs four weeks and a month boundary for month labels", () => {

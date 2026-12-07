@@ -42,7 +42,7 @@ export async function listAudit(
   principal: Principal,
   options: { limit?: number; before?: Date } = {},
 ) {
-  assert(canManageWorkspace(principal), "Only workspace admins can read the audit log.");
+  assert(canManageWorkspace(principal), "access.admin_only", "Only workspace admins can read the audit log.");
   const limit = Math.min(options.limit ?? 50, 200);
   const rows = await db
     .select()

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "sso_description": "Mitglieder melden sich mit ihrer geschäftlichen E-Mail-Adresse an. Passwörter und Passkeys funktionieren weiterhin.",
+  "sso_providers_title": "Anbieter",
+  "sso_providers_error_load": "Die Anbieter konnten nicht geladen werden.",
+  "sso_providers_empty": "Noch keine Anbieter",
+  "sso_working": "Wird verarbeitet",
+  "sso_checking": "Wird geprüft",
+
+  "sso_kind_oidc_detail": "Okta, Google Workspace, Keycloak und andere",
+  "sso_kind_saml_detail": "ADFS und andere SAML-Anbieter",
+
+  "sso_add_provider": "Anbieter hinzufügen",
+  "sso_add_title": "SSO-Anbieter hinzufügen",
+  "sso_add_title_kind": "{provider} hinzufügen",
+  "sso_add_back": "Zurück",
+  "sso_add_toast_added": "{name} hinzugefügt",
+  "sso_add_error_domains": "Gib mindestens eine E-Mail-Domain ein.",
+  "sso_add_error_connection_id": "Gib eine ID für diese Verbindung ein.",
+  "sso_add_error_tenant_id": "Die Tenant ID ist eine GUID. Du findest sie in Entra auf der Seite „Übersicht“.",
+
+  "sso_field_domains": "E-Mail-Domains",
+  "sso_field_domains_hint": "Durch Kommas getrennt. Keine öffentlichen Domains wie gmail.com.",
+  "sso_field_domains_hint_edit": "Durch Kommas getrennt.",
+  "sso_field_domains_hint_verified": "Geänderte Domains musst du erneut verifizieren.",
+  "sso_field_connection_id": "Verbindungs-ID",
+  "sso_field_connection_id_hint": "Teil der Callback-URL.",
+  "sso_field_default_role": "Rolle für neue Mitglieder",
+  "sso_field_tenant_id": "Directory (tenant) ID",
+  "sso_field_application_id": "Application (client) ID",
+  "sso_field_client_id": "Client ID",
+  "sso_field_client_secret": "Client Secret",
+  "sso_field_client_secret_hint_entra": "Der „Wert“ des geheimen Clientschlüssels, nicht seine „Geheime ID“.",
+  "sso_field_issuer": "Issuer-URL",
+  "sso_field_issuer_hint": "Muss mit https beginnen.",
+  "sso_field_discovery_url": "Discovery-URL",
+  "sso_field_discovery_url_hint": "Nur nötig, wenn sie nicht unter dem Issuer liegt.",
+  "sso_field_scopes": "Scopes",
+  "sso_field_email_claim": "Claim für die E-Mail-Adresse",
+  "sso_field_name_claim": "Claim für den Namen",
+  "sso_field_entry_point": "Anmelde-URL (SSO URL)",
+  "sso_field_idp_entity_id": "Entity ID des Identitätsanbieters (Issuer)",
+  "sso_field_certificate": "Signaturzertifikat",
+  "sso_field_certificate_hint": "PEM oder Base64, aus den Metadaten des Anbieters.",
+  "sso_field_email_attribute": "Attribut für die E-Mail-Adresse",
+  "sso_field_name_attribute": "Attribut für den Namen",
+  "sso_field_new_certificate": "Neues Signaturzertifikat",
+  "sso_field_new_client_secret": "Neues Client Secret",
+  "sso_field_keep_current_hint": "Leer lassen, um das aktuelle zu behalten.",
+
+  "sso_edit": "Bearbeiten",
+  "sso_edit_title": "{name} bearbeiten",
+  "sso_edit_toast_saved": "Anbieter gespeichert",
+  "sso_edit_error_domains": "Mindestens eine E-Mail-Domain muss bleiben.",
+
+  "sso_remove": "Entfernen",
+  "sso_remove_title": "{name} entfernen?",
+  "sso_remove_description": "Personen mit {domains} können sich dann nicht mehr darüber anmelden. Passwörter und Passkeys funktionieren weiterhin.",
+  "sso_remove_toast_removed": "{name} entfernt",
+  "sso_remove_toast_not_removed": "Nicht entfernt",
+
+  "sso_verify_intro": [
+    {
+      "declarations": ["input domains", "input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Leg für {domains} einen DNS-TXT-Eintrag an, um nachzuweisen, dass die Domain dir gehört.",
+        "countPlural=other": "Leg für {domains} je einen DNS-TXT-Eintrag an, um nachzuweisen, dass die Domains dir gehören."
+      }
+    }
+  ],
+  "sso_verify_record_name": "Name des Eintrags",
+  "sso_verify_record_value": "Wert des Eintrags",
+  "sso_verify_check": "Eintrag prüfen",
+  "sso_verify_get_record": "DNS-Eintrag abrufen",
+  "sso_verify_toast_verified": "Domain verifiziert",
+  "sso_verify_error_not_found": "Eintrag noch nicht gefunden. DNS-Änderungen können eine Weile dauern.",
+
+  "sso_provider_active": "Aktiv",
+  "sso_provider_not_verified": "Domain nicht verifiziert",
+  "sso_provider_joins_as": [
+    {
+      "declarations": ["input role"],
+      "selectors": ["role"],
+      "match": {
+        "role=admin": "Neue Mitglieder kommen als Admins dazu",
+        "role=editor": "Neue Mitglieder kommen als Bearbeiter dazu",
+        "role=*": "Neue Mitglieder kommen als Betrachter dazu"
+      }
+    }
+  ],
+  "sso_provider_test": "Anmeldung testen",
+  "sso_provider_test_blocked": "Verifiziere zuerst die Domain",
+  "sso_provider_test_redirecting": "Weiterleitung",
+  "sso_provider_test_toast_failed": "Anmeldung konnte nicht gestartet werden",
+
+  "sso_values_summary": "Werte für deinen Identitätsanbieter",
+  "sso_values_acs_url": "ACS URL (Antwort-URL)",
+  "sso_values_sp_entity_id": "SP Entity ID (Audience)",
+  "sso_values_metadata_url": "SP-Metadaten-URL",
+  "sso_values_redirect_uri": "Redirect URI",
+  "sso_values_entra_hint": "Trag sie in Entra unter Authentifizierung › Web › Umleitungs-URIs ein. Erteile die Berechtigungen openid, email und profile."
+}

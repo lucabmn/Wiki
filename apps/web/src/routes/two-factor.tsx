@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Checkbox } from "@octavo/ui/checkbox";
 import { Field } from "@octavo/ui/field";
@@ -11,11 +12,12 @@ import { AuthLayout } from "#/features/auth/auth-layout.tsx";
 import { continuationUrl, FormError, safeRedirect, TextLink } from "#/features/auth/form-bits.tsx";
 import { authClient } from "#/lib/auth-client.ts";
 import { formText } from "#/lib/form.ts";
+import { pageTitle } from "#/lib/format.ts";
 
 export const Route = createFileRoute("/two-factor")({
   // Loose for the same reason as /login: a pending OAuth authorisation rides along in the query.
   validateSearch: z.looseObject({ redirect: z.string().max(2000).optional() }),
-  head: () => ({ meta: [{ title: "Two-step verification · Octavo" }] }),
+  head: () => ({ meta: [{ title: pageTitle(m.auth_two_factor_meta_title()) }] }),
   component: TwoFactorPage,
 });
 
@@ -33,7 +35,9 @@ function TwoFactorPage() {
     const code = formText(form, "code").replace(/\s+/g, "");
     const trustDevice = form.get("trust") === "on";
     if (!code) {
-      setError(method === "totp" ? "Enter the 6-digit code." : "Enter one of your backup codes.");
+      setError(
+        method === "totp" ? m.auth_two_factor_error_code_missing() : m.auth_two_factor_backup_subtitle(),
+      );
       return;
     }
     setPending(true);
@@ -46,12 +50,12 @@ function TwoFactorPage() {
       setPending(false);
       setError(
         failure.status === 429
-          ? "Too many attempts. Wait a minute, then try again."
+          ? m.common_error_rate_limited()
           : failure.status === 401 && /two factor|cookie|session/i.test(failure.message ?? "")
-            ? "This sign-in timed out. Go back and sign in again."
+            ? m.auth_two_factor_error_timed_out()
             : method === "totp"
-              ? "That code did not work. Enter the current one."
-              : "That backup code did not work. Each code works once.",
+              ? m.auth_two_factor_error_code()
+              : m.auth_two_factor_error_backup(),
       );
       return;
     }
@@ -63,15 +67,13 @@ function TwoFactorPage() {
 
   return (
     <AuthLayout
-      title="Two-step verification."
-      subtitle={
-        method === "totp" ? "Enter the code from your authenticator app." : "Enter one of your backup codes."
-      }
-      footer={<TextLink to="/login">Sign in as someone else</TextLink>}
+      title={m.auth_two_factor_title()}
+      subtitle={method === "totp" ? m.auth_two_factor_totp_subtitle() : m.auth_two_factor_backup_subtitle()}
+      footer={<TextLink to="/login">{m.auth_two_factor_other_account()}</TextLink>}
     >
       <form key={method} method="post" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         {method === "totp" ? (
-          <Field label="Authentication code">
+          <Field label={m.auth_two_factor_code_label()}>
             <Input
               name="code"
               inputMode="numeric"
@@ -85,7 +87,7 @@ function TwoFactorPage() {
             />
           </Field>
         ) : (
-          <Field label="Backup code">
+          <Field label={m.auth_two_factor_backup_label()}>
             <Input
               name="code"
               autoComplete="off"
@@ -100,12 +102,12 @@ function TwoFactorPage() {
         )}
         <label className="flex items-center gap-2.5 text-sm text-muted">
           <Checkbox name="trust" />
-          Trust this device for 30 days
+          {m.auth_two_factor_trust()}
         </label>
         <FormError>{error}</FormError>
         <Button type="submit" variant="primary" size="lg" disabled={pending} className="mt-1 w-full">
-          {pending ? <Spinner className="text-on-ink" label="Verifying" /> : null}
-          Verify
+          {pending ? <Spinner className="text-on-ink" label={m.auth_two_factor_verifying()} /> : null}
+          {m.auth_two_factor_submit()}
         </Button>
         <Button
           variant="ghost"
@@ -115,7 +117,7 @@ function TwoFactorPage() {
             setError(null);
           }}
         >
-          {method === "totp" ? "Use a backup code instead" : "Use the authenticator app instead"}
+          {method === "totp" ? m.auth_two_factor_use_backup() : m.auth_two_factor_use_totp()}
         </Button>
       </form>
     </AuthLayout>

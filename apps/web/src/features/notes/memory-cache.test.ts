@@ -1,3 +1,5 @@
+import { getLocale } from "@octavo/i18n/locale";
+import { m } from "@octavo/i18n/messages";
 import { describe, expect, it } from "vite-plus/test";
 import { aiProvenance } from "./marks.tsx";
 import { withoutMemory, withPatch, withPinnedPatch } from "./memory-cache.ts";
@@ -119,19 +121,39 @@ describe("withPinnedPatch", () => {
   });
 });
 
+// The expected text comes from the messages, so the tests hold in every language.
 describe("aiProvenance", () => {
+  const client = "Claude";
+
   it("names the AI client that wrote it", () => {
-    expect(aiProvenance(memory("a"))?.text).toBe("Written by Claude");
+    // "Written by Claude"
+    expect(aiProvenance(memory("a"))?.text).toBe(
+      m.notes_ai_text({ client, editor: "", verb: "written", after: "none" }),
+    );
   });
 
   it("says the AI edited it when a person created it", () => {
-    expect(aiProvenance(memory("a", { createdVia: null }))?.text).toBe("Edited by Claude");
+    // "Edited by Claude"
+    expect(aiProvenance(memory("a", { createdVia: null }))?.text).toBe(
+      m.notes_ai_text({ client, editor: "", verb: "edited", after: "none" }),
+    );
   });
 
   it("adds a later edit by a person", () => {
     const edited = memory("a", { aiEditedAt: at(9), updatedAt: at(10), updatedVia: null });
-    expect(aiProvenance(edited, "Jonas")?.text).toBe("Written by Claude · edited by Jonas");
-    expect(aiProvenance(edited)?.label).toMatch(/then edited by you$/);
+    // "Written by Claude · edited by Jonas"
+    expect(aiProvenance(edited, "Jonas")?.text).toBe(
+      m.notes_ai_text({ client, editor: "Jonas", verb: "written", after: "other" }),
+    );
+    // "Written by the AI client Claude on Dec 7, 2026, then edited by you"
+    const date = new Intl.DateTimeFormat(getLocale(), {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).format(at(9));
+    expect(aiProvenance(edited)?.label).toBe(
+      m.notes_ai_label({ client, editor: "", date, verb: "written", detail: "you" }),
+    );
   });
 
   it("is empty without AI involvement", () => {

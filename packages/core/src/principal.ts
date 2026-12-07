@@ -123,7 +123,8 @@ async function membership(db: Database, userId: string, organizationId: string) 
     )
     .where(and(eq(member.userId, userId), eq(member.organizationId, organizationId)))
     .limit(1);
-  if (!row || !isRole(row.role)) throw forbidden("You are not a member of this workspace.");
+  if (!row || !isRole(row.role))
+    throw forbidden("access.not_a_member", "You are not a member of this workspace.");
   const choice = choiceOf(row.personalMemoryEnabled);
   const fallback = row.aiMemoryDefault ?? "ask";
   const policy: WorkspacePolicy = {
@@ -171,7 +172,7 @@ export async function principalFromSession(
   db: Database,
   session: { userId: string; activeOrganizationId?: string | null | undefined },
 ): Promise<Principal> {
-  if (!session.activeOrganizationId) throw forbidden("Choose a workspace first.");
+  if (!session.activeOrganizationId) throw forbidden("access.no_workspace", "Choose a workspace first.");
   const m = await membership(db, session.userId, session.activeOrganizationId);
   return remember(
     {
@@ -205,7 +206,8 @@ export async function principalFromApiKey(
     scopes?: unknown;
     spaceIds?: unknown;
   };
-  if (typeof organizationId !== "string") throw forbidden("This API key is not bound to a workspace.");
+  if (typeof organizationId !== "string")
+    throw forbidden("api.key_unbound", "This API key is not bound to a workspace.");
   const m = await membership(db, key.userId, organizationId);
   return remember(
     {

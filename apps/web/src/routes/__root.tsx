@@ -1,3 +1,4 @@
+import { getLocale } from "@octavo/i18n/locale";
 import { Toaster } from "@octavo/ui/toast";
 import { TooltipProvider } from "@octavo/ui/tooltip";
 import type { QueryClient } from "@tanstack/react-query";
@@ -27,8 +28,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootDocument({ children }: { children: ReactNode }) {
   const { theme } = Route.useRouteContext();
   return (
-    // The theme comes from a cookie on the server, so the first paint is already right.
-    <html lang="en" data-theme={theme} suppressHydrationWarning>
+    // Theme and language come from cookies on the server, so the first paint is already right.
+    <html lang={getLocale()} data-theme={theme} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

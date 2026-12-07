@@ -13,7 +13,7 @@ import { appendAudit } from "@octavo/core/audit";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 import type { ApiContext } from "../context.ts";
-import { adminProcedure } from "../procedures.ts";
+import { adminProcedure, errorData } from "../procedures.ts";
 
 const RoleSchema = z.enum(SSO_DEFAULT_ROLES);
 const Secret = z.string().trim().min(1, "Enter the client secret.").max(2000);
@@ -95,7 +95,12 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
-    if (error instanceof SsoConfigError) throw new ORPCError("BAD_REQUEST", { message: error.message });
+    if (error instanceof SsoConfigError) {
+      throw new ORPCError("BAD_REQUEST", {
+        message: error.message,
+        data: errorData(error.reason, error.details),
+      });
+    }
     throw error;
   }
 }

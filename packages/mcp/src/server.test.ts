@@ -161,6 +161,9 @@ const setPersonalMemory = (userId: string, aiMemoryEnabled: boolean) =>
 const lastAudit = async () =>
   (await handle.db.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(1))[0];
 
+/** A well-formed id of no page: the last character changed (ids are random and may end in any). */
+const otherId = (id: string) => id.replace(/.$/, (last) => (last === "x" ? "y" : "x"));
+
 const ines = (scopes: Scope[] = [...ALL_SCOPES]) => person("u_ines", "editor", "oauth", scopes, "Claude");
 
 describe("octavo MCP server", () => {
@@ -900,12 +903,12 @@ describe("memory kinds, timeline, batch fetch and usage over MCP", () => {
     expect((await lastAudit())?.metadata).toMatchObject({ outcome: "invalid" });
     expect((await lastAudit())?.metadata).not.toHaveProperty("ref");
     expect(JSON.stringify(await lastAudit())).not.toContain("hunter2");
-    await call("fetch", { id: ids.deploy.replace(/.$/, "x") });
+    await call("fetch", { id: otherId(ids.deploy) });
     expect((await lastAudit())?.metadata).toMatchObject({ outcome: "not_found" });
     expect((await lastAudit())?.metadata).not.toHaveProperty("ref");
     // Without the notes scope nothing private is reachable, so a failed fetch keeps its ref for admins.
     const wikiOnly = await connect(ines(["wiki:read"]));
-    const missingId = handbookPageId.replace(/.$/, "x");
+    const missingId = otherId(handbookPageId);
     await wikiOnly.call("fetch", { id: missingId });
     expect((await lastAudit())?.metadata).toMatchObject({ ref: missingId, outcome: "not_found" });
   });

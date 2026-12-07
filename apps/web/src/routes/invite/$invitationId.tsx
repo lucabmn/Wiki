@@ -1,12 +1,15 @@
+import { m } from "@octavo/i18n/messages";
 import { Button, buttonClass } from "@octavo/ui/button";
 import { Spinner } from "@octavo/ui/spinner";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { authErrorMessage } from "#/features/auth/auth-call.ts";
 import { AuthLayout } from "#/features/auth/auth-layout.tsx";
 import { getInvitationInfo } from "#/features/auth/auth-server.ts";
 import { FormError } from "#/features/auth/form-bits.tsx";
 import { authClient } from "#/lib/auth-client.ts";
+import { pageTitle } from "#/lib/format.ts";
 import { sessionQuery } from "#/lib/session.ts";
 
 export const Route = createFileRoute("/invite/$invitationId")({
@@ -17,22 +20,15 @@ export const Route = createFileRoute("/invite/$invitationId")({
     ]);
     return { invitation, session };
   },
-  head: () => ({ meta: [{ title: "Invitation · Octavo" }] }),
+  head: () => ({ meta: [{ title: pageTitle(m.auth_invite_meta_title()) }] }),
   component: InvitePage,
 });
 
-const ROLE_WORDS: Record<string, string> = {
-  owner: "an owner",
-  admin: "an admin",
-  editor: "an editor",
-  viewer: "a viewer",
-};
-
-const ENDED: Record<string, string> = {
-  expired: "It has expired. Ask for a new one.",
-  accepted: "It was already accepted. Sign in to open the workspace.",
-  canceled: "It was withdrawn. Ask an admin if you still need access.",
-  rejected: "It was declined. Ask an admin for a new one.",
+const ENDED: Record<string, () => string> = {
+  expired: m.auth_invite_ended_expired,
+  accepted: m.auth_invite_ended_accepted,
+  canceled: m.auth_invite_ended_canceled,
+  rejected: m.auth_invite_ended_rejected,
 };
 
 function InvitePage() {
@@ -45,42 +41,48 @@ function InvitePage() {
 
   if (invitation.state === "missing") {
     return (
-      <AuthLayout
-        title="No entry for this invitation."
-        subtitle="The link is incomplete or the invitation is gone."
-      >
+      <AuthLayout title={m.auth_invite_missing_title()} subtitle={m.auth_invite_missing_subtitle()}>
         <Link to="/login" className={buttonClass("secondary", "lg", "w-full")}>
-          Go to sign in
+          {m.auth_invite_go_to_sign_in()}
         </Link>
       </AuthLayout>
     );
   }
   if (invitation.state !== "pending") {
     return (
-      <AuthLayout title={`Invitation to ${invitation.workspaceName}.`} subtitle={ENDED[invitation.state]}>
+      <AuthLayout
+        title={m.auth_invite_ended_title({ workspace: invitation.workspaceName })}
+        subtitle={ENDED[invitation.state]?.()}
+      >
         <Link to="/login" className={buttonClass("secondary", "lg", "w-full")}>
-          Go to sign in
+          {m.auth_invite_go_to_sign_in()}
         </Link>
       </AuthLayout>
     );
   }
 
-  const intro = `${invitation.inviterName} invited ${invitation.email} to join as ${ROLE_WORDS[invitation.role] ?? "a member"}.`;
+  // The role picks the sentence (a variant message): "as an owner" does not translate word by word.
+  const intro = m.auth_invite_intro({
+    inviter: invitation.inviterName,
+    email: invitation.email,
+    role: invitation.role,
+  });
+  const title = m.auth_join_title({ workspace: invitation.workspaceName });
   const here = `/invite/${invitationId}`;
 
   if (!session) {
     return (
-      <AuthLayout title={`Join ${invitation.workspaceName}.`} subtitle={intro}>
+      <AuthLayout title={title} subtitle={intro}>
         <div className="flex flex-col gap-2">
           <Link
             to="/signup"
             search={{ invitation: invitationId }}
             className={buttonClass("primary", "lg", "w-full")}
           >
-            Create an account
+            {m.auth_invite_create_account()}
           </Link>
           <Link to="/login" search={{ redirect: here }} className={buttonClass("secondary", "lg", "w-full")}>
-            I already have an account
+            {m.auth_invite_have_account()}
           </Link>
         </div>
       </AuthLayout>
@@ -95,7 +97,7 @@ function InvitePage() {
     const { data, error: failure } = await authClient.organization.acceptInvitation({ invitationId });
     if (failure || !data) {
       setPending(null);
-      setError(failure?.message ?? "The invitation could not be accepted. Try again.");
+      setError(authErrorMessage(failure, m.auth_invite_error_accept()));
       return;
     }
     await authClient.organization.setActive({ organizationId: data.member.organizationId });
@@ -112,19 +114,21 @@ function InvitePage() {
 
   return (
     <AuthLayout
-      title={`Join ${invitation.workspaceName}.`}
+      title={title}
       subtitle={
         sameAddress
           ? intro
-          : `This invitation is for ${invitation.email}. You are signed in as ${session.user.email}.`
+          : m.auth_invite_wrong_account({ invited: invitation.email, current: session.user.email })
       }
     >
       <div className="flex flex-col gap-3">
         <FormError>{error}</FormError>
         {sameAddress ? (
           <Button variant="primary" size="lg" className="w-full" disabled={pending !== null} onClick={accept}>
-            {pending === "accept" ? <Spinner className="text-on-ink" label="Joining" /> : null}
-            Join {invitation.workspaceName}
+            {pending === "accept" ? (
+              <Spinner className="text-on-ink" label={m.auth_invite_joining()} />
+            ) : null}
+            {m.auth_invite_join({ workspace: invitation.workspaceName })}
           </Button>
         ) : null}
         <Button
@@ -134,8 +138,8 @@ function InvitePage() {
           disabled={pending !== null}
           onClick={switchAccount}
         >
-          {pending === "signout" ? <Spinner label="Signing out" /> : null}
-          {sameAddress ? "Use another account" : "Switch account"}
+          {pending === "signout" ? <Spinner label={m.auth_invite_signing_out()} /> : null}
+          {sameAddress ? m.auth_invite_other_account() : m.auth_invite_switch_account()}
         </Button>
       </div>
     </AuthLayout>

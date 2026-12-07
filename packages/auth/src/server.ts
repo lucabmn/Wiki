@@ -7,11 +7,15 @@ import { sso } from "@better-auth/sso";
 import type { Database } from "@octavo/db";
 import * as schema from "@octavo/db/schema";
 import { env } from "@octavo/env";
+import { asLocale, getLocale, type Locale, localeFromCookieHeader, locales } from "@octavo/i18n/locale";
+import { m } from "@octavo/i18n/messages";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { setSessionCookie } from "better-auth/cookies";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { haveIBeenPwned, jwt, organization, twoFactor } from "better-auth/plugins";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { auditAuthEvent, auditTwoFactorEnabled, type HookContext, rememberPreviousRole } from "./audit.ts";
 import { actionMail, sendMail } from "./mail.ts";
 import { ac, isWorkspaceRole, roles } from "./permissions.ts";
@@ -78,10 +82,19 @@ function oauthPlugins(db: Database) {
   ];
 }
 
+/**
+ * The language of a mail: the one stored on the recipient's account, else the one of the request that
+ * triggers it (the acting person's cookie), else the default.
+ */
+const mailLocale = (stored: unknown): Locale => asLocale(stored) ?? getLocale();
+
 /** Workspace roles are single values; Better Auth would also accept lists and its default "member". */
 function assertWorkspaceRole(role: unknown) {
   if (!isWorkspaceRole(role)) {
-    throw new APIError("BAD_REQUEST", { message: "Choose one of the roles owner, admin, editor or viewer." });
+    throw new APIError("BAD_REQUEST", {
+      message: "Choose one of the roles owner, admin, editor or viewer.",
+      code: "INVALID_WORKSPACE_ROLE",
+    });
   }
 }
 
@@ -134,6 +147,12 @@ export function createAuth(db: Database) {
       // Sensitive changes (e.g. deleting the account) need a sign-in from the last 12 hours.
       freshAge: 12 * 60 * 60,
       cookieCache: { enabled: true, maxAge: 60 },
+    },
+    user: {
+      additionalFields: {
+        // Interface language. Null on accounts that never had one (older accounts): the cookie and the default decide.
+        locale: { type: "string", required: false, validator: { input: z.enum(locales).nullable() } },
+      },
     },
     account: {
       // Never link a Microsoft or SSO identity to an existing account on an unverified email claim.
@@ -199,12 +218,13 @@ export function createAuth(db: Database) {
       revokeSessionsOnPasswordReset: true,
       // Links open our own pages, which act only on a click (mail scanners never spend a token).
       sendResetPassword: async ({ user, token }) => {
+        const locale = mailLocale((user as { locale?: unknown }).locale);
         await sendMail({
           to: user.email,
-          subject: "Reset your Octavo password",
+          subject: m.email_reset_subject({}, { locale }),
           ...actionMail(
-            "Someone asked to reset the password for this account. The link is valid for one hour. If it was not you, ignore this mail.",
-            "Choose a new password",
+            m.email_reset_body({}, { locale }),
+            m.email_reset_action({}, { locale }),
             `${env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`,
           ),
         });
@@ -214,12 +234,13 @@ export function createAuth(db: Database) {
       sendOnSignUp: env.AUTH_REQUIRE_EMAIL_VERIFICATION,
       autoSignInAfterVerification: true,
       sendVerificationEmail: async ({ user, token }) => {
+        const locale = mailLocale((user as { locale?: unknown }).locale);
         await sendMail({
           to: user.email,
-          subject: "Confirm your email address",
+          subject: m.email_verify_subject({}, { locale }),
           ...actionMail(
-            `Confirm ${user.email} to finish setting up your Octavo account.`,
-            "Confirm address",
+            m.email_verify_body({ email: user.email }, { locale }),
+            m.email_verify_action({}, { locale }),
             `${env.APP_URL}/verify-email?token=${encodeURIComponent(token)}`,
           ),
         });
@@ -245,9 +266,12 @@ export function createAuth(db: Database) {
             if (viaSignUp && !path.startsWith("/sso/") && !(await maySignUp(db, candidate.email))) {
               throw new APIError("FORBIDDEN", {
                 message: "Sign-up is closed. Ask a workspace admin for an invitation.",
+                code: "SIGNUP_CLOSED",
               });
             }
-            return { data: { ...candidate, email: candidate.email.toLowerCase() } };
+            // The language the sign-up screens were shown in (the cookie) moves into the new account.
+            const locale = localeFromCookieHeader(ctx?.headers?.get("cookie")) ?? null;
+            return { data: { ...candidate, email: candidate.email.toLowerCase(), locale } };
           },
           after: async (created, ctx) => {
             // SSO places the user in the provider's workspace itself (organization provisioning).
@@ -278,12 +302,20 @@ export function createAuth(db: Database) {
         allowUserToCreateOrganization: env.DEPLOYMENT_MODE === "cloud",
         invitationExpiresIn: 7 * 24 * 60 * 60,
         sendInvitationEmail: async ({ id, email, inviter, organization: org }) => {
+          // The invited person may already have an account with a language; otherwise the inviter's is used.
+          const [recipient] = await db
+            .select({ locale: schema.user.locale })
+            .from(schema.user)
+            .where(eq(schema.user.email, email.toLowerCase()))
+            .limit(1);
+          const locale = mailLocale(recipient?.locale ?? (inviter.user as { locale?: unknown }).locale);
+          const names = { inviter: inviter.user.name, workspace: org.name };
           await sendMail({
             to: email,
-            subject: `${inviter.user.name} invited you to ${org.name} on Octavo`,
+            subject: m.email_invite_subject(names, { locale }),
             ...actionMail(
-              `${inviter.user.name} (${inviter.user.email}) invited you to the ${org.name} workspace.`,
-              "Accept invitation",
+              m.email_invite_body({ ...names, inviterEmail: inviter.user.email }, { locale }),
+              m.email_invite_action({}, { locale }),
               `${env.APP_URL}/invite/${id}`,
             ),
           });

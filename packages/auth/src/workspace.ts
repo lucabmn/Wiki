@@ -1,6 +1,8 @@
 import type { Database } from "@octavo/db";
 import { invitation, member, organization, user, workspaceSettings } from "@octavo/db/schema";
 import { env } from "@octavo/env";
+import { asLocale, DEFAULT_LOCALE } from "@octavo/i18n/locale";
+import { m } from "@octavo/i18n/messages";
 import { createId } from "@paralleldrive/cuid2";
 import { and, asc, count, eq, gt } from "drizzle-orm";
 import type { WorkspaceRole } from "./permissions.ts";
@@ -109,7 +111,7 @@ export async function createWorkspace(
  */
 export async function provisionWorkspaceFor(
   db: Database,
-  newUser: { id: string; name: string; email: string },
+  newUser: { id: string; name: string; email: string; locale?: unknown },
 ) {
   if (await hasPendingInvitation(db, newUser.email)) return;
   if (env.DEPLOYMENT_MODE === "self-hosted") {
@@ -129,8 +131,13 @@ export async function provisionWorkspaceFor(
       return;
     }
   }
-  const firstName = newUser.name.split(/\s+/)[0] || "My";
-  await createWorkspace(db, { name: `${firstName}'s workspace`, ownerId: newUser.id, onboarding: true });
+  const firstName = newUser.name.split(/\s+/)[0];
+  // A placeholder until the owner names the workspace on /onboarding, in the language they signed up in.
+  const locale = asLocale(newUser.locale) ?? DEFAULT_LOCALE;
+  const name = firstName
+    ? m.workspace_default_name({ firstName }, { locale })
+    : m.workspace_default_name_unnamed({}, { locale });
+  await createWorkspace(db, { name, ownerId: newUser.id, onboarding: true });
 }
 
 export async function firstMembership(db: Database, userId: string): Promise<string | undefined> {

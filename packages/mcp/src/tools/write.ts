@@ -232,6 +232,8 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext) {
             throw new DomainError(
               "INVALID",
               `Mode "${mode}" needs \`section\`: the heading of the section to change.`,
+              undefined,
+              "edit.section_required",
             );
           }
           const edit = { mode, markdown, ...(section ? { section } : {}) };

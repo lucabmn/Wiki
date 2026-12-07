@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { FileText, Globe, MagnifyingGlass } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -98,9 +99,9 @@ export function LinkPicker({
           aria-expanded="true"
           aria-controls={listId}
           aria-activedescendant={options.length ? optionId(active) : undefined}
-          aria-label="Page or web address"
+          aria-label={m.editor_link_field_aria()}
           aria-invalid={error || undefined}
-          placeholder="Search pages or paste a link"
+          placeholder={m.editor_link_field_placeholder()}
           onChange={(e) => {
             setValue(e.target.value);
             setIndex(0);
@@ -123,9 +124,14 @@ export function LinkPicker({
           className="h-11 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-subtle"
         />
       </div>
-      <div id={listId} role="listbox" aria-label="Link to" className="max-h-72 overflow-y-auto p-1">
+      <div
+        id={listId}
+        role="listbox"
+        aria-label={m.editor_link_list_aria()}
+        className="max-h-72 overflow-y-auto p-1"
+      >
         {recent && options.length ? (
-          <p className="px-2 pt-1.5 pb-1 text-xs text-subtle">Recent pages</p>
+          <p className="px-2 pt-1.5 pb-1 text-xs text-subtle">{m.editor_link_recent()}</p>
         ) : null}
         {options.map((option, i) => (
           <div
@@ -159,7 +165,11 @@ export function LinkPicker({
         ))}
         {!options.length ? (
           <p className={cx("px-2 py-2 text-sm", error ? "text-danger" : "text-muted")}>
-            {pages.isFetching ? "Searching…" : value.trim() ? "No page with that title" : "Type a page title"}
+            {pages.isFetching
+              ? m.editor_link_searching()
+              : value.trim()
+                ? m.editor_link_no_page()
+                : m.editor_link_type_title()}
           </p>
         ) : null}
       </div>

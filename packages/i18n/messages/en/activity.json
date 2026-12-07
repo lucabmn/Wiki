@@ -1,0 +1,13 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "activity_day_today": "Today",
+  "activity_day_yesterday": "Yesterday",
+  "activity_actor_someone": "Someone",
+  "activity_event_created": "{#actor}{actor}{/actor} created {#page}{title}{/page}",
+  "activity_event_updated": "{#actor}{actor}{/actor} updated {#page}{title}{/page}",
+  "activity_event_published": "{#actor}{actor}{/actor} published {#page}{title}{/page}",
+  "activity_event_commented": "{#actor}{actor}{/actor} commented on {#page}{title}{/page}",
+  "activity_event_trashed": "{#actor}{actor}{/actor} moved {#page}{title}{/page} to trash",
+  "activity_show_older": "Show older",
+  "activity_empty": "Quiet so far."
+}

@@ -1,4 +1,5 @@
 import type { TiptapNode } from "@octavo/core/markdown";
+import { m } from "@octavo/i18n/messages";
 import { CheckSquareOffset, type Icon, ListNumbers, UsersThree } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
@@ -21,46 +22,50 @@ const tasks: TiptapNode = {
   content: [{ type: "taskItem", attrs: { checked: false }, content: [p()] }],
 };
 
-const TEMPLATES: { label: string; icon: Icon; content: TiptapNode[] }[] = [
+// The outline is built when it is inserted, in the language of the person who clicks.
+const TEMPLATES: { id: string; label: () => string; icon: Icon; content: () => TiptapNode[] }[] = [
   {
-    label: "Meeting notes",
+    id: "meeting",
+    label: m.editor_template_meeting,
     icon: UsersThree,
-    content: [
-      h2("Attendees"),
+    content: () => [
+      h2(m.editor_template_meeting_attendees()),
       list("bulletList"),
-      h2("Agenda"),
+      h2(m.editor_template_meeting_agenda()),
       list("orderedList"),
-      h2("Notes"),
+      h2(m.editor_template_meeting_notes()),
       p(),
-      h2("Action items"),
+      h2(m.editor_template_meeting_actions()),
       tasks,
     ],
   },
   {
-    label: "How-to",
+    id: "howto",
+    label: m.editor_template_howto,
     icon: ListNumbers,
-    content: [
-      p("What this guide helps with, and who it is for."),
-      h2("Before you start"),
+    content: () => [
+      p(m.editor_template_howto_intro()),
+      h2(m.editor_template_howto_before()),
       list("bulletList"),
-      h2("Steps"),
+      h2(m.editor_template_howto_steps()),
       list("orderedList", 3),
-      h2("If something goes wrong"),
+      h2(m.editor_template_howto_trouble()),
       p(),
     ],
   },
   {
-    label: "Decision",
+    id: "decision",
+    label: m.editor_template_decision,
     icon: CheckSquareOffset,
-    content: [
-      { type: "callout", attrs: { kind: "info" }, content: [p("Status: proposed")] },
-      h2("Context"),
+    content: () => [
+      { type: "callout", attrs: { kind: "info" }, content: [p(m.editor_template_decision_status())] },
+      h2(m.editor_template_decision_context()),
       p(),
-      h2("Options"),
+      h2(m.editor_template_decision_options()),
       list("bulletList", 2),
-      h2("Decision"),
+      h2(m.editor_template_decision_outcome()),
       p(),
-      h2("Consequences"),
+      h2(m.editor_template_decision_consequences()),
       p(),
     ],
   },
@@ -72,17 +77,17 @@ export function StartingPoints({ editor }: { editor: Editor }) {
   if (!empty) return null;
   return (
     <div className="starting-points" contentEditable={false}>
-      <span className="text-sm text-subtle">Start from</span>
+      <span className="text-sm text-subtle">{m.editor_template_intro()}</span>
       {TEMPLATES.map((t) => (
         <button
-          key={t.label}
+          key={t.id}
           type="button"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             editor
               .chain()
               .focus()
-              .setContent({ type: "doc", content: t.content }, { emitUpdate: true })
+              .setContent({ type: "doc", content: t.content() }, { emitUpdate: true })
               .run();
             // The cursor goes to the first empty line of the outline.
             let target = 1;
@@ -96,7 +101,7 @@ export function StartingPoints({ editor }: { editor: Editor }) {
           className="starting-point"
         >
           <t.icon size={16} />
-          {t.label}
+          {t.label()}
         </button>
       ))}
     </div>

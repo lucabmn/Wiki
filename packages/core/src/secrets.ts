@@ -546,7 +546,7 @@ export function redactMemoryWrite(input: { title?: string | undefined; markdown?
     (title?.count && !hasMeaningfulText(title.text)) ||
     (markdown?.count && !hasMeaningfulText(markdown.text))
   ) {
-    throw invalid(NOTHING_LEFT, { redacted: count });
+    throw invalid("memory.nothing_left", NOTHING_LEFT, { redacted: count });
   }
   return { title: title?.text, markdown: markdown?.text, count };
 }

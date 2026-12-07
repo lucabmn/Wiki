@@ -1,5 +1,7 @@
+import { m } from "@octavo/i18n/messages";
 import { createFileRoute, redirect, useLocation } from "@tanstack/react-router";
 import { ConsentScreen } from "#/features/integrations/consent-screen.tsx";
+import { pageTitle } from "#/lib/format.ts";
 import { sessionQuery } from "#/lib/session.ts";
 
 /**
@@ -12,7 +14,7 @@ export const Route = createFileRoute("/oauth/consent")({
     if (!session) throw redirect({ to: "/login", search: { redirect: location.href } });
     return { session };
   },
-  head: () => ({ meta: [{ title: "Allow access · Octavo" }] }),
+  head: () => ({ meta: [{ title: pageTitle(m.auth_consent_meta_title()) }] }),
   component: ConsentRoute,
 });
 

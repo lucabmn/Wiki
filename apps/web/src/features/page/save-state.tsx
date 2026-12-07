@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Tooltip } from "@octavo/ui/tooltip";
 import { ArrowClockwise, CheckCircle, CloudArrowUp, CloudSlash, WarningCircle } from "@phosphor-icons/react";
 import type { SaveStatus } from "./use-autosave.ts";
@@ -24,14 +25,14 @@ export function SaveState({
   if (status === "pending" || status === "saving")
     body = (
       <span className="flex items-center gap-1.5 text-subtle">
-        <CloudArrowUp size={14} /> <span className={label}>Saving…</span>
+        <CloudArrowUp size={14} /> <span className={label}>{m.page_save_saving()}</span>
       </span>
     );
   else if (status === "offline")
     body = (
-      <Tooltip content="Your changes stay here and are saved when you are back online.">
+      <Tooltip content={m.page_save_offline_hint()}>
         <span className="flex items-center gap-1.5 text-muted" tabIndex={0}>
-          <CloudSlash size={14} /> <span className={label}>Offline</span>
+          <CloudSlash size={14} /> <span className={label}>{m.page_save_offline()}</span>
         </span>
       </Tooltip>
     );
@@ -42,26 +43,26 @@ export function SaveState({
         onClick={onResolve}
         className="flex items-center gap-1.5 rounded-sm px-1 font-medium text-danger hover:underline"
       >
-        <WarningCircle size={14} weight="fill" /> <span className={label}>Not saved</span>
+        <WarningCircle size={14} weight="fill" /> <span className={label}>{m.page_save_not_saved()}</span>
       </button>
     );
   else if (status === "error")
     body = (
-      <Tooltip content={errorMessage ?? "Saving failed."}>
+      <Tooltip content={errorMessage ?? m.page_save_failed()}>
         <button
           type="button"
           onClick={onRetry}
           className="flex items-center gap-1.5 rounded-sm px-1 font-medium text-danger hover:underline"
         >
-          <WarningCircle size={14} weight="fill" /> <span className={label}>Not saved</span>
-          <ArrowClockwise size={14} aria-label="Retry" />
+          <WarningCircle size={14} weight="fill" /> <span className={label}>{m.page_save_not_saved()}</span>
+          <ArrowClockwise size={14} aria-label={m.page_save_retry_aria()} />
         </button>
       </Tooltip>
     );
   else
     body = (
       <span className="flex items-center gap-1.5 text-subtle">
-        <CheckCircle size={14} /> <span className={label}>Saved</span>
+        <CheckCircle size={14} /> <span className={label}>{m.page_save_saved()}</span>
       </span>
     );
   return (

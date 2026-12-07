@@ -1,4 +1,6 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import type { AppOutputs } from "@octavo/api";
+import { m } from "@octavo/i18n/messages";
 import { ContextMenu } from "@octavo/ui/context-menu";
 import { cx } from "@octavo/ui/cx";
 import { IconButton } from "@octavo/ui/icon-button";
@@ -36,8 +38,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
 import { PublishNoteDialog } from "#/features/notes/publish-note-dialog.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
-import { errorMessage } from "./network-status.tsx";
 import { copyPageLink, pageUrl, treeInput, useFavoriteIds, usePageActions } from "./page-actions.ts";
 import {
   ancestorIds,
@@ -128,29 +130,29 @@ function RowMenuItems({
         icon={<ArrowSquareOut size={16} />}
         onClick={() => window.open(pageUrl(node.id), "_blank", "noopener")}
       >
-        Open in new tab
+        {m.shell_page_open_new_tab()}
       </MenuItem>
       <MenuItem icon={<LinkSimple size={16} />} onClick={() => void copyPageLink(node.id)}>
-        Copy link
+        {m.shell_page_copy_link()}
       </MenuItem>
       <MenuItem
         icon={<Star size={16} weight={isFavorite ? "fill" : "regular"} />}
         onClick={() => actions.favorite.mutate({ id: node.id, on: !isFavorite })}
       >
-        {isFavorite ? "Remove from favorites" : "Add to favorites"}
+        {isFavorite ? m.shell_page_favorite_remove() : m.shell_page_favorite_add()}
       </MenuItem>
       {canEdit ? (
         <>
           <MenuSeparator />
           <MenuItem icon={<Plus size={16} />} onClick={() => actions.createChild.mutate(node.id)}>
-            New page inside
+            {m.shell_page_new_inside()}
           </MenuItem>
           <MenuItem icon={<PencilSimple size={16} />} onClick={onRename}>
-            Rename
+            {m.shell_page_rename()}
           </MenuItem>
           {onPublish ? (
             <MenuItem icon={<UploadSimple size={16} />} onClick={onPublish}>
-              Publish
+              {m.shell_page_publish()}
             </MenuItem>
           ) : null}
           <MenuSeparator />
@@ -159,7 +161,7 @@ function RowMenuItems({
             icon={<Trash size={16} />}
             onClick={() => actions.trash.mutate({ id: node.id, title: node.title })}
           >
-            Move to trash
+            {m.shell_page_trash()}
           </MenuItem>
         </>
       ) : null}
@@ -177,7 +179,7 @@ function RenameInput({ title, onDone }: { title: string; onDone: (title: string 
   return (
     <input
       autoFocus
-      aria-label="Page title"
+      aria-label={m.shell_page_title_aria()}
       defaultValue={title}
       maxLength={200}
       onFocus={(e) => e.currentTarget.select()}
@@ -224,7 +226,7 @@ function PageRow({
     listeners,
     attributes,
   } = useDraggable({ id: node.id, disabled: !canEdit || renaming });
-  const title = node.title || "Untitled";
+  const title = node.title || m.common_untitled();
 
   const menuItems = (
     <RowMenuItems
@@ -286,7 +288,7 @@ function PageRow({
           {...listeners}
           // dnd-kit makes the activator a button for screen readers; this is a link that can also be moved.
           role="link"
-          aria-roledescription={canEdit ? "movable page" : undefined}
+          aria-roledescription={canEdit ? m.shell_page_movable_aria() : undefined}
           className={cx(
             "flex h-full min-w-0 flex-1 items-center rounded-sm pl-1 outline-offset-0",
             active && "font-medium",
@@ -298,12 +300,12 @@ function PageRow({
             <LockSimple
               size={11}
               weight="bold"
-              aria-label="Restricted"
+              aria-label={m.shell_page_restricted_aria()}
               className="ml-1.5 shrink-0 text-subtle"
             />
           ) : null}
           {node.status === "draft" ? (
-            <span className="ml-1.5 shrink-0 text-[11px] text-subtle">Draft</span>
+            <span className="ml-1.5 shrink-0 text-[11px] text-subtle">{m.shell_page_draft()}</span>
           ) : null}
         </Link>
       )}
@@ -311,7 +313,7 @@ function PageRow({
         <span className="absolute right-1 flex items-center">
           {canEdit ? (
             <IconButton
-              label={`New page inside ${title}`}
+              label={m.shell_page_new_inside_named({ title })}
               size="sm"
               className={cx("size-6", rowActionClass)}
               onClick={() => actions.createChild.mutate(node.id)}
@@ -322,7 +324,11 @@ function PageRow({
           <Menu
             align="start"
             trigger={
-              <IconButton label={`${title} options`} size="sm" className={cx("size-6", rowActionClass)}>
+              <IconButton
+                label={m.shell_options_named({ name: title })}
+                size="sm"
+                className={cx("size-6", rowActionClass)}
+              >
                 <DotsThree size={16} weight="bold" />
               </IconButton>
             }
@@ -372,7 +378,7 @@ export function PageTree({
   );
   const { isOpen, toggle, open } = useDisclosure(activePath);
   const rows = useMemo(() => visibleRows(buildTree(pages ?? []), isOpen), [pages, isOpen]);
-  const titleOf = (id: string | number) => pages?.find((p) => p.id === id)?.title || "Untitled";
+  const titleOf = (id: string | number) => pages?.find((p) => p.id === id)?.title || m.common_untitled();
 
   // A stable id keeps dnd-kit's aria-describedby identical on the server and the client.
   const dndId = useId();
@@ -390,7 +396,7 @@ export function PageTree({
   const move = useMutation({
     mutationFn: ({ id, target }: { id: string; target: Drop }) => {
       const input = moveInput(pages ?? [], target);
-      if (!input) throw new Error("That place no longer exists.");
+      if (!input) throw new Error(m.shell_tree_error_place_gone());
       return client.page.move({ id, ...input });
     },
     onMutate: ({ id, target }) => ({
@@ -400,7 +406,7 @@ export function PageTree({
       if (context?.previous) {
         queryClient.setQueryData(orpc.page.tree.queryKey({ input }), context.previous);
       }
-      toast.add({ title: "Page not moved", description: errorMessage(error), type: "error" });
+      toast.add({ title: m.shell_page_toast_not_moved(), description: errorMessage(error), type: "error" });
     },
     onSettled: () => actions.refresh(),
   });
@@ -428,26 +434,29 @@ export function PageTree({
     move.mutate({ id: String(event.active.id), target });
   }
 
-  if (isPending) return <TreeMessage indent={indent}>Loading pages…</TreeMessage>;
+  if (isPending) return <TreeMessage indent={indent}>{m.shell_tree_loading()}</TreeMessage>;
   if (isError) {
     return (
       <TreeMessage indent={indent}>
-        Pages did not load.{" "}
-        <button type="button" className="underline hover:text-fg" onClick={() => void refetch()}>
-          Retry
-        </button>
+        <ParaglideMessage
+          message={m.shell_tree_load_failed}
+          markup={{
+            retry: ({ children }) => (
+              <button type="button" className="underline hover:text-fg" onClick={() => void refetch()}>
+                {children}
+              </button>
+            ),
+          }}
+        />
       </TreeMessage>
     );
   }
   if (!rows.length)
-    return <TreeMessage indent={indent}>{personal ? "No notes yet" : "No pages yet"}</TreeMessage>;
-
-  const placementText: Record<DropPlacement, string> = {
-    before: "before",
-    after: "after",
-    inside: "inside",
-    "first-child": "at the top of",
-  };
+    return (
+      <TreeMessage indent={indent}>
+        {personal ? m.shell_tree_empty_notes() : m.shell_tree_empty_pages()}
+      </TreeMessage>
+    );
 
   return (
     <DndContext
@@ -463,20 +472,27 @@ export function PageTree({
       }}
       accessibility={{
         screenReaderInstructions: {
-          draggable:
-            "To move this page, press space. Arrow up and down choose a place: near the top of a row puts it before, the middle inside, the bottom after. Press space to drop or escape to cancel.",
+          draggable: m.shell_dnd_instructions(),
         },
         announcements: {
-          onDragStart: ({ active }) => `Picked up ${titleOf(active.id)}.`,
+          onDragStart: ({ active }) => m.shell_dnd_picked_up({ title: titleOf(active.id) }),
           onDragOver: ({ active, over }) =>
             over && drop
-              ? `${titleOf(active.id)} goes ${placementText[drop.placement]} ${titleOf(over.id)}.`
+              ? m.shell_dnd_over({
+                  title: titleOf(active.id),
+                  target: titleOf(over.id),
+                  placement: drop.placement,
+                })
               : undefined,
           onDragEnd: ({ active, over }) =>
             over && drop
-              ? `Moved ${titleOf(active.id)} ${placementText[drop.placement]} ${titleOf(over.id)}.`
-              : `${titleOf(active.id)} was not moved.`,
-          onDragCancel: ({ active }) => `Cancelled. ${titleOf(active.id)} was not moved.`,
+              ? m.shell_dnd_moved({
+                  title: titleOf(active.id),
+                  target: titleOf(over.id),
+                  placement: drop.placement,
+                })
+              : m.shell_dnd_not_moved({ title: titleOf(active.id) }),
+          onDragCancel: ({ active }) => m.shell_dnd_cancelled({ title: titleOf(active.id) }),
         },
       }}
     >

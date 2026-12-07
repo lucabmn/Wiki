@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import {
   highlightColor,
   imageAlign,
@@ -170,7 +171,11 @@ class Renderer {
         const level = Math.min(3, Math.max(1, Number(node.attrs?.level ?? 1)));
         const anchor =
           this.options.anchors && item ? (
-            <a href={`#${item.id}`} className="heading-anchor" aria-label={`Link to “${item.text}”`}>
+            <a
+              href={`#${item.id}`}
+              className="heading-anchor"
+              aria-label={m.page_content_heading_link_aria({ heading: item.text })}
+            >
               #
             </a>
           ) : null;
@@ -201,7 +206,7 @@ class Renderer {
                 checked={checked}
                 readOnly
                 disabled
-                aria-label={checked ? "Done" : "Not done"}
+                aria-label={checked ? m.page_content_task_done() : m.page_content_task_not_done()}
               />
             </label>
             <div>{this.children(node)}</div>
@@ -213,7 +218,7 @@ class Renderer {
       case "callout": {
         const kind = calloutKind(node.attrs?.kind);
         return (
-          <aside data-callout={kind} aria-label={CALLOUT_KINDS[kind].label}>
+          <aside data-callout={kind} aria-label={CALLOUT_KINDS[kind].label()}>
             <span data-callout-icon>
               {createElement(CALLOUT_KINDS[kind].icon, { size: 18, weight: "fill" })}
             </span>
@@ -242,7 +247,7 @@ class Renderer {
             <button
               type="button"
               className="image-zoom"
-              aria-label={alt ? `Enlarge image: ${alt}` : "Enlarge image"}
+              aria-label={alt ? m.page_content_image_enlarge_named({ alt }) : m.page_content_image_enlarge()}
               onClick={() => this.options.openImage({ src, alt, caption })}
             >
               <img
@@ -264,7 +269,7 @@ class Renderer {
         if (!fileId) return null;
         return (
           <AttachmentCard
-            name={str(a.name) || "File"}
+            name={str(a.name) || m.page_content_file_fallback()}
             size={typeof a.size === "number" ? a.size : null}
             fileId={fileId}
           />

@@ -1,4 +1,5 @@
 import { highlightColor, textColor } from "@octavo/core/markdown";
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import {
   ArrowArcLeft,
@@ -56,23 +57,23 @@ import { requestEditorUi } from "./ui-events.ts";
 const STYLES = [TEXT, ...HEADINGS];
 
 const ALIGNMENTS = [
-  { value: "left", label: "Align left", icon: TextAlignLeft, shortcut: "Mod-Shift-l" },
-  { value: "center", label: "Centre", icon: TextAlignCenter, shortcut: "Mod-Shift-e" },
-  { value: "right", label: "Align right", icon: TextAlignRight, shortcut: "Mod-Shift-r" },
-  { value: "justify", label: "Justify", icon: TextAlignJustify, shortcut: "Mod-Shift-j" },
+  { value: "left", label: m.editor_align_left, icon: TextAlignLeft, shortcut: "Mod-Shift-l" },
+  { value: "center", label: m.editor_align_center, icon: TextAlignCenter, shortcut: "Mod-Shift-e" },
+  { value: "right", label: m.editor_align_right, icon: TextAlignRight, shortcut: "Mod-Shift-r" },
+  { value: "justify", label: m.editor_align_justify, icon: TextAlignJustify, shortcut: "Mod-Shift-j" },
 ] as const;
 
 const MARKS = [
-  { name: "bold", label: "Bold", icon: TextB, shortcut: "Mod-b" },
-  { name: "italic", label: "Italic", icon: TextItalic, shortcut: "Mod-i" },
-  { name: "underline", label: "Underline", icon: TextUnderline, shortcut: "Mod-u" },
-  { name: "strike", label: "Strikethrough", icon: TextStrikethrough, shortcut: "Mod-Shift-s" },
+  { name: "bold", label: m.editor_mark_bold, icon: TextB, shortcut: "Mod-b" },
+  { name: "italic", label: m.editor_mark_italic, icon: TextItalic, shortcut: "Mod-i" },
+  { name: "underline", label: m.editor_mark_underline, icon: TextUnderline, shortcut: "Mod-u" },
+  { name: "strike", label: m.editor_mark_strike, icon: TextStrikethrough, shortcut: "Mod-Shift-s" },
 ] as const;
 
 const LISTS = [
-  { action: "bulletList", label: "Bulleted list", icon: ListBullets, shortcut: "Mod-Shift-8" },
-  { action: "orderedList", label: "Numbered list", icon: ListNumbers, shortcut: "Mod-Shift-7" },
-  { action: "taskList", label: "Checklist", icon: ListChecks, shortcut: "Mod-Shift-9" },
+  { action: "bulletList", label: m.editor_block_bullets, icon: ListBullets, shortcut: "Mod-Shift-8" },
+  { action: "orderedList", label: m.editor_block_numbers, icon: ListNumbers, shortcut: "Mod-Shift-7" },
+  { action: "taskList", label: m.editor_block_checklist, icon: ListChecks, shortcut: "Mod-Shift-9" },
 ] as const;
 
 const listItemType = (e: Editor) => (e.isActive("taskItem") ? "taskItem" : "listItem");
@@ -95,9 +96,10 @@ function useToolbarState(editor: Editor) {
       return {
         undo: can.undo(),
         redo: can.redo(),
-        style: STYLES.find((s) => s.isActive?.(e))?.label ?? (e.isActive("codeBlock") ? "Code" : "Text"),
+        // An id, not a label: the label is looked up while rendering.
+        style: STYLES.find((s) => s.isActive?.(e))?.id ?? (e.isActive("codeBlock") ? "code" : TEXT.id),
         canStyle: !e.isActive("table") || e.isActive("paragraph") || e.isActive("heading"),
-        marks: Object.fromEntries(MARKS.map((m) => [m.name, e.isActive(m.name)])) as Record<
+        marks: Object.fromEntries(MARKS.map((mark) => [mark.name, e.isActive(mark.name)])) as Record<
           (typeof MARKS)[number]["name"],
           boolean
         >,
@@ -133,14 +135,15 @@ type Group = {
 
 function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
   const run = (fn: () => void) => () => fn();
+  const styleLabel = STYLES.find((style) => style.id === s.style)?.label() ?? m.editor_toolbar_style_code();
   const styleItems = STYLES.map((style) => (
     <EditorMenuItem
       key={style.id}
       icon={<style.icon size={16} />}
-      checked={s.style === style.label}
+      checked={s.style === style.id}
       onClick={() => style.run(editor, ctx)}
     >
-      <span className={cx("style-preview", `style-${style.id}`)}>{style.label}</span>
+      <span className={cx("style-preview", `style-${style.id}`)}>{style.label()}</span>
     </EditorMenuItem>
   ));
   const alignItems = ALIGNMENTS.map((a) => (
@@ -156,14 +159,14 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
           : editor.chain().focus().setTextAlign(a.value).run()
       }
     >
-      {a.label}
+      {a.label()}
     </EditorMenuItem>
   ));
   const insertItems = (
     <>
       {CALLOUTS.map((c) => (
         <EditorMenuItem key={c.id} icon={<c.icon size={16} />} onClick={() => c.run(editor, ctx)}>
-          {c.label}
+          {c.label()}
         </EditorMenuItem>
       ))}
       <EditorMenuSeparator />
@@ -174,7 +177,7 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
           disabled={s.inCode}
           onClick={() => a.run(editor, ctx)}
         >
-          {a.label}
+          {a.label()}
         </EditorMenuItem>
       ))}
       <EditorMenuItem
@@ -182,7 +185,7 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
         disabled={s.inCode}
         onClick={() => requestEditorUi("emoji")}
       >
-        Emoji
+        {m.editor_emoji()}
       </EditorMenuItem>
     </>
   );
@@ -194,14 +197,14 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
       bar: (
         <>
           <ToolButton
-            label="Undo"
+            label={m.editor_toolbar_undo()}
             shortcut="Mod-z"
             disabled={!s.undo}
             icon={<ArrowArcLeft size={18} />}
             onClick={run(() => editor.chain().focus().undo().run())}
           />
           <ToolButton
-            label="Redo"
+            label={m.editor_toolbar_redo()}
             shortcut="Mod-Shift-z"
             disabled={!s.redo}
             icon={<ArrowArcRight size={18} />}
@@ -217,10 +220,10 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
         <EditorMenu
           trigger={
             <ToolButton
-              label="Text style"
-              aria-label={`Text style: ${s.style}`}
+              label={m.editor_toolbar_style()}
+              aria-label={m.editor_toolbar_style_current({ style: styleLabel })}
               disabled={!s.canStyle}
-              text={<span className="w-[5.5rem] truncate text-left">{s.style}</span>}
+              text={<span className="w-[5.5rem] truncate text-left">{styleLabel}</span>}
               caret
             />
           }
@@ -228,25 +231,25 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
           {styleItems}
         </EditorMenu>
       ),
-      menu: <EditorSubmenu label="Text style">{styleItems}</EditorSubmenu>,
+      menu: <EditorSubmenu label={m.editor_toolbar_style()}>{styleItems}</EditorSubmenu>,
     },
     {
       key: "marks",
       bar: (
         <>
-          {MARKS.map((m) => (
+          {MARKS.map((mark) => (
             <ToolButton
-              key={m.name}
-              label={m.label}
-              shortcut={m.shortcut}
-              active={s.marks[m.name]}
+              key={mark.name}
+              label={mark.label()}
+              shortcut={mark.shortcut}
+              active={s.marks[mark.name]}
               disabled={!s.canMark}
-              icon={<m.icon size={18} weight={m.name === "bold" ? "bold" : "regular"} />}
-              onClick={() => editor.chain().focus().toggleMark(m.name).run()}
+              icon={<mark.icon size={18} weight={mark.name === "bold" ? "bold" : "regular"} />}
+              onClick={() => editor.chain().focus().toggleMark(mark.name).run()}
             />
           ))}
           <ToolButton
-            label="Highlight"
+            label={m.editor_mark_highlight()}
             shortcut="Mod-Shift-h"
             active={Boolean(s.highlight)}
             disabled={!s.canMark}
@@ -268,16 +271,16 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
       ),
       menu: (
         <>
-          {MARKS.map((m) => (
+          {MARKS.map((mark) => (
             <EditorMenuItem
-              key={m.name}
-              icon={<m.icon size={16} />}
-              shortcut={m.shortcut}
-              checked={s.marks[m.name]}
+              key={mark.name}
+              icon={<mark.icon size={16} />}
+              shortcut={mark.shortcut}
+              checked={s.marks[mark.name]}
               disabled={!s.canMark}
-              onClick={() => editor.chain().focus().toggleMark(m.name).run()}
+              onClick={() => editor.chain().focus().toggleMark(mark.name).run()}
             >
-              {m.label}
+              {mark.label()}
             </EditorMenuItem>
           ))}
         </>
@@ -290,7 +293,7 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
           {LISTS.map((l) => (
             <ToolButton
               key={l.action}
-              label={l.label}
+              label={l.label()}
               shortcut={l.shortcut}
               active={s.lists[l.action]}
               disabled={s.inCode}
@@ -299,14 +302,14 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
             />
           ))}
           <ToolButton
-            label="Decrease indent"
+            label={m.editor_toolbar_outdent()}
             shortcut="Shift-Tab"
             disabled={!s.outdent}
             icon={<TextOutdent size={18} />}
             onClick={() => editor.chain().focus().liftListItem(listItemType(editor)).run()}
           />
           <ToolButton
-            label="Increase indent"
+            label={m.editor_toolbar_indent()}
             shortcut="Tab"
             disabled={!s.indent}
             icon={<TextIndent size={18} />}
@@ -324,7 +327,7 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
               disabled={s.inCode}
               onClick={() => toggleList(editor, l.action)}
             >
-              {l.label}
+              {l.label()}
             </EditorMenuItem>
           ))}
           <EditorMenuItem
@@ -332,14 +335,14 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
             disabled={!s.outdent}
             onClick={() => editor.chain().focus().liftListItem(listItemType(editor)).run()}
           >
-            Decrease indent
+            {m.editor_toolbar_outdent()}
           </EditorMenuItem>
           <EditorMenuItem
             icon={<TextIndent size={16} />}
             disabled={!s.indent}
             onClick={() => editor.chain().focus().sinkListItem(listItemType(editor)).run()}
           >
-            Increase indent
+            {m.editor_toolbar_indent()}
           </EditorMenuItem>
         </>
       ),
@@ -349,34 +352,39 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
       bar: (
         <EditorMenu
           trigger={
-            <ToolButton label="Alignment" disabled={!s.canAlign} icon={<AlignIcon size={18} />} caret />
+            <ToolButton
+              label={m.editor_toolbar_alignment()}
+              disabled={!s.canAlign}
+              icon={<AlignIcon size={18} />}
+              caret
+            />
           }
           className="min-w-44"
         >
           {alignItems}
         </EditorMenu>
       ),
-      menu: <EditorSubmenu label="Alignment">{alignItems}</EditorSubmenu>,
+      menu: <EditorSubmenu label={m.editor_toolbar_alignment()}>{alignItems}</EditorSubmenu>,
     },
     {
       key: "media",
       bar: (
         <>
           <ToolButton
-            label="Link"
+            label={m.editor_link()}
             shortcut="Mod-k"
             disabled={s.inCode}
             icon={<LinkSimple size={18} />}
             onClick={() => requestEditorUi("link")}
           />
           <ToolButton
-            label="Image"
+            label={IMAGE.label()}
             disabled={s.inCode}
             icon={<Image size={18} />}
             onClick={() => IMAGE.run(editor, ctx)}
           />
           <ToolButton
-            label="File"
+            label={FILE.label()}
             disabled={s.inCode}
             icon={<FileArrowUp size={18} />}
             onClick={() => FILE.run(editor, ctx)}
@@ -392,7 +400,7 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
             disabled={s.inCode}
             onClick={() => requestEditorUi("link")}
           >
-            Link
+            {m.editor_link()}
           </EditorMenuItem>
           {[IMAGE, FILE, TABLE].map((a) => (
             <EditorMenuItem
@@ -401,7 +409,7 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
               disabled={s.inCode}
               onClick={() => a.run(editor, ctx)}
             >
-              {a.label}
+              {a.label()}
             </EditorMenuItem>
           ))}
         </>
@@ -410,17 +418,26 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
     {
       key: "insert",
       bar: (
-        <EditorMenu trigger={<ToolButton label="Insert" icon={<Plus size={16} />} text="Insert" caret />}>
+        <EditorMenu
+          trigger={
+            <ToolButton
+              label={m.editor_toolbar_insert()}
+              icon={<Plus size={16} />}
+              text={m.editor_toolbar_insert()}
+              caret
+            />
+          }
+        >
           {insertItems}
         </EditorMenu>
       ),
-      menu: <EditorSubmenu label="Insert">{insertItems}</EditorSubmenu>,
+      menu: <EditorSubmenu label={m.editor_toolbar_insert()}>{insertItems}</EditorSubmenu>,
     },
     {
       key: "clear",
       bar: (
         <ToolButton
-          label="Clear formatting"
+          label={m.editor_toolbar_clear()}
           shortcut="Mod-\\"
           disabled={!s.canClear}
           icon={<Eraser size={18} />}
@@ -433,7 +450,7 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
           disabled={!s.canClear}
           onClick={() => editor.chain().focus().unsetAllMarks().unsetTextAlign().run()}
         >
-          Clear formatting
+          {m.editor_toolbar_clear()}
         </EditorMenuItem>
       ),
     },
@@ -465,7 +482,11 @@ export function EditorToolbar({
     all.splice(1, 0, {
       key: "block",
       bar: (
-        <EditorMenu trigger={<ToolButton label="Block" icon={<DotsSixVertical size={18} weight="bold" />} />}>
+        <EditorMenu
+          trigger={
+            <ToolButton label={m.editor_toolbar_block()} icon={<DotsSixVertical size={18} weight="bold" />} />
+          }
+        >
           <CurrentBlockItems editor={editor} pageId={pageId} />
         </EditorMenu>
       ),
@@ -505,7 +526,7 @@ export function EditorToolbar({
     <div
       ref={bar}
       role="toolbar"
-      aria-label="Formatting"
+      aria-label={m.editor_toolbar_aria()}
       aria-orientation="horizontal"
       onKeyDown={onKeyDown}
       className={cx("editor-toolbar color-scope", layout === "bottom" ? "is-bottom" : "is-top")}
@@ -523,7 +544,9 @@ export function EditorToolbar({
           <ToolDivider />
           <EditorMenu
             align="end"
-            trigger={<ToolButton label="More" icon={<DotsThree size={18} weight="bold" />} />}
+            trigger={
+              <ToolButton label={m.editor_toolbar_more()} icon={<DotsThree size={18} weight="bold" />} />
+            }
           >
             {hidden.map((group, i) => (
               <div key={group.key} className="contents">
@@ -538,7 +561,7 @@ export function EditorToolbar({
         <>
           <div className="tool-spacer" />
           <ToolButton
-            label="Keyboard shortcuts"
+            label={m.editor_shortcuts_title()}
             shortcut="Mod-/"
             icon={<Keyboard size={18} />}
             className="tool-help"

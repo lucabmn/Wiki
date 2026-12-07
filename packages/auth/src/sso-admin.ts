@@ -15,6 +15,7 @@ import {
   SSO_TOKEN_PREFIX,
   SsoConfigError,
   type SsoDefaultRole,
+  ssoError,
   ssoProvisioningRole,
   ssoUrls,
 } from "./sso.ts";
@@ -126,9 +127,10 @@ async function call<T>(promise: Promise<T>): Promise<T> {
   } catch (error) {
     if (isAPIError(error)) {
       const body = error.body as { message?: string } | undefined;
-      throw new SsoConfigError(
-        body?.message || error.message || "The identity provider settings were rejected.",
-      );
+      const message = body?.message || error.message;
+      // Better Auth's own sentence says more than ours, so it is shown as it is.
+      if (message) throw new SsoConfigError(message);
+      throw ssoError("sso.rejected", "The identity provider settings were rejected.");
     }
     throw error;
   }
@@ -140,7 +142,12 @@ async function findOwn(db: Database, organizationId: string, providerId: string)
     .from(ssoProvider)
     .where(and(eq(ssoProvider.providerId, providerId), eq(ssoProvider.organizationId, organizationId)))
     .limit(1);
-  if (!row) throw new SsoConfigError("That single sign-on provider does not exist in this workspace.");
+  if (!row) {
+    throw ssoError(
+      "sso.provider_not_found",
+      "That single sign-on provider does not exist in this workspace.",
+    );
+  }
   return row;
 }
 
@@ -190,7 +197,7 @@ export async function createSsoProvider(ctx: SsoContext, input: SsoProviderInput
   if (input.kind === "saml") {
     const entryPoint = input.entryPoint.trim();
     if (!/^https:\/\//.test(entryPoint) && !env.AUTH_TRUSTED_IDP_ORIGINS.includes(safeOrigin(entryPoint))) {
-      throw new SsoConfigError("The SAML sign-in URL must start with https://.");
+      throw ssoError("sso.saml_url_not_https", "The SAML sign-in URL must start with https://.");
     }
     const mapping = Object.fromEntries(
       Object.entries({ email: input.emailAttribute, name: input.nameAttribute }).filter(([, v]) => v?.trim()),

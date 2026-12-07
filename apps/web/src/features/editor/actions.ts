@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import {
   CaretCircleRight,
   CheckCircle,
@@ -29,10 +30,11 @@ export type ActionContext = { pageId: string };
 
 export type BlockAction = {
   id: string;
-  label: string;
+  /** A message, called while rendering so it follows the reader's language. */
+  label: () => string;
   icon: Icon;
-  /** Extra words the slash menu matches. */
-  keywords: string;
+  /** Extra words the slash menu matches, separated by spaces. */
+  keywords: () => string;
   /** Changes the block the cursor is in (true) or adds something new (false). */
   turnInto: boolean;
   isActive?: (editor: Editor) => boolean;
@@ -59,9 +61,9 @@ const isPlainParagraph = (e: Editor) =>
 function heading(level: 1 | 2 | 3, icon: Icon): BlockAction {
   return {
     id: `h${level}`,
-    label: `Heading ${level}`,
+    label: () => m.editor_block_heading({ level }),
     icon,
-    keywords: `h${level} heading title`,
+    keywords: () => `h${level} ${m.editor_block_heading_keywords()}`,
     turnInto: true,
     isActive: (e) => e.isActive("heading", { level }),
     run: (e) => {
@@ -71,12 +73,12 @@ function heading(level: 1 | 2 | 3, icon: Icon): BlockAction {
   };
 }
 
-function callout(kind: CalloutKind, label: string, icon: Icon): BlockAction {
+function callout(kind: CalloutKind, label: () => string, icon: Icon): BlockAction {
   return {
     id: `callout-${kind}`,
     label,
     icon,
-    keywords: `callout ${kind} note alert box highlight`,
+    keywords: () => `${kind} ${m.editor_block_callout_keywords()}`,
     turnInto: false,
     run: (e) => e.chain().focus().setCallout(kind).run(),
   };
@@ -84,9 +86,9 @@ function callout(kind: CalloutKind, label: string, icon: Icon): BlockAction {
 
 export const TEXT: BlockAction = {
   id: "text",
-  label: "Text",
+  label: m.editor_block_text,
   icon: TextT,
-  keywords: "paragraph normal body",
+  keywords: m.editor_block_text_keywords,
   turnInto: true,
   isActive: isPlainParagraph,
   run: (e) => {
@@ -100,9 +102,9 @@ export const HEADINGS = [heading(1, TextHOne), heading(2, TextHTwo), heading(3, 
 
 export const BULLET_LIST: BlockAction = {
   id: "bullets",
-  label: "Bulleted list",
+  label: m.editor_block_bullets,
   icon: ListBullets,
-  keywords: "ul unordered bullet list",
+  keywords: m.editor_block_bullets_keywords,
   turnInto: true,
   isActive: (e) => e.isActive("bulletList"),
   run: (e) => e.chain().focus().toggleBulletList().run(),
@@ -110,9 +112,9 @@ export const BULLET_LIST: BlockAction = {
 
 export const NUMBERED_LIST: BlockAction = {
   id: "numbers",
-  label: "Numbered list",
+  label: m.editor_block_numbers,
   icon: ListNumbers,
-  keywords: "ol ordered numbered list steps",
+  keywords: m.editor_block_numbers_keywords,
   turnInto: true,
   isActive: (e) => e.isActive("orderedList"),
   run: (e) => e.chain().focus().toggleOrderedList().run(),
@@ -120,9 +122,9 @@ export const NUMBERED_LIST: BlockAction = {
 
 export const CHECKLIST: BlockAction = {
   id: "checklist",
-  label: "Checklist",
+  label: m.editor_block_checklist,
   icon: CheckSquare,
-  keywords: "todo task checkbox tick",
+  keywords: m.editor_block_checklist_keywords,
   turnInto: true,
   isActive: (e) => e.isActive("taskList"),
   run: (e) => e.chain().focus().toggleTaskList().run(),
@@ -130,9 +132,9 @@ export const CHECKLIST: BlockAction = {
 
 export const QUOTE: BlockAction = {
   id: "quote",
-  label: "Quote",
+  label: m.editor_block_quote,
   icon: Quotes,
-  keywords: "blockquote citation",
+  keywords: m.editor_block_quote_keywords,
   turnInto: true,
   isActive: (e) => e.isActive("blockquote"),
   run: (e) => e.chain().focus().toggleBlockquote().run(),
@@ -140,71 +142,71 @@ export const QUOTE: BlockAction = {
 
 export const CODE_BLOCK: BlockAction = {
   id: "code",
-  label: "Code block",
+  label: m.editor_block_code,
   icon: Code,
-  keywords: "code snippet pre fence",
+  keywords: m.editor_block_code_keywords,
   turnInto: true,
   isActive: (e) => e.isActive("codeBlock"),
   run: (e) => e.chain().focus().toggleCodeBlock().run(),
 };
 
 export const CALLOUTS = [
-  callout("info", "Info box", Info),
-  callout("tip", "Tip box", CheckCircle),
-  callout("warning", "Warning box", Warning),
-  callout("danger", "Danger box", WarningOctagon),
+  callout("info", m.editor_block_callout_info, Info),
+  callout("tip", m.editor_block_callout_tip, CheckCircle),
+  callout("warning", m.editor_block_callout_warning, Warning),
+  callout("danger", m.editor_block_callout_danger, WarningOctagon),
 ];
 
 export const DIVIDER: BlockAction = {
   id: "divider",
-  label: "Divider",
+  label: m.editor_block_divider,
   icon: Minus,
-  keywords: "hr rule separator line",
+  keywords: m.editor_block_divider_keywords,
   turnInto: false,
   run: (e) => e.chain().focus().setHorizontalRule().run(),
 };
 
 export const TABLE: BlockAction = {
   id: "table",
-  label: "Table",
+  label: m.editor_block_table,
   icon: Table,
-  keywords: "table grid rows columns",
+  keywords: m.editor_block_table_keywords,
   turnInto: false,
   run: (e) => e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
 };
 
 export const IMAGE: BlockAction = {
   id: "image",
-  label: "Image",
+  label: m.editor_block_image,
   icon: Image,
-  keywords: "picture photo screenshot upload",
+  keywords: m.editor_block_image_keywords,
   turnInto: false,
   run: (e, ctx) => pickFiles(e, ctx.pageId, IMAGE_ACCEPT),
 };
 
 export const FILE: BlockAction = {
   id: "file",
-  label: "File",
+  label: m.editor_block_file,
   icon: FileArrowUp,
-  keywords: "attachment pdf upload document excel word zip",
+  keywords: m.editor_block_file_keywords,
   turnInto: false,
   run: (e, ctx) => pickFiles(e, ctx.pageId),
 };
 
 export const PAGE_LINK: BlockAction = {
   id: "page-link",
-  label: "Link to a page",
+  label: m.editor_block_page_link,
   icon: LinkSimple,
-  keywords: "link page mention reference",
+  keywords: m.editor_block_page_link_keywords,
   turnInto: false,
   run: () => requestEditorUi("link"),
 };
 
 export const SECTION: BlockAction = {
   id: "section",
-  label: "Collapsible section",
+  label: m.editor_block_section,
   icon: CaretCircleRight,
-  keywords: "details toggle collapse expand fold accordion",
+  keywords: m.editor_block_section_keywords,
   turnInto: false,
   run: (e) => e.chain().focus().setDetails().run(),
 };
@@ -244,8 +246,9 @@ export function filterActions(all: BlockAction[], query: string): BlockAction[] 
   if (!q) return all;
   return all
     .map((action) => {
-      const label = action.label.toLowerCase();
-      const words = `${action.keywords} ${action.id}`;
+      const label = action.label().toLowerCase();
+      // Translated keywords may be capitalised (German nouns).
+      const words = `${action.keywords()} ${action.id}`.toLowerCase();
       const score = label.startsWith(q) ? 3 : label.includes(q) ? 2 : words.includes(q) ? 1 : 0;
       return { action, score };
     })

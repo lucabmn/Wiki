@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { CaretUpDown } from "@phosphor-icons/react";
 import { Fragment, type ReactNode, useMemo, useState } from "react";
@@ -77,13 +78,19 @@ const ROW_TONE = {
   change: "border-mark",
 } as const;
 
-const ROW_LABEL = { add: "Added", del: "Removed", change: "Changed", same: undefined } as const;
+// Read out before the block, for people who cannot see the colour.
+const ROW_LABEL = {
+  add: m.inbox_diff_row_added,
+  del: m.inbox_diff_row_removed,
+  change: m.inbox_diff_row_changed,
+  same: undefined,
+} as const;
 
 function Row({ row }: { row: DiffRow }) {
   const label = ROW_LABEL[row.type];
   return (
     <div className={cx("relative border-l-2 py-1.5 pr-2 pl-4", ROW_TONE[row.type])}>
-      {label ? <span className="sr-only">{label}: </span> : null}
+      {label ? <span className="sr-only">{label()} </span> : null}
       {row.type === "change" ? (
         <BlockLine block={row.after}>
           <Words parts={row.words} />
@@ -106,7 +113,7 @@ function Collapsed({ segment }: { segment: Segment }) {
       className="my-1 flex w-full items-center gap-2 rounded-sm px-4 py-1 text-left text-xs text-subtle hover:bg-hover hover:text-muted"
     >
       <CaretUpDown size={12} />
-      {n} unchanged {n === 1 ? "block" : "blocks"}
+      {m.inbox_diff_unchanged({ count: n })}
     </button>
   );
 }
@@ -138,15 +145,15 @@ export function PageDiff({
       <div className="flex items-center gap-3 text-xs text-muted">
         {(
           [
-            ["changed", stats.changed, "bg-mark"],
-            ["added", stats.added, "bg-success"],
-            ["removed", stats.removed, "bg-danger"],
+            ["changed", m.inbox_diff_stat_changed, stats.changed, "bg-mark"],
+            ["added", m.inbox_diff_stat_added, stats.added, "bg-success"],
+            ["removed", m.inbox_diff_stat_removed, stats.removed, "bg-danger"],
           ] as const
-        ).map(([label, n, dot]) =>
+        ).map(([key, label, n, dot]) =>
           n ? (
-            <span key={label} className="flex items-center gap-1.5">
+            <span key={key} className="flex items-center gap-1.5">
               <span aria-hidden className={cx("size-2 rounded-full", dot)} />
-              {n} {label}
+              {label({ count: n })}
             </span>
           ) : null,
         )}
@@ -156,7 +163,7 @@ export function PageDiff({
           className="ml-auto rounded-sm px-1.5 py-0.5 hover:bg-hover hover:text-fg"
           aria-pressed={whole}
         >
-          {whole ? "Changes only" : "Whole page"}
+          {whole ? m.inbox_diff_show_changes() : m.inbox_diff_show_whole()}
         </button>
       </div>
       <div className="rounded-lg border border-line bg-base py-2 text-base leading-relaxed text-fg">
@@ -166,7 +173,7 @@ export function PageDiff({
             <ins className="no-underline">{titleAfter}</ins>
           </div>
         ) : null}
-        {nothing ? <p className="px-4 py-2 text-sm text-muted">No changes to the text.</p> : null}
+        {nothing ? <p className="px-4 py-2 text-sm text-muted">{m.inbox_diff_no_changes()}</p> : null}
         {segments.map((segment, i) =>
           segment.type === "collapsed" ? (
             <Collapsed key={`${whole}-${i}`} segment={segment} />

@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
 import { Field } from "@octavo/ui/field";
@@ -8,8 +9,8 @@ import { UploadSimple } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import { buildTree, type TreeNode } from "#/components/shell/page-tree.ts";
+import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
 const TOP = "top";
@@ -17,7 +18,7 @@ const TOP = "top";
 /** Pages of a space as select options, indented by depth. */
 function parentOptions(nodes: TreeNode[], depth = 0): { value: string; label: string }[] {
   return nodes.flatMap((node) => [
-    { value: node.id, label: `${" ".repeat(depth)}${node.title || "Untitled"}` },
+    { value: node.id, label: `${" ".repeat(depth)}${node.title || m.common_untitled()}` },
     ...parentOptions(node.children, depth + 1),
   ]);
 }
@@ -51,38 +52,38 @@ export function PublishNoteDialog({ note, open, onOpenChange }: PublishNoteDialo
       client.notes.publish({ id: note.id, spaceId, parentId: parentId === TOP ? null : parentId }),
     onSuccess: async () => {
       onOpenChange(false);
-      toast.add({ title: "Published" });
+      toast.add({ title: m.notes_publish_toast_done() });
       await queryClient.invalidateQueries();
       await navigate({ to: "/pages/$pageId", params: { pageId: note.id } });
     },
     onError: (error) =>
-      toast.add({ title: "Not published", description: errorMessage(error), type: "error" }),
+      toast.add({ title: m.notes_publish_toast_failed(), description: errorMessage(error), type: "error" }),
   });
 
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Publish “${note.title || "Untitled"}”`}
-      description="Its version history and comments are deleted."
+      title={m.notes_publish_title({ title: note.title || m.common_untitled() })}
+      description={m.notes_publish_description()}
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button variant="mark" disabled={!spaceId || publish.isPending} onClick={() => publish.mutate()}>
-            Publish
+            {m.notes_publish()}
           </Button>
         </>
       }
     >
       {spaces.data && !targets.length ? (
-        <p className="text-sm text-muted">There is no space you can write in.</p>
+        <p className="text-sm text-muted">{m.notes_publish_no_space()}</p>
       ) : (
         <div className="flex flex-col gap-4">
-          <Field label="Space">
+          <Field label={m.notes_publish_field_space()}>
             <Select
-              aria-label="Space"
+              aria-label={m.notes_publish_field_space()}
               value={spaceId}
               disabled={!targets.length}
               onValueChange={(id) => {
@@ -92,13 +93,13 @@ export function PublishNoteDialog({ note, open, onOpenChange }: PublishNoteDialo
               options={targets.map((s) => ({ value: s.id, label: s.name }))}
             />
           </Field>
-          <Field label="Inside">
+          <Field label={m.notes_publish_field_inside()}>
             <Select
-              aria-label="Inside"
+              aria-label={m.notes_publish_field_inside()}
               value={parentId}
               disabled={!spaceId}
               onValueChange={setParentId}
-              options={[{ value: TOP, label: "Top level" }, ...parents]}
+              options={[{ value: TOP, label: m.notes_publish_top_level() }, ...parents]}
             />
           </Field>
         </div>
@@ -117,10 +118,10 @@ export function PublishNoteButton({ pageId }: { pageId: string }) {
   if (!page?.isPrivate || !page.canEdit) return null;
   return (
     <>
-      <Tooltip content="Publish to a shared space">
+      <Tooltip content={m.notes_publish_tip()}>
         <Button size="sm" onClick={() => setOpen(true)}>
           <UploadSimple size={14} />
-          Publish
+          {m.notes_publish()}
         </Button>
       </Tooltip>
       {open ? <PublishNoteDialog note={page} open onOpenChange={setOpen} /> : null}

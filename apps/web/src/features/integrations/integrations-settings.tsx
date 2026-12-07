@@ -1,4 +1,6 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { MEMORY_RETENTION_MAX_MONTHS } from "@octavo/core/memory-options";
+import { m } from "@octavo/i18n/messages";
 import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
@@ -9,13 +11,12 @@ import { Plugs, WarningCircle } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import { SpaceScopeDialog, useSpaceSummary } from "#/features/access/space-scope.tsx";
 import { SettingsPage, SettingsSection } from "#/features/settings/settings-page.tsx";
 import { timeAgo } from "#/lib/format.ts";
 import { client, orpc } from "#/lib/orpc.ts";
-import { MEMORY_NAME } from "#/features/notes/marks.tsx";
 import { sinceLabel } from "#/features/notes/memory-params.ts";
+import { errorMessage } from "#/lib/errors.ts";
 import { ConnectGuides } from "./connect-guides.tsx";
 import { NotesScopeBadge } from "./scope-badges.tsx";
 import { ChangeFeed } from "./webhooks-settings.tsx";
@@ -36,31 +37,46 @@ function DisconnectButton({ connection }: { connection: Connection }) {
       queryClient.setQueryData<Connection[]>(key, (rows) =>
         rows?.filter((r) => !(r.clientId === connection.clientId && r.userId === connection.userId)),
       );
-      toast.add({ title: `${connection.clientName} disconnected` });
+      toast.add({ title: m.integrations_disconnect_toast_done({ client: connection.clientName }) });
       void queryClient.invalidateQueries({ queryKey: orpc.integration.key() });
     },
     onError: (error) =>
-      toast.add({ title: "Not disconnected", description: errorMessage(error), type: "error" }),
+      toast.add({
+        title: m.integrations_disconnect_toast_failed(),
+        description: errorMessage(error),
+        type: "error",
+      }),
   });
-  const whose = connection.mine ? "your account" : `${connection.userName}'s account`;
+  const names = { client: connection.clientName, user: connection.userName };
   return (
     <Dialog
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <Button size="sm" aria-label={`Disconnect ${connection.clientName} from ${whose}`}>
-          Disconnect
+        <Button
+          size="sm"
+          aria-label={
+            connection.mine
+              ? m.integrations_disconnect_aria_mine(names)
+              : m.integrations_disconnect_aria_other(names)
+          }
+        >
+          {m.integrations_disconnect()}
         </Button>
       }
-      title={`Disconnect ${connection.clientName}?`}
-      description={`It stops working for ${whose} right away.`}
+      title={m.integrations_disconnect_title(names)}
+      description={
+        connection.mine
+          ? m.integrations_disconnect_description_mine()
+          : m.integrations_disconnect_description_other(names)
+      }
       footer={
         <>
           <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button variant="danger" disabled={revoke.isPending} onClick={() => revoke.mutate()}>
-            Disconnect
+            {m.integrations_disconnect()}
           </Button>
         </>
       }
@@ -70,12 +86,12 @@ function DisconnectButton({ connection }: { connection: Connection }) {
 
 function Connections({ showOwner }: { showOwner: boolean }) {
   const { data: connections } = useQuery(orpc.integration.connections.queryOptions());
-  if (!connections) return <p className="text-sm text-muted">Loading…</p>;
+  if (!connections) return <p className="text-sm text-muted">{m.common_loading()}</p>;
   if (connections.length === 0) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted">
         <Plugs size={16} aria-hidden />
-        Nothing connected yet
+        {m.integrations_connections_empty()}
       </p>
     );
   }
@@ -97,17 +113,23 @@ function ConnectionRow({ connection: c, showOwner }: { connection: Connection; s
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
           {c.clientName}
           <Badge tone={c.scopes.includes("wiki:write") ? "mark" : "neutral"}>
-            {c.scopes.includes("wiki:write") ? "Read and write" : "Read only"}
+            {c.scopes.includes("wiki:write")
+              ? m.integrations_connection_read_write()
+              : m.integrations_connection_read_only()}
           </Badge>
           {c.scopes.includes("notes") ? <NotesScopeBadge /> : null}
           {c.spaceIds ? <Badge>{spaces}</Badge> : null}
         </p>
         <p className="mt-0.5 text-sm text-muted">
-          {showOwner ? `${c.mine ? "You" : c.userName} · ` : ""}
-          {c.redirectHost ? `${c.redirectHost} · ` : ""}
-          {c.lastUsedAt
-            ? `Last used ${timeAgo(c.lastUsedAt)}`
-            : `Connected ${timeAgo(c.connectedAt)}, not used yet`}
+          {[
+            showOwner ? (c.mine ? m.integrations_connection_owner_you() : c.userName) : null,
+            c.redirectHost,
+            c.lastUsedAt
+              ? m.integrations_connection_last_used({ when: timeAgo(c.lastUsedAt) })
+              : m.integrations_connection_unused({ when: timeAgo(c.connectedAt) }),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       </div>
       <div className="flex gap-2">
@@ -122,7 +144,7 @@ function ConnectionRow({ connection: c, showOwner }: { connection: Connection; s
                 spaceIds,
               });
               await queryClient.invalidateQueries({ queryKey: orpc.integration.connections.key() });
-              toast.add({ title: "Spaces saved" });
+              toast.add({ title: m.integrations_connection_toast_spaces_saved() });
             }}
           />
         ) : null}
@@ -210,14 +232,15 @@ function ChoiceSetting<T extends string>({
 
 type Workspace = Awaited<ReturnType<typeof client.workspace.get>>;
 const NO_CAP = "none";
-const CAP_OPTIONS = [
-  { value: NO_CAP, label: "No limit" },
-  ...MEMORY_RETENTION_MAX_MONTHS.map((m) => ({ value: String(m), label: `${m} months` })),
+const capOptions = () => [
+  { value: NO_CAP, label: m.integrations_memory_cap_none() },
+  ...MEMORY_RETENTION_MAX_MONTHS.map((months) => ({
+    value: String(months),
+    label: m.integrations_memory_cap_months({ count: months }),
+  })),
 ];
 
 type CapPreview = Awaited<ReturnType<typeof client.workspace.retentionCapPreview>>;
-const people = (n: number) => (n === 1 ? "1 person" : `${n} people`);
-const entries = (n: number) => (n === 1 ? "1 entry" : `${n} entries`);
 
 /** Asks before a lower cap deletes entries: how many, of how many people, and from when. */
 function CapConfirm({
@@ -243,26 +266,30 @@ function CapConfirm({
       onOpenChange={(open) => {
         if (!open) onCancel();
       }}
-      title={`Keep memory at most ${months} months?`}
+      title={m.integrations_memory_cap_confirm_title({ count: months })}
       description={
         error
-          ? `Could not check what this deletes. ${errorMessage(error)}`
+          ? m.integrations_memory_cap_confirm_error({ reason: errorMessage(error) })
           : preview
-            ? `${entries(preview.entries)} of ${people(preview.people)} will be deleted on ${sinceLabel(preview.deleteOn)}. They can restore them from the trash until then.`
+            ? m.integrations_memory_cap_confirm_deletes({
+                entries: preview.entries,
+                people: preview.people,
+                date: sinceLabel(preview.deleteOn),
+              })
             : undefined
       }
       footer={
         <>
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           {error ? (
             <Button disabled={retrying} onClick={onRetry}>
-              {retrying ? "Checking…" : "Try again"}
+              {retrying ? m.integrations_memory_cap_confirm_checking() : m.common_try_again()}
             </Button>
           ) : (
             <Button variant="danger" onClick={onConfirm}>
-              Set {months} months
+              {m.integrations_memory_cap_confirm_set({ count: months })}
             </Button>
           )}
         </>
@@ -308,7 +335,11 @@ function MemoryDefaults({ manage, enabled }: { manage: boolean; enabled: boolean
     },
     onError: (error, _patch, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(key, ctx.previous);
-      toast.add({ title: "Setting not saved", description: errorMessage(error), type: "error" });
+      toast.add({
+        title: m.integrations_setting_toast_not_saved(),
+        description: errorMessage(error),
+        type: "error",
+      });
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: orpc.workspace.key() });
@@ -319,27 +350,25 @@ function MemoryDefaults({ manage, enabled }: { manage: boolean; enabled: boolean
   return (
     <>
       <ChoiceSetting
-        title="Memory for new people"
-        description="Until someone turns it on or off themselves."
+        title={m.integrations_memory_default_title()}
+        description={m.integrations_memory_default_description()}
         value={workspace.aiMemoryDefault}
         options={[
-          { value: "ask", label: "Ask each person" },
-          { value: "on", label: "On" },
+          { value: "ask", label: m.integrations_memory_default_ask() },
+          { value: "on", label: m.integrations_memory_default_on() },
         ]}
         disabled={disabled}
         onChange={(aiMemoryDefault) => update.mutate({ aiMemoryDefault })}
       />
       <ChoiceSetting
-        title="Keep memory at most"
+        title={m.integrations_memory_cap_title()}
         description={
-          check.isPending
-            ? "Checking what this deletes…"
-            : "Unused entries are deleted for everyone after this, pinned ones too."
+          check.isPending ? m.integrations_memory_cap_checking() : m.integrations_memory_cap_description()
         }
         value={
           workspace.memoryRetentionMaxMonths === null ? NO_CAP : String(workspace.memoryRetentionMaxMonths)
         }
-        options={CAP_OPTIONS}
+        options={capOptions()}
         disabled={disabled || check.isPending}
         onChange={(value) => chooseCap(value === NO_CAP ? null : Number(value))}
       />
@@ -377,7 +406,11 @@ function AiSwitches({ status }: { status: Status }) {
     },
     onError: (error, _patch, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(key, ctx.previous);
-      toast.add({ title: "Setting not saved", description: errorMessage(error), type: "error" });
+      toast.add({
+        title: m.integrations_setting_toast_not_saved(),
+        description: errorMessage(error),
+        type: "error",
+      });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: orpc.workspace.key() }),
   });
@@ -385,100 +418,140 @@ function AiSwitches({ status }: { status: Status }) {
   return (
     <div className="divide-y divide-line border-y border-line">
       <Setting
-        title="AI access"
-        description="Search and read, only what the connecting person can see."
+        title={m.integrations_setting_access_title()}
+        description={m.integrations_setting_access_description()}
         checked={status.aiAccessEnabled}
         disabled={!manage}
         onChange={(aiAccessEnabled) => update.mutate({ aiAccessEnabled })}
       />
       <Setting
-        title="Allow AI to write"
-        description="Create and edit pages, only where that person can edit."
+        title={m.integrations_setting_write_title()}
+        description={m.integrations_setting_write_description()}
         checked={status.aiAccessEnabled && status.aiWriteEnabled}
         disabled={!manage || !status.aiAccessEnabled}
         onChange={(aiWriteEnabled) => update.mutate({ aiWriteEnabled })}
       />
       <Setting
-        title="Approve AI changes"
+        title={m.integrations_setting_review_title()}
         description={
-          <>
-            AI changes to shared pages wait in the person's{" "}
-            <Link to="/inbox" className="text-fg underline-offset-2 hover:underline">
-              Inbox
-            </Link>{" "}
-            until they approve them.
-          </>
+          <ParaglideMessage
+            message={m.integrations_setting_review_description}
+            markup={{
+              link: ({ children }) => (
+                <Link to="/inbox" className="text-fg underline-offset-2 hover:underline">
+                  {children}
+                </Link>
+              ),
+            }}
+          />
         }
         checked={status.aiAccessEnabled && status.aiWriteEnabled && status.aiWriteReview}
         disabled={!manage || !status.aiAccessEnabled || !status.aiWriteEnabled}
         onChange={(aiWriteReview) => update.mutate({ aiWriteReview })}
       />
       <Setting
-        title={MEMORY_NAME}
-        description="Let AI remember and recall in each person's private notes."
+        title={m.nav_memory()}
+        description={m.integrations_setting_memory_description()}
         checked={status.aiAccessEnabled && status.aiMemoryEnabled}
         disabled={!manage || !status.aiAccessEnabled}
         onChange={(aiMemoryEnabled) => update.mutate({ aiMemoryEnabled })}
       />
       <MemoryDefaults manage={manage} enabled={status.aiAccessEnabled && status.aiMemoryEnabled} />
-      {manage ? null : <p className="py-3 text-sm text-muted">Only owners and admins can change these.</p>}
+      {manage ? null : <p className="py-3 text-sm text-muted">{m.integrations_setting_admins_only()}</p>}
     </div>
   );
 }
 
-// [done, refused]
-const VERBS: Record<string, [string, string]> = {
-  "ai.search": ["searched", "tried to search"],
-  "ai.fetch": ["read", "tried to read"],
-  "ai.list_spaces": ["listed spaces", "tried to list spaces"],
-  "ai.list_pages": ["listed pages in", "tried to list pages in"],
-  "ai.page_create": ["created", "tried to create a page"],
-  "ai.page_update": ["edited", "tried to edit"],
+// One sentence per action and outcome; each has a variant with and without the name of its target.
+type TargetSentence = typeof m.integrations_activity_fetch;
+const SENTENCES: Record<
+  string,
+  { done: TargetSentence; refused: TargetSentence; proposed?: TargetSentence }
+> = {
+  "ai.fetch": { done: m.integrations_activity_fetch, refused: m.integrations_activity_fetch_refused },
+  "ai.list_pages": {
+    done: m.integrations_activity_list_pages,
+    refused: m.integrations_activity_list_pages_refused,
+  },
+  "ai.page_create": {
+    done: m.integrations_activity_page_create,
+    refused: m.integrations_activity_page_create_refused,
+    proposed: m.integrations_activity_page_create_proposed,
+  },
+  "ai.page_update": {
+    done: m.integrations_activity_page_update,
+    refused: m.integrations_activity_page_update_refused,
+    proposed: m.integrations_activity_page_update_proposed,
+  },
 };
-const PROPOSED: Record<string, string> = {
-  "ai.page_create": "proposed a page",
-  "ai.page_update": "proposed an edit to",
-};
+
+const actor = ({ children }: { children?: ReactNode }) => (
+  <span className="font-medium text-fg">{children}</span>
+);
 
 function describe(row: Activity): ReactNode {
   const refused = row.metadata.outcome !== undefined && row.metadata.outcome !== "ok";
-  const verb =
-    (row.metadata.proposal === true && !refused ? PROPOSED[row.action] : undefined) ??
-    VERBS[row.action]?.[refused ? 1 : 0] ??
-    row.action.replace(/^ai\./, "").replace(/_/g, " ");
-  const query = row.action === "ai.search" ? row.metadata.query : null;
-  const target =
-    typeof query === "string"
-      ? `for “${query}”`
-      : row.targetLabel
-        ? row.targetLabel
-        : row.targetId
-          ? "a page"
-          : null;
-  const pageLink =
-    row.targetType === "page" && row.targetId && row.metadata.outcome === "ok" ? (
+  const linked = row.targetType === "page" && row.targetId && row.metadata.outcome === "ok";
+  const target = ({ children }: { children?: ReactNode }) =>
+    linked && row.targetId ? (
       <Link
         to="/pages/$pageId"
         params={{ pageId: row.targetId }}
         className="text-fg underline-offset-2 hover:underline"
       >
-        {target}
+        {children}
       </Link>
     ) : (
-      target
+      children
     );
+  const inputs = {
+    actor: row.actorLabel,
+    target: row.targetLabel ?? "",
+    named: row.targetLabel ? "yes" : "no",
+  };
+
+  if (row.action === "ai.search") {
+    const query = row.metadata.query;
+    if (typeof query === "string") {
+      const message: typeof m.integrations_activity_search_query = refused
+        ? m.integrations_activity_search_query_refused
+        : m.integrations_activity_search_query;
+      return (
+        <ParaglideMessage message={message} inputs={{ actor: row.actorLabel, query }} markup={{ actor }} />
+      );
+    }
+    const message: typeof m.integrations_activity_search = refused
+      ? m.integrations_activity_search_refused
+      : m.integrations_activity_search;
+    return <ParaglideMessage message={message} inputs={{ actor: row.actorLabel }} markup={{ actor }} />;
+  }
+  if (row.action === "ai.list_spaces") {
+    const message: typeof m.integrations_activity_list_spaces = refused
+      ? m.integrations_activity_list_spaces_refused
+      : m.integrations_activity_list_spaces;
+    return <ParaglideMessage message={message} inputs={{ actor: row.actorLabel }} markup={{ actor }} />;
+  }
+  const sentences = SENTENCES[row.action];
+  if (sentences) {
+    const message =
+      (row.metadata.proposal === true && !refused ? sentences.proposed : undefined) ??
+      (refused ? sentences.refused : sentences.done);
+    return <ParaglideMessage message={message} inputs={inputs} markup={{ actor, target }} />;
+  }
+  // An action without a sentence of its own shows its identifier.
   return (
-    <>
-      <span className="font-medium text-fg">{row.actorLabel}</span> {verb}
-      {pageLink ? <> {pageLink}</> : null}
-    </>
+    <ParaglideMessage
+      message={m.integrations_activity_other}
+      inputs={{ ...inputs, action: row.action.replace(/^ai\./, "").replace(/_/g, " ") }}
+      markup={{ actor, target }}
+    />
   );
 }
 
 function RecentActivity() {
   const { data: rows } = useQuery(orpc.integration.activity.queryOptions({ input: { limit: 20 } }));
-  if (!rows) return <p className="text-sm text-muted">Loading…</p>;
-  if (rows.length === 0) return <p className="text-sm text-muted">No AI activity yet.</p>;
+  if (!rows) return <p className="text-sm text-muted">{m.common_loading()}</p>;
+  if (rows.length === 0) return <p className="text-sm text-muted">{m.integrations_activity_empty()}</p>;
   return (
     <>
       <ul className="divide-y divide-line border-y border-line">
@@ -491,7 +564,7 @@ function RecentActivity() {
               {describe(row)}
               {row.metadata.outcome && row.metadata.outcome !== "ok" ? (
                 <Badge tone="danger" className="ml-2">
-                  Refused
+                  {m.integrations_activity_refused()}
                 </Badge>
               ) : null}
             </p>
@@ -508,38 +581,44 @@ function RecentActivity() {
 export function IntegrationsSettings() {
   const { data: status } = useSuspenseQuery(orpc.integration.status.queryOptions());
   return (
-    <SettingsPage title="Integrations">
-      <SettingsSection title="Connect an AI client">
+    <SettingsPage title={m.integrations_title()}>
+      <SettingsSection title={m.integrations_section_connect()}>
         {status.aiAccessEnabled ? null : (
           <p className="mb-5 flex items-center gap-2 rounded-md border border-line bg-raised px-3 py-2.5 text-sm text-muted">
             <WarningCircle size={16} className="shrink-0 text-fg" aria-hidden />
-            AI access is off. {status.canManage ? "Turn it on below." : "Ask an admin to turn it on."}
+            {status.canManage ? m.integrations_access_off_manage() : m.integrations_access_off_ask()}
           </p>
         )}
         <ConnectGuides mcpUrl={status.mcpUrl} openApiUrl={status.openApiUrl} oauth={status.oauthAvailable} />
       </SettingsSection>
 
-      <SettingsSection title={status.canManage ? "Connected clients" : "Your connected clients"}>
+      <SettingsSection
+        title={
+          status.canManage ? m.integrations_section_clients_all() : m.integrations_section_clients_mine()
+        }
+      >
         <Connections showOwner={status.canManage} />
       </SettingsSection>
 
-      <SettingsSection title="Permissions">
+      <SettingsSection title={m.integrations_section_permissions()}>
         <AiSwitches status={status} />
       </SettingsSection>
 
-      <SettingsSection title="Change feed">
+      <SettingsSection title={m.integrations_section_change_feed()}>
         <ChangeFeed apiUrl={status.openApiUrl.replace(/\/openapi\.json$/, "")} canManage={status.canManage} />
       </SettingsSection>
 
       <SettingsSection
-        title={status.canManage ? "Recent AI activity" : "Your recent AI activity"}
+        title={
+          status.canManage ? m.integrations_section_activity_all() : m.integrations_section_activity_mine()
+        }
         action={
           status.canManage ? (
             <Link
               to="/settings/audit-log"
               className="text-sm text-muted underline-offset-2 hover:text-fg hover:underline"
             >
-              Audit log
+              {m.integrations_audit_log_link()}
             </Link>
           ) : null
         }

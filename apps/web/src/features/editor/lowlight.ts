@@ -3,8 +3,8 @@ import { common, createLowlight } from "lowlight";
 /** One highlighter for the editor and the read view, so both colour code the same way. */
 export const lowlight = createLowlight(common);
 
+/** Highlighted languages by their own names; "plain text" (an empty id) is added by the picker. */
 export const CODE_LANGUAGES: { id: string; label: string }[] = [
-  { id: "", label: "Plain text" },
   { id: "bash", label: "Bash" },
   { id: "c", label: "C" },
   { id: "csharp", label: "C#" },

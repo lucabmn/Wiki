@@ -34,7 +34,7 @@ export async function getWorkspace(db: Database, principal: Principal) {
     .from(organization)
     .where(eq(organization.id, principal.organizationId))
     .limit(1);
-  if (!org) throw notFound("Workspace");
+  if (!org) throw notFound("workspace");
   const settings = await getSettings(db, org.id);
   return {
     id: org.id,
@@ -70,12 +70,20 @@ export async function updateWorkspace(
   },
   meta?: RequestMeta,
 ) {
-  assert(canManageWorkspace(principal), "Only workspace admins can change workspace settings.");
+  assert(
+    canManageWorkspace(principal),
+    "access.admin_only",
+    "Only workspace admins can change workspace settings.",
+  );
   if (
     input.memoryRetentionMaxMonths != null &&
     !(MEMORY_RETENTION_MAX_MONTHS as readonly number[]).includes(input.memoryRetentionMaxMonths)
   ) {
-    throw invalid(`Retention must be one of ${MEMORY_RETENTION_MAX_MONTHS.join(", ")} months, or none.`);
+    throw invalid(
+      "memory.retention_cap_invalid",
+      `Retention must be one of ${MEMORY_RETENTION_MAX_MONTHS.join(", ")} months, or none.`,
+      { months: MEMORY_RETENTION_MAX_MONTHS },
+    );
   }
   const slug = input.slug === undefined ? undefined : slugify(input.slug, "workspace");
   if (slug !== undefined) {
@@ -84,7 +92,7 @@ export async function updateWorkspace(
       .from(organization)
       .where(and(eq(organization.slug, slug), ne(organization.id, principal.organizationId)))
       .limit(1);
-    if (taken) throw conflict("Another workspace already uses this URL name.");
+    if (taken) throw conflict("workspace.slug_taken", "Another workspace already uses this URL name.");
   }
   if (input.name !== undefined || slug !== undefined) {
     await db

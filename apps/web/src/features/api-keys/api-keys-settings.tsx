@@ -1,3 +1,5 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { m } from "@octavo/i18n/messages";
 import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
@@ -9,7 +11,6 @@ import { Checkbox } from "@octavo/ui/checkbox";
 import { Key, LockKey, WarningCircle } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import {
   type SpaceIds,
   SpaceScopeDialog,
@@ -19,7 +20,8 @@ import {
 import { CopyField } from "#/features/integrations/copy.tsx";
 import { NotesScopeBadge } from "#/features/integrations/scope-badges.tsx";
 import { SettingsPage, SettingsSection } from "#/features/settings/settings-page.tsx";
-import { timeAgo } from "#/lib/format.ts";
+import { errorMessage } from "#/lib/errors.ts";
+import { dateTimeFormat, timeAgo } from "#/lib/format.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
 type ApiKey = Awaited<ReturnType<typeof client.integration.apiKeys.list>>[number];
@@ -27,14 +29,16 @@ type Created = Awaited<ReturnType<typeof client.integration.apiKeys.create>>;
 type Access = "read" | "write";
 type Expiry = "never" | "30" | "90" | "365";
 
-const EXPIRY_OPTIONS: { value: Expiry; label: string }[] = [
-  { value: "30", label: "In 30 days" },
-  { value: "90", label: "In 90 days" },
-  { value: "365", label: "In a year" },
-  { value: "never", label: "Never" },
+/** Built while rendering, so the labels follow the reader's language. */
+const expiryOptions = (): { value: Expiry; label: string }[] => [
+  { value: "30", label: m.api_keys_create_expiry_days({ count: 30 }) },
+  { value: "90", label: m.api_keys_create_expiry_days({ count: 90 }) },
+  { value: "365", label: m.api_keys_create_expiry_year() },
+  { value: "never", label: m.api_keys_create_expiry_never() },
 ];
 
-const dateFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
+const formatDate = (date: Date | string) =>
+  dateTimeFormat({ day: "numeric", month: "short", year: "numeric" }).format(new Date(date));
 
 function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: boolean }) {
   const queryClient = useQueryClient();
@@ -84,11 +88,11 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) {
-      setError("Give the key a name.");
+      setError(m.api_keys_create_error_name());
       return;
     }
     if (spaceIds?.length === 0) {
-      setSpacesError("Choose at least one space.");
+      setSpacesError(m.access_scope_error_none());
       return;
     }
     setError(null);
@@ -99,21 +103,21 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
     <Dialog
       open={open}
       onOpenChange={reset}
-      trigger={<Button variant="mark">Create key</Button>}
-      title={created ? `${created.name} is ready` : "Create API key"}
-      description={created ? "Copy it now. It is shown only once." : "The key acts as you."}
+      trigger={<Button variant="mark">{m.api_keys_create()}</Button>}
+      title={created ? m.api_keys_created_title({ name: created.name }) : m.api_keys_create_title()}
+      description={created ? m.api_keys_created_description() : m.api_keys_create_description()}
       footer={
         created ? (
           <Button variant="primary" onClick={() => reset(false)}>
-            Done
+            {m.api_keys_created_done()}
           </Button>
         ) : (
           <>
             <Button variant="ghost" onClick={() => reset(false)}>
-              Cancel
+              {m.common_cancel()}
             </Button>
             <Button variant="primary" type="submit" form="create-api-key" disabled={create.isPending}>
-              Create key
+              {m.api_keys_create()}
             </Button>
           </>
         )
@@ -121,31 +125,33 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
     >
       {created ? (
         <div className="flex flex-col gap-3">
-          <CopyField label="API key" value={created.key} secret />
+          <CopyField label={m.api_keys_created_field_key()} value={created.key} secret />
           <p className="text-sm text-muted">
-            {created.expiresAt ? `Expires ${dateFormat.format(new Date(created.expiresAt))}` : "No expiry"}
+            {created.expiresAt
+              ? m.api_keys_expires_on({ date: formatDate(created.expiresAt) })
+              : m.api_keys_no_expiry()}
           </p>
         </div>
       ) : (
         <form id="create-api-key" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-          <Field label="Name" error={error}>
+          <Field label={m.api_keys_create_field_name()} error={error}>
             <Input
               value={name}
-              placeholder="Claude Code on my laptop"
+              placeholder={m.api_keys_create_field_name_placeholder()}
               maxLength={60}
               autoComplete="off"
               autoFocus
               onChange={(e) => setName(e.currentTarget.value)}
             />
           </Field>
-          <Field label="Access">
+          <Field label={m.api_keys_create_field_access()}>
             <Select<Access>
-              aria-label="Access"
+              aria-label={m.api_keys_create_field_access()}
               value={access}
               onValueChange={setAccess}
               options={[
-                { value: "read", label: "Read only" },
-                ...(canWrite ? [{ value: "write" as const, label: "Read and write" }] : []),
+                { value: "read", label: m.api_keys_access_read() },
+                ...(canWrite ? [{ value: "write" as const, label: m.api_keys_access_write() }] : []),
               ]}
             />
           </Field>
@@ -153,7 +159,7 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
             <label className="flex items-center gap-2.5 text-sm text-fg">
               <Checkbox checked={notes} onCheckedChange={(v) => setNotes(v === true)} />
               <LockKey size={14} weight="bold" aria-hidden className="text-[var(--space-plum)]" />
-              Private notes and AI memory
+              {m.api_keys_create_field_notes()}
             </label>
           ) : null}
           <SpaceScopeField
@@ -164,12 +170,12 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
               setSpaceIds(next);
             }}
           />
-          <Field label="Expires">
+          <Field label={m.api_keys_create_field_expires()}>
             <Select<Expiry>
-              aria-label="Expires"
+              aria-label={m.api_keys_create_field_expires()}
               value={expiry}
               onValueChange={setExpiry}
-              options={EXPIRY_OPTIONS}
+              options={expiryOptions()}
             />
           </Field>
         </form>
@@ -191,10 +197,14 @@ function RevokeButton({ apiKey }: { apiKey: ApiKey }) {
       queryClient.setQueryData<ApiKey[]>(key, (rows) => rows?.filter((r) => r.id !== apiKey.id));
       return { previous };
     },
-    onSuccess: () => toast.add({ title: `${apiKey.name} revoked` }),
+    onSuccess: () => toast.add({ title: m.api_keys_revoke_toast_revoked({ name: apiKey.name }) }),
     onError: (failure, _v, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(key, ctx.previous);
-      toast.add({ title: "Key not revoked", description: errorMessage(failure), type: "error" });
+      toast.add({
+        title: m.api_keys_revoke_toast_not_revoked(),
+        description: errorMessage(failure),
+        type: "error",
+      });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
@@ -203,19 +213,19 @@ function RevokeButton({ apiKey }: { apiKey: ApiKey }) {
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <Button size="sm" aria-label={`Revoke ${apiKey.name}`}>
-          Revoke
+        <Button size="sm" aria-label={m.api_keys_revoke_aria({ name: apiKey.name })}>
+          {m.api_keys_revoke()}
         </Button>
       }
-      title={`Revoke ${apiKey.name}?`}
-      description="Anything using it stops working. This cannot be undone."
+      title={m.api_keys_revoke_title({ name: apiKey.name })}
+      description={m.api_keys_revoke_description()}
       footer={
         <>
           <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button variant="danger" onClick={() => revoke.mutate()}>
-            Revoke
+            {m.api_keys_revoke()}
           </Button>
         </>
       }
@@ -233,20 +243,26 @@ function KeyRow({ apiKey, showOwner, now }: { apiKey: ApiKey; showOwner: boolean
       <div className="min-w-0 flex-1 basis-64">
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
           {apiKey.name}
-          <Badge tone={write ? "mark" : "neutral"}>{write ? "Read and write" : "Read only"}</Badge>
+          <Badge tone={write ? "mark" : "neutral"}>
+            {write ? m.api_keys_access_write() : m.api_keys_access_read()}
+          </Badge>
           {apiKey.scopes.includes("notes") ? <NotesScopeBadge /> : null}
           {apiKey.spaceIds ? <Badge>{spaces}</Badge> : null}
-          {expired ? <Badge tone="danger">Expired</Badge> : null}
+          {expired ? <Badge tone="danger">{m.api_keys_expired()}</Badge> : null}
         </p>
         <p className="mt-0.5 text-sm text-muted">
           {apiKey.start ? <span className="font-mono">{apiKey.start}…</span> : null}
           {apiKey.start ? " · " : ""}
-          {showOwner ? `${apiKey.mine ? "You" : apiKey.ownerName} · ` : ""}
-          {apiKey.lastUsedAt ? `Last used ${timeAgo(apiKey.lastUsedAt)}` : "Never used"}
+          {showOwner ? `${apiKey.mine ? m.api_keys_owner_you() : apiKey.ownerName} · ` : ""}
+          {apiKey.lastUsedAt
+            ? m.api_keys_last_used({ when: timeAgo(apiKey.lastUsedAt) })
+            : m.api_keys_never_used()}
           {" · "}
-          {apiKey.expiresAt
-            ? `${expired ? "Expired" : "Expires"} ${dateFormat.format(new Date(apiKey.expiresAt))}`
-            : "No expiry"}
+          {!apiKey.expiresAt
+            ? m.api_keys_no_expiry()
+            : expired
+              ? m.api_keys_expired_on({ date: formatDate(apiKey.expiresAt) })
+              : m.api_keys_expires_on({ date: formatDate(apiKey.expiresAt) })}
         </p>
       </div>
       <div className="flex gap-2">
@@ -257,7 +273,7 @@ function KeyRow({ apiKey, showOwner, now }: { apiKey: ApiKey; showOwner: boolean
             onSave={async (spaceIds) => {
               await client.integration.apiKeys.update({ id: apiKey.id, spaceIds });
               await queryClient.invalidateQueries({ queryKey: orpc.integration.apiKeys.list.key() });
-              toast.add({ title: "Spaces saved" });
+              toast.add({ title: m.api_keys_toast_spaces_saved() });
             }}
           />
         ) : null}
@@ -274,20 +290,23 @@ export function ApiKeysSettings() {
   const canNotes = status.keyScopes.includes("notes");
   const [now] = useState(() => Date.now());
   return (
-    <SettingsPage title="API keys" actions={<CreateKeyDialog canWrite={canWrite} canNotes={canNotes} />}>
+    <SettingsPage
+      title={m.api_keys_title()}
+      actions={<CreateKeyDialog canWrite={canWrite} canNotes={canNotes} />}
+    >
       {status.aiAccessEnabled ? null : (
         <p className="flex items-center gap-2 rounded-md border border-line bg-raised px-3 py-2.5 text-sm text-muted">
           <WarningCircle size={16} className="shrink-0 text-fg" aria-hidden />
-          AI access is off. Keys work with the REST API only.
+          {m.api_keys_ai_access_off()}
         </p>
       )}
-      <SettingsSection title={status.canManage ? "All keys" : "Your keys"}>
+      <SettingsSection title={status.canManage ? m.api_keys_list_all() : m.api_keys_list_yours()}>
         {!keys ? (
-          <p className="text-sm text-muted">Loading…</p>
+          <p className="text-sm text-muted">{m.common_loading()}</p>
         ) : keys.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-muted">
             <Key size={16} aria-hidden />
-            No keys yet
+            {m.api_keys_empty()}
           </p>
         ) : (
           <ul className="divide-y divide-line border-y border-line">
@@ -297,12 +316,18 @@ export function ApiKeysSettings() {
           </ul>
         )}
       </SettingsSection>
-      <SettingsSection title="Using a key">
+      <SettingsSection title={m.api_keys_usage_title()}>
         <div className="flex flex-col gap-4">
           <CopyField label="REST API" value={status.openApiUrl.replace(/\/openapi\.json$/, "")} />
-          <CopyField label="OpenAPI document" value={status.openApiUrl} />
+          <CopyField label={m.api_keys_usage_openapi()} value={status.openApiUrl} />
           <p className="text-sm text-muted">
-            Header <code className="font-mono text-[0.92em] text-fg">Authorization: Bearer oct_…</code>
+            <ParaglideMessage
+              message={m.api_keys_usage_header}
+              inputs={{ header: "Authorization: Bearer oct_…" }}
+              markup={{
+                code: ({ children }) => <code className="font-mono text-[0.92em] text-fg">{children}</code>,
+              }}
+            />
           </p>
         </div>
       </SettingsSection>

@@ -1,0 +1,111 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "shell_sidebar_aria": "Seitenleiste",
+  "shell_main_nav_aria": "Hauptnavigation",
+  "shell_navigation_aria": "Navigation",
+  "shell_breadcrumb_aria": "Navigationspfad",
+  "shell_navigation_open": "Navigation öffnen",
+  "shell_navigation_close": "Navigation schließen",
+  "shell_sidebar_expand": "Seitenleiste ausklappen",
+  "shell_sidebar_collapse": "Seitenleiste einklappen",
+  "shell_sidebar_shortcut": "Strg \\\\",
+  "shell_search_shortcut": "Strg K",
+  "shell_expand_named": "{name} aufklappen",
+  "shell_collapse_named": "{name} zuklappen",
+  "shell_options_named": "Optionen für {name}",
+
+  "shell_theme": "Design",
+  "shell_theme_dark": "Dunkel",
+  "shell_theme_light": "Hell",
+  "shell_theme_system": "Wie System",
+  "shell_account_aria": "Konto: {name}",
+  "shell_sign_out": "Abmelden",
+
+  "shell_workspaces": "Workspaces",
+  "shell_workspace_switch_aria": "Workspace: {name}. Workspace wechseln",
+  "shell_workspace_settings": "Workspace-Einstellungen",
+  "shell_workspace_create": "Workspace erstellen",
+  "shell_workspace_switch_failed": "Workspace konnte nicht gewechselt werden",
+  "shell_workspaces_load_failed": "Deine Workspaces konnten nicht geladen werden.",
+
+  "shell_space_create": "Bereich erstellen",
+  "shell_space_invited_only_aria": "Nur auf Einladung",
+  "shell_space_new_page": "Neue Seite",
+  "shell_space_new_page_in": "Neue Seite in {space}",
+  "shell_space_access": "Zugriff",
+  "shell_space_settings": "Bereichseinstellungen",
+  "shell_spaces_empty": "Noch keine Bereiche.",
+
+  "shell_page_open_new_tab": "In neuem Tab öffnen",
+  "shell_page_copy_link": "Link kopieren",
+  "shell_page_favorite_add": "Zu Favoriten hinzufügen",
+  "shell_page_favorite_remove": "Aus Favoriten entfernen",
+  "shell_page_new_inside": "Neue Unterseite",
+  "shell_page_new_inside_named": "Neue Unterseite von {title}",
+  "shell_page_rename": "Umbenennen",
+  "shell_page_publish": "Veröffentlichen",
+  "shell_page_trash": "In den Papierkorb verschieben",
+  "shell_page_title_aria": "Seitentitel",
+  "shell_page_movable_aria": "verschiebbare Seite",
+  "shell_page_restricted_aria": "Eingeschränkt",
+  "shell_page_draft": "Entwurf",
+  "shell_page_toast_not_created": "Seite nicht erstellt",
+  "shell_page_toast_not_renamed": "Seite nicht umbenannt",
+  "shell_page_toast_not_moved": "Seite nicht verschoben",
+  "shell_page_toast_favorite_added": "Zu Favoriten hinzugefügt",
+  "shell_page_toast_favorite_removed": "Aus Favoriten entfernt",
+  "shell_page_toast_favorite_failed": "Favoriten konnten nicht geändert werden",
+  "shell_page_toast_trashed": "In den Papierkorb verschoben",
+  "shell_page_toast_not_trashed": "Nicht in den Papierkorb verschoben",
+  "shell_page_toast_link_copied": "Link kopiert",
+  "shell_page_toast_link_not_copied": "Link nicht kopiert",
+
+  "shell_tree_loading": "Seiten werden geladen…",
+  "shell_tree_load_failed": "Die Seiten wurden nicht geladen. {#retry}Erneut versuchen{/retry}",
+  "shell_tree_empty_pages": "Noch keine Seiten",
+  "shell_tree_empty_notes": "Noch keine Notizen",
+  "shell_tree_error_place_gone": "Diesen Ort gibt es nicht mehr.",
+  "shell_dnd_instructions": "Drück die Leertaste, um diese Seite zu verschieben. Mit den Pfeiltasten nach oben und unten wählst du den Platz: Oben in einer Zeile landet sie davor, in der Mitte darin, unten dahinter. Leertaste legt sie ab, Escape bricht ab.",
+  "shell_dnd_picked_up": "{title} aufgenommen.",
+  "shell_dnd_over": [
+    {
+      "declarations": ["input title", "input target", "input placement"],
+      "selectors": ["placement"],
+      "match": {
+        "placement=before": "{title} kommt vor {target}.",
+        "placement=after": "{title} kommt hinter {target}.",
+        "placement=inside": "{title} kommt in {target}.",
+        "placement=*": "{title} kommt an den Anfang von {target}."
+      }
+    }
+  ],
+  "shell_dnd_moved": [
+    {
+      "declarations": ["input title", "input target", "input placement"],
+      "selectors": ["placement"],
+      "match": {
+        "placement=before": "{title} vor {target} verschoben.",
+        "placement=after": "{title} hinter {target} verschoben.",
+        "placement=inside": "{title} in {target} verschoben.",
+        "placement=*": "{title} an den Anfang von {target} verschoben."
+      }
+    }
+  ],
+  "shell_dnd_not_moved": "{title} wurde nicht verschoben.",
+  "shell_dnd_cancelled": "Abgebrochen. {title} wurde nicht verschoben.",
+
+  "shell_offline_toast_title": "Du bist offline",
+  "shell_offline_toast_body": "Änderungen werden erst gespeichert, wenn du wieder verbunden bist.",
+  "shell_online_toast": "Wieder online",
+  "shell_request_failed_toast": "Anfrage fehlgeschlagen",
+  "shell_mutation_failed_toast": "Das hat nicht geklappt",
+
+  "shell_go_home": "Zum Start",
+  "shell_not_found_body": "Vielleicht liegt sie im Papierkorb oder in einem Bereich, den du nicht öffnen kannst.",
+  "shell_error_title": "Etwas ist schiefgegangen.",
+  "shell_error_body": "Diese Seite wurde nicht geladen. Versuch es erneut.",
+  "shell_error_body_with_message": "{message} Versuch es erneut oder sag deinem Admin Bescheid, wenn es wieder passiert.",
+  "shell_error_offline_title": "Du bist offline.",
+  "shell_error_offline_body": "Versuch es erneut, sobald du wieder online bist.",
+  "shell_coming_soon": "{name}: bald verfügbar."
+}

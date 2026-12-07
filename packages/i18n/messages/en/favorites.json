@@ -1,0 +1,10 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "favorites_updated": "Updated {#time/}",
+  "favorites_remove_named": "Remove {title} from favorites",
+  "favorites_toast_removed": "Removed from favorites",
+  "favorites_toast_not_removed": "Not removed",
+  "favorites_empty_title": "No favorites yet.",
+  "favorites_empty_description": "Star a page to keep it here.",
+  "favorites_back_home": "Back to home"
+}

@@ -62,7 +62,7 @@ import { titleKey } from "./wikilinks.ts";
  */
 
 const sessionOnly = (principal: Principal, what: string) =>
-  assert(principal.via === "session", `${what} in Octavo in your browser.`);
+  assert(principal.via === "session", "api.browser_only", `${what} in Octavo in your browser.`);
 
 /** Every memory entry of the caller, in the trash too. Needs `space` joined. */
 const allMyMemories = (principal: Principal): SQL =>
@@ -515,7 +515,9 @@ export async function eraseAllMemory(
 ): Promise<EraseAllResult> {
   sessionOnly(principal, "Erase your memory");
   if (input.confirm !== ERASE_ALL_CONFIRMATION) {
-    throw invalid(`Type "${ERASE_ALL_CONFIRMATION}" to confirm.`);
+    throw invalid("memory.erase_confirmation", `Type "${ERASE_ALL_CONFIRMATION}" to confirm.`, {
+      phrase: ERASE_ALL_CONFIRMATION,
+    });
   }
   const result = await purgeMemoryPages(
     db,
@@ -775,10 +777,18 @@ export async function previewRetentionCap(
   input: { memoryRetentionMaxMonths: number | null },
   now: Date = new Date(),
 ): Promise<RetentionCapImpact> {
-  assert(canManageWorkspace(principal), "Only workspace admins can change workspace settings.");
+  assert(
+    canManageWorkspace(principal),
+    "access.admin_only",
+    "Only workspace admins can change workspace settings.",
+  );
   const months = input.memoryRetentionMaxMonths;
   if (months !== null && !(MEMORY_RETENTION_MAX_MONTHS as readonly number[]).includes(months)) {
-    throw invalid(`Retention must be one of ${MEMORY_RETENTION_MAX_MONTHS.join(", ")} months, or none.`);
+    throw invalid(
+      "memory.retention_cap_invalid",
+      `Retention must be one of ${MEMORY_RETENTION_MAX_MONTHS.join(", ")} months, or none.`,
+      { months: MEMORY_RETENTION_MAX_MONTHS },
+    );
   }
   const byPerson = await newlyDueByPerson(db, principal.organizationId, months, now);
   let entries = 0;
@@ -1000,7 +1010,11 @@ export async function previewMemoryImport(
 ): Promise<ImportPreview> {
   sessionOnly(principal, "Import memory");
   if (input.text.length > MAX_IMPORT_CHARS) {
-    throw invalid(`Import at most ${MAX_IMPORT_CHARS.toLocaleString("en")} characters at a time.`);
+    throw invalid(
+      "memory.import_too_long",
+      `Import at most ${MAX_IMPORT_CHARS.toLocaleString("en")} characters at a time.`,
+      { max: MAX_IMPORT_CHARS },
+    );
   }
   const parsed = parseMemoryImport(input.text);
   const list = parsed.entries.slice(0, MAX_IMPORT_ENTRIES);
@@ -1123,12 +1137,18 @@ export async function commitMemoryImport(
 ): Promise<ImportResult> {
   sessionOnly(principal, "Import memory");
   const { entries } = input;
-  if (!entries.length) throw invalid("Choose at least one entry to import.");
+  if (!entries.length) throw invalid("memory.import_empty", "Choose at least one entry to import.");
   if (entries.length > MAX_IMPORT_ENTRIES)
-    throw invalid(`Import at most ${MAX_IMPORT_ENTRIES} entries at a time.`);
+    throw invalid("memory.import_too_many", `Import at most ${MAX_IMPORT_ENTRIES} entries at a time.`, {
+      max: MAX_IMPORT_ENTRIES,
+    });
   const chars = entries.reduce((n, e) => n + e.content.length + (e.title?.length ?? 0), 0);
   if (chars > MAX_IMPORT_CHARS) {
-    throw invalid(`Import at most ${MAX_IMPORT_CHARS.toLocaleString("en")} characters at a time.`);
+    throw invalid(
+      "memory.import_too_long",
+      `Import at most ${MAX_IMPORT_CHARS.toLocaleString("en")} characters at a time.`,
+      { max: MAX_IMPORT_CHARS },
+    );
   }
   const personal = await ensurePersonalSpace(db, principal);
   const importer: Principal = { ...principal, client: "Import" };

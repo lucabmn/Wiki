@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { EmptyState } from "@octavo/ui/empty-state";
 import { SpaceTile } from "@octavo/ui/space-tile";
@@ -18,16 +19,16 @@ export function SpacesIndex() {
   const create = canCreate ? (
     <Button variant="primary" onClick={() => setCreating(true)}>
       <Plus size={16} />
-      Create space
+      {m.space_create()}
     </Button>
   ) : null;
 
   return (
     <>
-      <TopBar crumbs={[{ label: "Spaces" }]} />
+      <TopBar crumbs={[{ label: m.nav_spaces() }]} />
       <div className="mx-auto w-full max-w-3xl px-5 pt-12 pb-20 md:px-10 md:pt-16">
         <header className="flex items-end justify-between gap-4">
-          <h1 className="font-display text-3xl text-fg md:text-4xl">Spaces</h1>
+          <h1 className="font-display text-3xl text-fg md:text-4xl">{m.nav_spaces()}</h1>
           {spaces.length ? create : null}
         </header>
         {spaces.length ? (
@@ -44,7 +45,11 @@ export function SpacesIndex() {
                     <span className="flex items-center gap-1.5 text-sm font-medium text-fg">
                       <span className="truncate">{s.name}</span>
                       {s.defaultAccess === "none" ? (
-                        <LockSimple size={12} aria-label="Invited only" className="shrink-0 text-subtle" />
+                        <LockSimple
+                          size={12}
+                          aria-label={m.space_invited_only()}
+                          className="shrink-0 text-subtle"
+                        />
                       ) : null}
                     </span>
                     {s.description ? (
@@ -52,14 +57,14 @@ export function SpacesIndex() {
                     ) : null}
                   </span>
                   <span className="shrink-0 text-xs text-subtle">
-                    {s.pageCount} {s.pageCount === 1 ? "page" : "pages"}
+                    {m.space_pages_count({ count: s.pageCount })}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <EmptyState title="No spaces yet." action={create} />
+          <EmptyState title={m.space_index_empty()} action={create} />
         )}
       </div>
       {creating ? <SpaceDialog open onOpenChange={setCreating} /> : null}

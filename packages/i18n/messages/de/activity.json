@@ -1,0 +1,13 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "activity_day_today": "Heute",
+  "activity_day_yesterday": "Gestern",
+  "activity_actor_someone": "Jemand",
+  "activity_event_created": "{#actor}{actor}{/actor} hat {#page}{title}{/page} erstellt",
+  "activity_event_updated": "{#actor}{actor}{/actor} hat {#page}{title}{/page} aktualisiert",
+  "activity_event_published": "{#actor}{actor}{/actor} hat {#page}{title}{/page} veröffentlicht",
+  "activity_event_commented": "{#actor}{actor}{/actor} hat {#page}{title}{/page} kommentiert",
+  "activity_event_trashed": "{#actor}{actor}{/actor} hat {#page}{title}{/page} in den Papierkorb verschoben",
+  "activity_show_older": "Ältere anzeigen",
+  "activity_empty": "Bisher ist es ruhig."
+}

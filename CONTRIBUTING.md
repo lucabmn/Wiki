@@ -58,6 +58,32 @@ CI builds the image for amd64 and arm64 on every pull request ([`.github/workflo
 
 Details: [packages/db/README.md](packages/db/README.md).
 
+## Interface text
+
+Every text a person reads is a message in `packages/i18n/messages/en/<namespace>.json`, never a string in a
+component. English is the source language; German (the default language of the app) lives next to it in
+`messages/de/<namespace>.json` and falls back to English for every key it does not have yet.
+
+- Add the key to the namespace file of the area you work in. Keys are `snake_case` and start with the file name:
+  `settings_profile_toast_saved` in `settings.json`. A new namespace file must also be listed in
+  `packages/i18n/project.inlang/settings.json`.
+- Use it as `m.settings_profile_toast_saved()` with `import { m } from "@octavo/i18n/messages"`. Call it while
+  rendering or handling an event, not at module level: a constant would keep the language of the first request.
+- Values go in as parameters (`"Join {workspace}."`), sentences that change with a number or a role are variants,
+  and text around a link or a `<strong>` uses markup (`"New here? {#link}Create an account{/link}"`) rendered with
+  `ParaglideMessage`. Do not build sentences from fragments.
+- Dates, numbers and lists inside a sentence go through `dateTimeFormat()`, `numberFormat()`, `timeAgo()` and
+  `formatList()` in `apps/web/src/lib/format.ts`.
+- Wording that several areas share word for word ("Copy", "(you)") is one `common_*` message, not a copy per
+  namespace.
+- A failed request is shown with `errorMessage(error)` from `apps/web/src/lib/errors.ts` (Better Auth calls:
+  `authErrorMessage()`), never with `error.message`: the server's text is English. A new refusal gets a reason in
+  `packages/core/src/error-reasons.ts` and its text in `errors.json`.
+- "Octavo" is a name and stays as it is.
+
+`pnpm dev` and `pnpm build` recompile the messages on their own; `pnpm check` and `pnpm test` do it first, and
+`pnpm i18n:compile` does it by hand (the output in `packages/i18n/src/paraglide` is generated and not committed).
+
 ## Pull requests
 
 - Keep PRs focused; one logical change per PR.

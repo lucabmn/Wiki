@@ -1,4 +1,6 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import type { AppOutputs } from "@octavo/api";
+import { m } from "@octavo/i18n/messages";
 import { Badge, type BadgeTone } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { toast } from "@octavo/ui/toast";
@@ -6,28 +8,36 @@ import { ArrowClockwise } from "@phosphor-icons/react";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import { SettingsPage, SettingsSection } from "#/features/settings/settings-page.tsx";
-import { timeAgo } from "#/lib/format.ts";
+import { errorMessage } from "#/lib/errors.ts";
+import { formatNumber, numberFormat, timeAgo } from "#/lib/format.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
 type Status = AppOutputs["search"]["status"];
 
-const STATE: Record<Status["state"], { label: string; tone: BadgeTone; text?: string }> = {
-  ready: { label: "On", tone: "success" },
-  loading: { label: "Starting", tone: "neutral", text: "Keywords only until the model has loaded." },
-  degraded: {
-    label: "Unavailable",
-    tone: "danger",
-    text: "Keywords only. Fix the problem below and restart Octavo.",
+const STATE: Record<Status["state"], { label: () => string; tone: BadgeTone; text?: () => string }> = {
+  ready: { label: m.search_settings_state_ready, tone: "success" },
+  loading: {
+    label: m.search_settings_state_loading,
+    tone: "neutral",
+    text: m.search_settings_state_loading_text,
   },
-  disabled: { label: "Off", tone: "neutral", text: "Keywords only (EMBEDDING_PROVIDER=none)." },
+  degraded: {
+    label: m.search_settings_state_degraded,
+    tone: "danger",
+    text: m.search_settings_state_degraded_text,
+  },
+  disabled: {
+    label: m.search_settings_state_disabled,
+    tone: "neutral",
+    text: () => m.search_settings_state_disabled_text({ setting: "EMBEDDING_PROVIDER=none" }),
+  },
 };
 
-const PROVIDER: Record<string, string> = {
-  local: "Built-in model, runs on this server",
-  openai: "OpenAI-compatible API",
-  none: "None",
+const PROVIDER: Record<string, () => string> = {
+  local: m.search_settings_provider_local,
+  openai: m.search_settings_provider_openai,
+  none: m.search_settings_provider_none,
 };
 
 /** Re-check often while work is pending so the numbers move; otherwise rarely. */
@@ -50,56 +60,72 @@ export function SearchSettings() {
     mutationFn: () => client.search.reindex(),
     onSuccess: ({ queued }) => {
       toast.add({
-        title: "Re-indexing started",
-        description: `${queued} ${queued === 1 ? "page" : "pages"} queued`,
+        title: m.search_settings_toast_reindex_started(),
+        description: m.search_settings_toast_reindex_queued({ count: queued }),
       });
       void queryClient.invalidateQueries({ queryKey: orpc.search.status.key() });
     },
     onError: (error) =>
-      toast.add({ title: "Could not start re-indexing", description: errorMessage(error), type: "error" }),
+      toast.add({
+        title: m.search_settings_toast_reindex_failed(),
+        description: errorMessage(error),
+        type: "error",
+      }),
   });
 
   const { total, indexed, pending, failed } = status.pages;
+  const { lastError } = status;
   const percent = total ? Math.round((Math.min(indexed, total) / total) * 100) : 100;
+  const provider = PROVIDER[status.provider]?.() ?? status.provider;
 
   return (
-    <SettingsPage title="Search index">
-      <SettingsSection title="Search by meaning" description={state.text}>
+    <SettingsPage title={m.search_settings_title()}>
+      <SettingsSection title={m.search_settings_meaning_title()} description={state.text?.()}>
         <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-x-6 gap-y-3 text-sm">
-          <Row term="Status">
-            <Badge tone={state.tone}>{state.label}</Badge>
+          <Row term={m.search_settings_row_status()}>
+            <Badge tone={state.tone}>{state.label()}</Badge>
           </Row>
-          <Row term="Language model">
+          <Row term={m.search_settings_row_model()}>
             {status.model ? (
               <>
                 <span className="text-fg">{status.model}</span>
                 <span className="block text-xs text-muted">
-                  {PROVIDER[status.provider] ?? status.provider}
-                  {status.dimensions ? `, ${status.dimensions} dimensions` : ""}
+                  {status.dimensions
+                    ? m.search_settings_model_detail({
+                        provider,
+                        dimensions: formatNumber(status.dimensions),
+                      })
+                    : provider}
                 </span>
               </>
             ) : (
-              <span className="text-muted">None</span>
+              <span className="text-muted">{m.search_settings_model_none()}</span>
             )}
           </Row>
           {status.error ? (
-            <Row term="Problem">
+            <Row term={m.search_settings_row_problem()}>
               <span className="text-danger">{status.error}</span>
             </Row>
           ) : null}
         </dl>
       </SettingsSection>
 
-      <SettingsSection title="Index">
+      <SettingsSection title={m.search_settings_index_title()}>
         <div className="flex items-baseline justify-between gap-4 text-sm">
           <span className="text-fg">
-            {indexed} of {total} {total === 1 ? "page" : "pages"} indexed
+            {m.search_settings_indexed({
+              indexed: formatNumber(indexed),
+              total: formatNumber(total),
+              count: total,
+            })}
           </span>
-          <span className="text-xs text-muted">{percent}%</span>
+          <span className="text-xs text-muted">
+            {numberFormat({ style: "percent" }).format(percent / 100)}
+          </span>
         </div>
         <div
           role="progressbar"
-          aria-label="Pages indexed"
+          aria-label={m.search_settings_progress_aria()}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
@@ -111,41 +137,55 @@ export function SearchSettings() {
           />
         </div>
         <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Stat label="Passages" value={status.chunks} />
+          <Stat label={m.search_settings_stat_passages()} value={status.chunks} />
           <Stat
-            label="With meaning"
+            label={m.search_settings_stat_embedded()}
             value={status.embeddedChunks}
-            hint="Passages the language model has read"
+            hint={m.search_settings_stat_embedded_hint()}
           />
-          <Stat label="Waiting" value={pending} />
-          <Stat label="Failed" value={failed} tone={failed ? "danger" : undefined} />
+          <Stat label={m.search_settings_stat_waiting()} value={pending} />
+          <Stat label={m.search_settings_stat_failed()} value={failed} tone={failed ? "danger" : undefined} />
         </dl>
         {indexed < total ? (
-          <p className="mt-4 text-xs text-muted">Empty pages are found by their title.</p>
+          <p className="mt-4 text-xs text-muted">{m.search_settings_empty_pages()}</p>
         ) : null}
       </SettingsSection>
 
-      {status.lastError ? (
-        <SettingsSection title="Last problem" description="Octavo retries it on its own.">
+      {lastError ? (
+        <SettingsSection
+          title={m.search_settings_last_problem_title()}
+          description={m.search_settings_last_problem_description()}
+        >
           <div className="rounded-md border border-line bg-raised p-3 text-sm">
             <p className="text-fg">
-              <Link
-                to="/pages/$pageId"
-                params={{ pageId: status.lastError.pageId }}
-                className="font-medium underline decoration-line-strong underline-offset-2 hover:decoration-fg"
-              >
-                {status.lastError.pageTitle || "Untitled"}
-              </Link>
-              <span className="text-muted">, {timeAgo(status.lastError.at)}</span>
+              <ParaglideMessage
+                message={m.search_settings_last_problem_where}
+                inputs={{
+                  title: lastError.pageTitle || m.common_untitled(),
+                  when: timeAgo(lastError.at),
+                }}
+                markup={{
+                  link: ({ children }) => (
+                    <Link
+                      to="/pages/$pageId"
+                      params={{ pageId: lastError.pageId }}
+                      className="font-medium underline decoration-line-strong underline-offset-2 hover:decoration-fg"
+                    >
+                      {children}
+                    </Link>
+                  ),
+                  when: ({ children }) => <span className="text-muted">{children}</span>,
+                }}
+              />
             </p>
-            <p className="mt-1.5 font-mono text-xs break-words text-danger">{status.lastError.message}</p>
+            <p className="mt-1.5 font-mono text-xs break-words text-danger">{lastError.message}</p>
           </div>
         </SettingsSection>
       ) : null}
 
       <SettingsSection
-        title="Re-index the workspace"
-        description="Use after changing the model. Search keeps working."
+        title={m.search_settings_reindex_title()}
+        description={m.search_settings_reindex_description()}
       >
         {isAdmin ? (
           <Button onClick={() => reindex.mutate()} disabled={reindex.isPending}>
@@ -153,10 +193,10 @@ export function SearchSettings() {
               size={16}
               className={reindex.isPending ? "animate-spin motion-reduce:animate-none" : undefined}
             />
-            {reindex.isPending ? "Starting…" : "Re-index"}
+            {reindex.isPending ? m.search_settings_reindex_starting() : m.search_settings_reindex()}
           </Button>
         ) : (
-          <p className="text-sm text-muted">Only owners and admins can re-index.</p>
+          <p className="text-sm text-muted">{m.search_settings_reindex_admins_only()}</p>
         )}
       </SettingsSection>
     </SettingsPage>
@@ -189,7 +229,7 @@ function Stat({
       <dd
         className={`mt-0.5 text-lg font-medium tabular-nums ${tone === "danger" ? "text-danger" : "text-fg"}`}
       >
-        {value.toLocaleString("en")}
+        {formatNumber(value)}
       </dd>
     </div>
   );

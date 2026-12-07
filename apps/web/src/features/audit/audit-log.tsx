@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { Input } from "@octavo/ui/input";
@@ -8,8 +9,9 @@ import { toast } from "@octavo/ui/toast";
 import { ClockCounterClockwise, DownloadSimple, MagnifyingGlass } from "@phosphor-icons/react";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
 import { SettingsPage } from "#/features/settings/settings-page.tsx";
+import { errorMessage } from "#/lib/errors.ts";
+import { dateTimeFormat } from "#/lib/format.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import {
   ACTOR_LABELS,
@@ -26,25 +28,26 @@ type Filter = Parameters<typeof client.audit.export>[0];
 const PAGE_SIZE = 50;
 const ALL = "all";
 
-const timeFormat = new Intl.DateTimeFormat("en", {
+// Options only: the formatters are created while rendering, in the reader's language.
+const TIME_FORMAT: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
-});
-const fullTimeFormat = new Intl.DateTimeFormat("en", { dateStyle: "full", timeStyle: "long" });
+};
+const FULL_TIME_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: "full", timeStyle: "long" };
 
 /** `yyyy-mm-dd` from a date input, as local midnight; `endOfDay` gives the next midnight (exclusive bound). */
 function dayBound(value: string, endOfDay = false): Date | undefined {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
-  const [y, m, d] = value.split("-").map(Number) as [number, number, number];
-  return new Date(y, m - 1, d + (endOfDay ? 1 : 0));
+  const [year, month, day] = value.split("-").map(Number) as [number, number, number];
+  return new Date(year, month - 1, day + (endOfDay ? 1 : 0));
 }
 
 function ActorBadge({ type }: { type: ActorType }) {
   return (
     <Badge tone={type === "user" ? "neutral" : type === "system" ? "neutral" : "mark"}>
-      {ACTOR_LABELS[type]}
+      {ACTOR_LABELS[type]()}
     </Badge>
   );
 }
@@ -52,25 +55,25 @@ function ActorBadge({ type }: { type: ActorType }) {
 function Detail({ entry, onClose }: { entry: Entry | null; onClose: () => void }) {
   const rows: [string, React.ReactNode][] = entry
     ? [
-        ["When", fullTimeFormat.format(entry.createdAt)],
+        [m.audit_detail_when(), dateTimeFormat(FULL_TIME_FORMAT).format(entry.createdAt)],
         [
-          "Who",
+          m.audit_detail_who(),
           <span key="who" className="flex flex-wrap items-center gap-2">
             {entry.actorLabel}
             <ActorBadge type={entry.actorType} />
           </span>,
         ],
-        ["What", actionLabel(entry.action)],
+        [m.audit_detail_what(), actionLabel(entry.action)],
         [
-          "Action",
+          m.audit_detail_action(),
           <code key="a" className="font-mono text-xs">
             {entry.action}
           </code>,
         ],
-        ["Target", entry.targetLabel ?? entry.targetId ?? "—"],
-        ["Target type", entry.targetType ?? "—"],
+        [m.audit_detail_target(), entry.targetLabel ?? entry.targetId ?? "—"],
+        [m.audit_detail_target_type(), entry.targetType ?? "—"],
         [
-          "IP address",
+          m.audit_detail_ip(),
           entry.ip ? (
             <code key="ip" className="font-mono text-xs">
               {entry.ip}
@@ -79,9 +82,9 @@ function Detail({ entry, onClose }: { entry: Entry | null; onClose: () => void }
             "—"
           ),
         ],
-        ["Device", entry.userAgent ?? "—"],
+        [m.audit_detail_device(), entry.userAgent ?? "—"],
         [
-          "Event ID",
+          m.audit_detail_event_id(),
           <code key="id" className="font-mono text-xs break-all">
             {entry.id}
           </code>,
@@ -99,8 +102,9 @@ function Detail({ entry, onClose }: { entry: Entry | null; onClose: () => void }
       {entry ? (
         <div className="flex-1 overflow-y-auto p-5">
           <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-3 text-sm">
-            {rows.map(([label, value]) => (
-              <div key={label} className="contents">
+            {rows.map(([label, value], index) => (
+              // A fixed list; two labels may translate to the same word, so the label is no key.
+              <div key={index} className="contents">
                 <dt className="text-muted">{label}</dt>
                 <dd className="min-w-0 break-words text-fg">{value}</dd>
               </div>
@@ -108,7 +112,7 @@ function Detail({ entry, onClose }: { entry: Entry | null; onClose: () => void }
           </dl>
           {Object.keys(entry.metadata).length > 0 ? (
             <>
-              <h3 className="mt-6 text-sm font-semibold text-fg">Details</h3>
+              <h3 className="mt-6 text-sm font-semibold text-fg">{m.audit_detail_metadata()}</h3>
               <pre className="mt-2 overflow-x-auto rounded-md border border-line bg-raised p-3 font-mono text-xs text-fg">
                 {JSON.stringify(entry.metadata, null, 2)}
               </pre>
@@ -159,12 +163,12 @@ export function AuditLog() {
       a.click();
       URL.revokeObjectURL(url);
       toast.add({
-        title: `Exported ${result.rows.toLocaleString("en")} events`,
-        description: result.truncated ? "Newest events only. Narrow the dates for more." : undefined,
+        title: m.audit_export_toast_done({ count: result.rows }),
+        description: result.truncated ? m.audit_export_toast_truncated() : undefined,
       });
     },
     onError: (failure) =>
-      toast.add({ title: "Export failed", description: errorMessage(failure), type: "error" }),
+      toast.add({ title: m.audit_export_toast_failed(), description: errorMessage(failure), type: "error" }),
   });
 
   const entries = list.data?.pages.flatMap((p) => p.items) ?? [];
@@ -172,11 +176,15 @@ export function AuditLog() {
 
   return (
     <SettingsPage
-      title="Audit log"
+      title={m.audit_title()}
       actions={
         <Button onClick={() => download.mutate()} disabled={download.isPending}>
-          {download.isPending ? <Spinner label="Exporting" /> : <DownloadSimple size={16} aria-hidden />}
-          Export CSV
+          {download.isPending ? (
+            <Spinner label={m.audit_export_exporting()} />
+          ) : (
+            <DownloadSimple size={16} aria-hidden />
+          )}
+          {m.audit_export()}
         </Button>
       }
     >
@@ -192,45 +200,45 @@ export function AuditLog() {
               type="search"
               value={text}
               onChange={(e) => setText(e.currentTarget.value)}
-              placeholder="Search"
-              aria-label="Search the audit log"
+              placeholder={m.audit_filter_search_placeholder()}
+              aria-label={m.audit_filter_search_aria()}
               className="pl-9"
             />
           </div>
           <Select<ActorType | typeof ALL>
-            aria-label="Actor type"
+            aria-label={m.audit_filter_actor_aria()}
             value={actorType}
             onValueChange={setActorType}
             options={[
-              { value: ALL, label: "Anyone" },
+              { value: ALL, label: m.audit_filter_actor_all() },
               ...(Object.keys(ACTOR_LABELS) as ActorType[]).map((v) => ({
                 value: v,
-                label: ACTOR_LABELS[v],
+                label: ACTOR_LABELS[v](),
               })),
             ]}
           />
           <Select<AuditGroup | typeof ALL>
-            aria-label="Kind of event"
+            aria-label={m.audit_filter_group_aria()}
             value={group}
             onValueChange={setGroup}
             options={[
-              { value: ALL, label: "All events" },
+              { value: ALL, label: m.audit_filter_group_all() },
               ...(Object.keys(GROUP_LABELS) as AuditGroup[]).map((v) => ({
                 value: v,
-                label: GROUP_LABELS[v],
+                label: GROUP_LABELS[v](),
               })),
             ]}
           />
           <Input
             type="date"
-            aria-label="From date"
+            aria-label={m.audit_filter_from_aria()}
             value={from}
             max={to || undefined}
             onChange={(e) => setFrom(e.currentTarget.value)}
           />
           <Input
             type="date"
-            aria-label="To date"
+            aria-label={m.audit_filter_to_aria()}
             value={to}
             min={from || undefined}
             onChange={(e) => setTo(e.currentTarget.value)}
@@ -238,29 +246,27 @@ export function AuditLog() {
         </div>
 
         {list.isPending ? (
-          <p className="py-6 text-sm text-muted">Loading…</p>
+          <p className="py-6 text-sm text-muted">{m.common_loading()}</p>
         ) : list.isError ? (
-          <p className="py-6 text-sm text-danger">
-            {errorMessage(list.error, "The audit log could not be loaded.")}
-          </p>
+          <p className="py-6 text-sm text-danger">{errorMessage(list.error, m.audit_error_load())}</p>
         ) : entries.length === 0 ? (
-          <p className="py-6 text-sm text-muted">{filtered ? "No matching events" : "No events yet"}</p>
+          <p className="py-6 text-sm text-muted">{filtered ? m.audit_empty_filtered() : m.audit_empty()}</p>
         ) : (
           <div className={list.isPlaceholderData ? "opacity-60 transition-opacity" : undefined}>
             <table className="w-full table-fixed border-y border-line text-sm">
               <thead className="sr-only sm:not-sr-only">
                 <tr className="border-b border-line text-left text-xs text-muted">
                   <th scope="col" className="w-28 py-2 pr-3 font-medium">
-                    Time
+                    {m.audit_column_time()}
                   </th>
                   <th scope="col" className="py-2 pr-3 font-medium">
-                    Event
+                    {m.audit_column_event()}
                   </th>
                   <th scope="col" className="hidden w-40 py-2 pr-3 font-medium md:table-cell">
-                    Target
+                    {m.audit_column_target()}
                   </th>
                   <th scope="col" className="hidden w-28 py-2 font-medium lg:table-cell">
-                    IP address
+                    {m.audit_column_ip()}
                   </th>
                 </tr>
               </thead>
@@ -274,7 +280,9 @@ export function AuditLog() {
                       onClick={() => setSelected(e)}
                     >
                       <td className="py-2.5 pr-3 text-xs whitespace-nowrap text-muted tabular-nums">
-                        <time dateTime={e.createdAt.toISOString()}>{timeFormat.format(e.createdAt)}</time>
+                        <time dateTime={e.createdAt.toISOString()}>
+                          {dateTimeFormat(TIME_FORMAT).format(e.createdAt)}
+                        </time>
                       </td>
                       <td className="min-w-0 py-2.5 pr-3">
                         <button
@@ -312,8 +320,9 @@ export function AuditLog() {
             </table>
             <div className="flex items-center justify-between gap-3 pt-4 text-sm text-muted">
               <span>
-                {entries.length.toLocaleString("en")} {entries.length === 1 ? "event" : "events"}
-                {list.hasNextPage ? " so far" : ""}
+                {list.hasNextPage
+                  ? m.audit_count_so_far({ count: entries.length })
+                  : m.audit_count({ count: entries.length })}
               </span>
               {list.hasNextPage ? (
                 <Button
@@ -321,8 +330,8 @@ export function AuditLog() {
                   onClick={() => void list.fetchNextPage()}
                   disabled={list.isFetchingNextPage}
                 >
-                  {list.isFetchingNextPage ? <Spinner label="Loading" /> : null}
-                  Load more
+                  {list.isFetchingNextPage ? <Spinner label={m.common_loading()} /> : null}
+                  {m.audit_load_more()}
                 </Button>
               ) : null}
             </div>

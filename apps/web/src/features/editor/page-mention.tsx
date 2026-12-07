@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Extension } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
@@ -37,8 +38,8 @@ function pageSuggestion(
     },
     render: listRenderer<PageHit>({
       pluginKey,
-      label: "Link to a page",
-      empty: "No page with that title",
+      label: m.editor_block_page_link,
+      empty: m.editor_link_no_page,
       toItem: (page) => ({
         id: page.id,
         label: page.title,

@@ -1,6 +1,7 @@
 import { env } from "@octavo/env";
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 import { getServerContext } from "./server/context.ts";
+import { withLocale } from "./server/locale.ts";
 import { runWithNonce } from "./server/nonce.ts";
 import { limitApiRequest } from "./server/rate-limit.ts";
 import { applySecurityHeaders, originRejected, withClientIp } from "./server/security.ts";
@@ -38,7 +39,7 @@ export default createServerEntry({
     const limited = await limitApiRequest(request, path);
     if (limited) return applySecurityHeaders(limited, "", path);
     const nonce = crypto.randomUUID().replace(/-/g, "");
-    const response = await runWithNonce(nonce, () => handler.fetch(request));
+    const response = await withLocale(request, () => runWithNonce(nonce, () => handler.fetch(request)));
     // A function instance may be frozen once it has answered: keep it alive until what this request
     // saved is in the search index. A long-running server does that in its worker loop anyway.
     if (env.isServerless && incoming.method !== "GET" && incoming.method !== "HEAD") {

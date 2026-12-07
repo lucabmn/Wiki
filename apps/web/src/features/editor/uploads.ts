@@ -1,5 +1,8 @@
 import type { TiptapNode } from "@octavo/core/markdown";
+import { m } from "@octavo/i18n/messages";
 import { useSyncExternalStore } from "react";
+import { reasonMessage } from "#/lib/errors.ts";
+import { formatNumber } from "#/lib/format.ts";
 
 /** The JSON `POST /api/files` returns. */
 export type UploadedFile = {
@@ -46,6 +49,37 @@ class UploadError extends Error {
   }
 }
 
+type Refusal = { message?: string; data?: { reason?: unknown; maxMb?: unknown; ext?: unknown } };
+
+/** Our text for a refused upload, by its reason; the server's English text only for a reason without one. */
+function refusalMessage(status: number, body: Refusal | null): string {
+  const data = body?.data;
+  switch (data?.reason) {
+    case "upload.empty":
+      return m.editor_upload_error_empty();
+    case "upload.too_large":
+      if (typeof data.maxMb === "number")
+        return m.editor_upload_error_too_large({ max: formatNumber(data.maxMb) });
+      break;
+    case "upload.type_blocked":
+      if (typeof data.ext === "string") return m.editor_upload_error_type_blocked({ ext: data.ext });
+      break;
+    case "upload.type_unsupported":
+      return m.editor_upload_error_type_unsupported();
+    case "upload.svg_invalid":
+      return m.editor_upload_error_svg_invalid();
+    case "upload.image_damaged":
+      return m.editor_upload_error_image_damaged();
+    case "upload.storage_unavailable":
+      return m.editor_upload_error_storage();
+  }
+  const known = reasonMessage(data);
+  if (known) return known;
+  if (status === 429) return m.common_error_rate_limited();
+  if (status >= 500 || !body?.message) return m.editor_upload_error_status({ status });
+  return body.message;
+}
+
 /** Uploads with progress (fetch has no upload progress yet, so this uses XHR). */
 export function sendFile(
   file: File,
@@ -60,14 +94,14 @@ export function sendFile(
       if (event.lengthComputable) onProgress(event.loaded / event.total);
     };
     xhr.onload = () => {
-      const body = xhr.response as (UploadedFile & { message?: string }) | null;
+      const body = xhr.response as (UploadedFile & Refusal) | null;
       if (xhr.status === 201 && body?.id) resolve(body);
       else {
         const retryable = xhr.status >= 500 || xhr.status === 408 || xhr.status === 429;
-        reject(new UploadError(body?.message ?? `Upload failed (${xhr.status}).`, retryable));
+        reject(new UploadError(refusalMessage(xhr.status, body), retryable));
       }
     };
-    xhr.onerror = () => reject(new UploadError("Network error. Check your connection and retry.", true));
+    xhr.onerror = () => reject(new UploadError(m.editor_upload_error_network(), true));
     const form = new FormData();
     form.append("file", file);
     form.append("pageId", pageId);
@@ -88,7 +122,7 @@ function run(id: string) {
     .catch((error: unknown) =>
       setState(id, {
         status: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
+        message: error instanceof Error ? error.message : m.editor_upload_error(),
         retryable: error instanceof UploadError ? error.retryable : true,
       }),
     );

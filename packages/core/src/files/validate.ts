@@ -50,12 +50,27 @@ const TEXT: Record<string, string> = {
   csv: "text/csv",
 };
 
+/**
+ * Why an upload was rejected, as a stable id with the values its message names. The English message stays
+ * the API text; the web app shows its own per reason, in the reader's language (`editor_upload_error_*`).
+ */
+export type UploadRejection =
+  | { reason: "upload.empty" }
+  | { reason: "upload.too_large"; maxMb: number }
+  | { reason: "upload.type_blocked"; ext: string }
+  | { reason: "upload.type_unsupported" }
+  | { reason: "upload.svg_invalid" }
+  | { reason: "upload.image_damaged" }
+  | { reason: "upload.storage_unavailable" };
+
 export class UploadRejected extends Error {
   readonly status: 413 | 415 | 400 | 503;
-  constructor(status: 413 | 415 | 400 | 503, message: string) {
+  readonly rejection: UploadRejection | undefined;
+  constructor(status: 413 | 415 | 400 | 503, message: string, rejection?: UploadRejection) {
     super(message);
     this.name = "UploadRejected";
     this.status = status;
+    this.rejection = rejection;
   }
 }
 
@@ -84,7 +99,7 @@ function looksLikeSvg(text: string): boolean {
  * Throws `UploadRejected` for anything outside the allowlist.
  */
 export async function sniffUpload(bytes: Uint8Array, name: string): Promise<SniffResult> {
-  if (bytes.byteLength === 0) throw new UploadRejected(400, "The file is empty.");
+  if (bytes.byteLength === 0) throw new UploadRejected(400, "The file is empty.", { reason: "upload.empty" });
   const ext = extensionOf(name);
   const detected = await fileTypeFromBuffer(bytes);
   if (detected) {
@@ -94,11 +109,15 @@ export async function sniffUpload(bytes: Uint8Array, name: string): Promise<Snif
       return { mimeType: LEGACY_OFFICE[ext], ext, kind: "document" };
     // XML may be an SVG; that is checked as text below.
     if (detected.mime !== "application/xml")
-      throw new UploadRejected(415, `Files of type .${detected.ext} cannot be uploaded.`);
+      throw new UploadRejected(415, `Files of type .${detected.ext} cannot be uploaded.`, {
+        reason: "upload.type_blocked",
+        ext: detected.ext,
+      });
   }
   const text = utf8(bytes);
   if (text !== null && (ext === "svg" || looksLikeSvg(text))) {
-    if (!looksLikeSvg(text)) throw new UploadRejected(415, "This file is not a valid SVG image.");
+    if (!looksLikeSvg(text))
+      throw new UploadRejected(415, "This file is not a valid SVG image.", { reason: "upload.svg_invalid" });
     return { mimeType: "image/svg+xml", ext: "svg", kind: "svg" };
   }
   const textType = TEXT[ext];
@@ -106,6 +125,7 @@ export async function sniffUpload(bytes: Uint8Array, name: string): Promise<Snif
   throw new UploadRejected(
     415,
     "This file type is not supported. Upload images, PDFs, text, CSV, Office documents or ZIP archives.",
+    { reason: "upload.type_unsupported" },
   );
 }
 

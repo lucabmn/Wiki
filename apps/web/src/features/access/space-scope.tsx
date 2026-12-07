@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Checkbox } from "@octavo/ui/checkbox";
 import { Dialog } from "@octavo/ui/dialog";
@@ -6,7 +7,7 @@ import { Select } from "@octavo/ui/select";
 import { SpaceTile } from "@octavo/ui/space-tile";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { errorMessage } from "#/components/shell/network-status.tsx";
+import { errorMessage } from "#/lib/errors.ts";
 import { orpc } from "#/lib/orpc.ts";
 
 /** null: every shared space the person can read. */
@@ -20,10 +21,12 @@ function useSharedSpaces() {
 /** "All spaces", or the names of the chosen ones. */
 export function useSpaceSummary(spaceIds: SpaceIds): string {
   const spaces = useSharedSpaces();
-  if (spaceIds === null) return "All spaces";
-  if (spaceIds.length === 0) return "No shared spaces";
-  const names = spaceIds.map((id) => spaces.find((s) => s.id === id)?.name ?? "Hidden space");
-  return names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
+  if (spaceIds === null) return m.access_scope_all_spaces();
+  if (spaceIds.length === 0) return m.access_scope_no_shared_spaces();
+  const names = spaceIds.map((id) => spaces.find((s) => s.id === id)?.name ?? m.access_scope_hidden_space());
+  return names.length > 2
+    ? m.access_scope_summary_more({ names: names.slice(0, 2).join(", "), count: names.length - 2 })
+    : names.join(", ");
 }
 
 /** "All my spaces" or a checklist of shared spaces. */
@@ -39,14 +42,14 @@ export function SpaceScopeField({
   const spaces = useSharedSpaces();
   const chosen = new Set(value ?? []);
   return (
-    <Field label="Spaces" error={error}>
+    <Field label={m.access_scope_label()} error={error}>
       <Select<"all" | "some">
-        aria-label="Spaces"
+        aria-label={m.access_scope_label()}
         value={value === null ? "all" : "some"}
         onValueChange={(mode) => onChange(mode === "all" ? null : [])}
         options={[
-          { value: "all", label: "All my spaces" },
-          { value: "some", label: "Only selected spaces" },
+          { value: "all", label: m.access_scope_option_all() },
+          { value: "some", label: m.access_scope_option_some() },
         ]}
       />
       {value === null ? null : (
@@ -96,21 +99,21 @@ export function SpaceScopeDialog({
         }
       }}
       trigger={
-        <Button size="sm" aria-label={`Spaces for ${name}`}>
-          Spaces
+        <Button size="sm" aria-label={m.access_scope_dialog_title({ name })}>
+          {m.access_scope_label()}
         </Button>
       }
-      title={`Spaces for ${name}`}
+      title={m.access_scope_dialog_title({ name })}
       footer={
         <>
           <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
+            {m.common_cancel()}
           </Button>
           <Button
             variant="primary"
             disabled={saving}
             onClick={async () => {
-              if (draft?.length === 0) return setError("Choose at least one space.");
+              if (draft?.length === 0) return setError(m.access_scope_error_none());
               setSaving(true);
               try {
                 await onSave(draft);
@@ -122,7 +125,7 @@ export function SpaceScopeDialog({
               }
             }}
           >
-            Save
+            {m.common_save()}
           </Button>
         </>
       }

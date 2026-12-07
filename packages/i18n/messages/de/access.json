@@ -1,0 +1,64 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "access_close": "Schließen",
+  "access_remove_subject": "{name} entfernen",
+  "access_members_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Mitglied",
+        "countPlural=other": "{count} Mitglieder"
+      }
+    }
+  ],
+  "access_error_members_load": "Die Mitglieder des Workspace konnten nicht geladen werden.",
+
+  "access_level_read": "Lesen",
+  "access_level_comment": "Kommentieren",
+  "access_level_edit": "Bearbeiten",
+  "access_level_manage": "Verwalten",
+  "access_default_none": "Kein Zugriff",
+  "access_ai_inherit": "Wie im Workspace",
+  "access_ai_read": "Nur lesen",
+  "access_ai_propose": "Nur Vorschläge",
+  "access_ai_off": "Aus",
+
+  "access_restrictions_title": "Einschränkungen",
+  "access_restrictions_view_title": "Wer ansehen darf",
+  "access_restrictions_edit_title": "Wer bearbeiten darf",
+  "access_restrictions_mode_everyone": "Alle mit Zugriff auf den Bereich",
+  "access_restrictions_mode_only": "Nur diese Personen und Gruppen",
+  "access_restrictions_inherited_from": "Übernommen von {#link}{title}{/link}",
+  "access_restrictions_inherited_view": "Ansehen: {names}",
+  "access_restrictions_inherited_edit": "Bearbeiten: {names}",
+  "access_restrictions_toast_saved": "Einschränkungen gespeichert",
+  "access_restrictions_error_empty_list": "Füg jeder Liste jemanden hinzu oder wähl „Alle“.",
+  "access_restrictions_error_load": "Die Einschränkungen konnten nicht geladen werden.",
+  "access_restrictions_button_restricted": "Eingeschränkt",
+  "access_restrictions_button_restrict": "Einschränken",
+
+  "access_space_title": "Zugriff auf {space}",
+  "access_space_error_load": "Der Zugriff konnte nicht geladen werden.",
+  "access_space_toast_not_changed": "Zugriff nicht geändert",
+  "access_space_add_level_aria": "Zugriffsstufe für hinzugefügte Personen",
+  "access_space_everyone_in": "Alle in {workspace}",
+  "access_space_everyone_in_workspace": "Alle im Workspace",
+  "access_space_default_aria": "Zugriff für alle im Workspace",
+  "access_space_grant_aria": "Zugriff für {name}",
+  "access_space_ai_access": "KI-Zugriff",
+
+  "access_scope_label": "Bereiche",
+  "access_scope_all_spaces": "Alle Bereiche",
+  "access_scope_no_shared_spaces": "Keine gemeinsamen Bereiche",
+  "access_scope_hidden_space": "Verborgener Bereich",
+  "access_scope_summary_more": "{names} +{count}",
+  "access_scope_option_all": "Alle meine Bereiche",
+  "access_scope_option_some": "Nur ausgewählte Bereiche",
+  "access_scope_dialog_title": "Bereiche für {name}",
+  "access_scope_error_none": "Wähl mindestens einen Bereich.",
+
+  "access_picker_placeholder": "Personen oder Gruppen hinzufügen",
+  "access_picker_no_match": "Keine Treffer",
+  "access_picker_group_tag": "Gruppe"
+}

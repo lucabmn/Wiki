@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { EmptyState } from "@octavo/ui/empty-state";
 import { TopBar } from "#/components/shell/top-bar.tsx";
 
@@ -6,7 +7,7 @@ export function ComingSoon({ name }: { name: string }) {
   return (
     <>
       <TopBar crumbs={[{ label: name }]} />
-      <EmptyState title={`${name} is on its way.`} />
+      <EmptyState title={m.shell_coming_soon({ name })} />
     </>
   );
 }

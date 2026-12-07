@@ -13,7 +13,10 @@ const REENCODE: Record<string, (img: Pipeline) => Pipeline> = {
   "image/png": (img) => img.png({ compressionLevel: 8 }),
 };
 
-const damaged = () => new UploadRejected(415, "This image could not be read. It may be damaged.");
+const damaged = () =>
+  new UploadRejected(415, "This image could not be read. It may be damaged.", {
+    reason: "upload.image_damaged",
+  });
 
 /** Larger images are kept as uploaded (dimensions only) so a huge photo never stalls a request. */
 const MAX_REENCODE_PIXELS = 40_000_000;

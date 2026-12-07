@@ -1,0 +1,121 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "space_create": "Create space",
+  "space_settings": "Space settings",
+  "space_save_changes": "Save changes",
+  "space_toast_saved": "Space saved",
+  "space_toast_created": "Space created",
+  "space_error_name": "Give the space a name.",
+  "space_field_name": "Name",
+  "space_field_name_placeholder": "Engineering",
+  "space_field_url": "URL",
+  "space_field_url_placeholder": "engineering",
+  "space_field_url_hint_fixed": "Stays the same so links keep working.",
+  "space_field_url_hint_new": "Pages live under /spaces/{slug}",
+  "space_field_description": "Description",
+  "space_field_icon": "Icon",
+  "space_field_color": "Colour",
+
+  "space_access": "Access",
+  "space_access_manage": "Manage access",
+  "space_access_default": [
+    {
+      "declarations": ["input level"],
+      "selectors": ["level"],
+      "match": {
+        "level=none": "Only invited people",
+        "level=read": "Everyone can read",
+        "level=comment": "Everyone can comment",
+        "level=*": "Everyone can edit"
+      }
+    }
+  ],
+  "space_access_yours_read": "You can read",
+  "space_access_yours_comment": "You can comment",
+  "space_access_yours_edit": "You can edit",
+  "space_access_yours_manage": "You manage this space",
+  "space_invited_only": "Invited only",
+
+  "space_archive": "Archive space",
+  "space_archive_description": "Hides the space and its pages from everyone, including AI assistants.",
+  "space_archive_confirm_title": "Archive {name}?",
+  "space_archive_confirm_description": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} page will no longer be visible or searchable.",
+        "countPlural=other": "{count} pages will no longer be visible or searchable."
+      }
+    }
+  ],
+  "space_archive_toast_title": "Space archived",
+  "space_archive_toast_body": "{name} is hidden from everyone.",
+  "space_archive_toast_failed": "Not archived",
+
+  "space_new_page": "New page",
+  "space_pages_heading": "Pages",
+  "space_pages_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} page",
+        "countPlural=other": "{count} pages"
+      }
+    }
+  ],
+  "space_page_restricted_aria": "Restricted",
+  "space_page_draft": "Draft",
+  "space_empty": "Nothing written here yet.",
+  "space_index_empty": "No spaces yet.",
+
+  "space_color_rose": "rose",
+  "space_color_coral": "coral",
+  "space_color_amber": "amber",
+  "space_color_moss": "moss",
+  "space_color_teal": "teal",
+  "space_color_sky": "sky",
+  "space_color_iris": "iris",
+  "space_color_plum": "plum",
+
+  "space_icon_atom": "Atom",
+  "space_icon_bank": "Bank",
+  "space_icon_book_open": "Book Open",
+  "space_icon_briefcase": "Briefcase",
+  "space_icon_buildings": "Buildings",
+  "space_icon_chart_line_up": "Chart Line Up",
+  "space_icon_chats_circle": "Chats Circle",
+  "space_icon_code": "Code",
+  "space_icon_compass": "Compass",
+  "space_icon_cpu": "Cpu",
+  "space_icon_cube": "Cube",
+  "space_icon_database": "Database",
+  "space_icon_factory": "Factory",
+  "space_icon_file_text": "File Text",
+  "space_icon_flask": "Flask",
+  "space_icon_gear": "Gear",
+  "space_icon_globe_hemisphere_west": "Globe Hemisphere West",
+  "space_icon_graduation_cap": "Graduation Cap",
+  "space_icon_handshake": "Handshake",
+  "space_icon_headset": "Headset",
+  "space_icon_heart": "Heart",
+  "space_icon_lifebuoy": "Lifebuoy",
+  "space_icon_lightbulb": "Lightbulb",
+  "space_icon_lock": "Lock",
+  "space_icon_megaphone": "Megaphone",
+  "space_icon_package": "Package",
+  "space_icon_paint_brush": "Paint Brush",
+  "space_icon_palette": "Palette",
+  "space_icon_robot": "Robot",
+  "space_icon_rocket": "Rocket",
+  "space_icon_scales": "Scales",
+  "space_icon_shield_check": "Shield Check",
+  "space_icon_shopping_cart": "Shopping Cart",
+  "space_icon_storefront": "Storefront",
+  "space_icon_target": "Target",
+  "space_icon_terminal": "Terminal",
+  "space_icon_truck": "Truck",
+  "space_icon_users_three": "Users Three",
+  "space_icon_wrench": "Wrench"
+}

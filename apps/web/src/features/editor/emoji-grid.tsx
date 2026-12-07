@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { findEmoji } from "./emoji.ts";
@@ -58,15 +59,15 @@ export function EmojiGrid({
               onCancel();
             }
           }}
-          placeholder="Search emoji"
-          aria-label="Search emoji"
+          placeholder={m.editor_emoji_search()}
+          aria-label={m.editor_emoji_search()}
           className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle"
         />
       </label>
       <div
         ref={grid}
         role="group"
-        aria-label="Emoji"
+        aria-label={m.editor_emoji()}
         onKeyDown={(e) => {
           if (e.key === "Escape" && onCancel) {
             e.preventDefault();
@@ -89,7 +90,9 @@ export function EmojiGrid({
           </button>
         ))}
       </div>
-      {matches.length === 0 ? <p className="py-6 text-center text-sm text-muted">No match</p> : null}
+      {matches.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted">{m.editor_emoji_no_match()}</p>
+      ) : null}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import {
   ArrowLineDown,
@@ -186,7 +187,7 @@ export function TableControls({
           trigger={
             <button
               type="button"
-              aria-label={`Row ${row + 1} options`}
+              aria-label={m.editor_table_row_options_aria({ number: row + 1 })}
               onMouseDown={(e) => e.preventDefault()}
               className="table-grip is-row"
               style={{ top: rowBox.top + 4, left: box.left - 18, height: Math.max(rowBox.height - 8, 12) }}
@@ -197,13 +198,13 @@ export function TableControls({
             icon={<ArrowLineUp size={16} />}
             onClick={run(row, col, () => chain().addRowBefore().run())}
           >
-            Insert row above
+            {m.editor_table_insert_row_above()}
           </EditorMenuItem>
           <EditorMenuItem
             icon={<ArrowLineDown size={16} />}
             onClick={run(row, col, () => chain().addRowAfter().run())}
           >
-            Insert row below
+            {m.editor_table_insert_row_below()}
           </EditorMenuItem>
           {row === 0 ? (
             <EditorMenuItem
@@ -211,7 +212,7 @@ export function TableControls({
               checked={headerRowOn(active.node)}
               onClick={run(row, col, () => chain().toggleHeaderRow().run())}
             >
-              Header row
+              {m.editor_table_header_row()}
             </EditorMenuItem>
           ) : null}
           <EditorMenuSeparator />
@@ -221,14 +222,14 @@ export function TableControls({
             disabled={map.height < 2}
             onClick={run(row, col, () => chain().deleteRow().run())}
           >
-            Delete row
+            {m.editor_table_delete_row()}
           </EditorMenuItem>
           <EditorMenuItem
             icon={<Trash size={16} />}
             danger
             onClick={run(row, col, () => chain().deleteTable().run())}
           >
-            Delete table
+            {m.editor_table_delete()}
           </EditorMenuItem>
         </EditorMenu>
       ) : null}
@@ -239,7 +240,7 @@ export function TableControls({
           trigger={
             <button
               type="button"
-              aria-label={`Column ${col + 1} options`}
+              aria-label={m.editor_table_column_options_aria({ number: col + 1 })}
               onMouseDown={(e) => e.preventDefault()}
               className="table-grip is-col"
               style={{ left: colBox.left + 4, top: box.top - 18, width: Math.max(colBox.width - 8, 12) }}
@@ -250,13 +251,13 @@ export function TableControls({
             icon={<ArrowLineLeft size={16} />}
             onClick={run(row, col, () => chain().addColumnBefore().run())}
           >
-            Insert column left
+            {m.editor_table_insert_column_left()}
           </EditorMenuItem>
           <EditorMenuItem
             icon={<ArrowLineRight size={16} />}
             onClick={run(row, col, () => chain().addColumnAfter().run())}
           >
-            Insert column right
+            {m.editor_table_insert_column_right()}
           </EditorMenuItem>
           {col === 0 ? (
             <EditorMenuItem
@@ -264,7 +265,7 @@ export function TableControls({
               checked={headerColOn(active.node)}
               onClick={run(row, col, () => chain().toggleHeaderColumn().run())}
             >
-              Header column
+              {m.editor_table_header_column()}
             </EditorMenuItem>
           ) : null}
           <EditorMenuSeparator />
@@ -274,22 +275,22 @@ export function TableControls({
             disabled={map.width < 2}
             onClick={run(row, col, () => chain().deleteColumn().run())}
           >
-            Delete column
+            {m.editor_table_delete_column()}
           </EditorMenuItem>
           <EditorMenuItem
             icon={<Trash size={16} />}
             danger
             onClick={run(row, col, () => chain().deleteTable().run())}
           >
-            Delete table
+            {m.editor_table_delete()}
           </EditorMenuItem>
         </EditorMenu>
       ) : null}
 
-      <Hint label="Add row" side="bottom">
+      <Hint label={m.editor_table_add_row()} side="bottom">
         <button
           type="button"
-          aria-label="Add row"
+          aria-label={m.editor_table_add_row()}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             selectCell(editor, active, map.height - 1, 0);
@@ -303,10 +304,10 @@ export function TableControls({
           <Plus size={12} weight="bold" />
         </button>
       </Hint>
-      <Hint label="Add column" side="right">
+      <Hint label={m.editor_table_add_column()} side="right">
         <button
           type="button"
-          aria-label="Add column"
+          aria-label={m.editor_table_add_column()}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             selectCell(editor, active, 0, map.width - 1);

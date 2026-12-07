@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import type { OutlineItem } from "@octavo/core/markdown";
 import { IconButton } from "@octavo/ui/icon-button";
 import { Popover } from "@octavo/ui/popover";
@@ -15,13 +16,13 @@ export function OutlinePopover({ items }: { items: OutlineItem[] }) {
       align="end"
       className="max-h-[60vh] w-64 overflow-y-auto"
       trigger={
-        <IconButton label="On this page" className="min-[1440px]:hidden">
+        <IconButton label={m.page_outline_title()} className="min-[1440px]:hidden">
           <ListDashes size={18} />
         </IconButton>
       }
     >
-      <nav aria-label="On this page">
-        <p className="mb-2 text-xs font-medium text-subtle">On this page</p>
+      <nav aria-label={m.page_outline_title()}>
+        <p className="mb-2 text-xs font-medium text-subtle">{m.page_outline_title()}</p>
         <ul className="space-y-0.5 text-sm">
           {items.map((item) => (
             <li key={item.id}>

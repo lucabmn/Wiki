@@ -1,0 +1,39 @@
+{
+  "$schema": "https://inlang.com/schema/project-settings",
+  "baseLocale": "en",
+  "locales": ["en", "de"],
+  "modules": ["./node_modules/@inlang/plugin-message-format/dist/index.js"],
+  "plugin.inlang.messageFormat": {
+    "pathPattern": [
+      "./messages/{locale}/common.json",
+      "./messages/{locale}/ui.json",
+      "./messages/{locale}/nav.json",
+      "./messages/{locale}/shell.json",
+      "./messages/{locale}/auth.json",
+      "./messages/{locale}/settings.json",
+      "./messages/{locale}/email.json",
+      "./messages/{locale}/errors.json",
+      "./messages/{locale}/workspace.json",
+      "./messages/{locale}/access.json",
+      "./messages/{locale}/activity.json",
+      "./messages/{locale}/api_keys.json",
+      "./messages/{locale}/audit.json",
+      "./messages/{locale}/command.json",
+      "./messages/{locale}/comments.json",
+      "./messages/{locale}/editor.json",
+      "./messages/{locale}/favorites.json",
+      "./messages/{locale}/groups.json",
+      "./messages/{locale}/home.json",
+      "./messages/{locale}/inbox.json",
+      "./messages/{locale}/integrations.json",
+      "./messages/{locale}/members.json",
+      "./messages/{locale}/notes.json",
+      "./messages/{locale}/page.json",
+      "./messages/{locale}/search.json",
+      "./messages/{locale}/security.json",
+      "./messages/{locale}/space.json",
+      "./messages/{locale}/sso.json",
+      "./messages/{locale}/trash.json"
+    ]
+  }
+}

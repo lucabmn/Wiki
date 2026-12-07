@@ -1,0 +1,64 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "access_close": "Close",
+  "access_remove_subject": "Remove {name}",
+  "access_members_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} member",
+        "countPlural=other": "{count} members"
+      }
+    }
+  ],
+  "access_error_members_load": "Could not load workspace members.",
+
+  "access_level_read": "Read",
+  "access_level_comment": "Comment",
+  "access_level_edit": "Edit",
+  "access_level_manage": "Manage",
+  "access_default_none": "No access",
+  "access_ai_inherit": "As workspace",
+  "access_ai_read": "Read only",
+  "access_ai_propose": "Proposals only",
+  "access_ai_off": "Off",
+
+  "access_restrictions_title": "Restrictions",
+  "access_restrictions_view_title": "Who can view",
+  "access_restrictions_edit_title": "Who can edit",
+  "access_restrictions_mode_everyone": "Everyone with access to the space",
+  "access_restrictions_mode_only": "Only these people and groups",
+  "access_restrictions_inherited_from": "From {#link}{title}{/link}",
+  "access_restrictions_inherited_view": "View: {names}",
+  "access_restrictions_inherited_edit": "Edit: {names}",
+  "access_restrictions_toast_saved": "Restrictions saved",
+  "access_restrictions_error_empty_list": "Add someone to each list, or choose everyone.",
+  "access_restrictions_error_load": "Restrictions could not be loaded.",
+  "access_restrictions_button_restricted": "Restricted",
+  "access_restrictions_button_restrict": "Restrict",
+
+  "access_space_title": "Access to {space}",
+  "access_space_error_load": "Access could not be loaded.",
+  "access_space_toast_not_changed": "Access not changed",
+  "access_space_add_level_aria": "Level for people you add",
+  "access_space_everyone_in": "Everyone in {workspace}",
+  "access_space_everyone_in_workspace": "Everyone in the workspace",
+  "access_space_default_aria": "Access for everyone in the workspace",
+  "access_space_grant_aria": "Access for {name}",
+  "access_space_ai_access": "AI access",
+
+  "access_scope_label": "Spaces",
+  "access_scope_all_spaces": "All spaces",
+  "access_scope_no_shared_spaces": "No shared spaces",
+  "access_scope_hidden_space": "Hidden space",
+  "access_scope_summary_more": "{names} +{count}",
+  "access_scope_option_all": "All my spaces",
+  "access_scope_option_some": "Only selected spaces",
+  "access_scope_dialog_title": "Spaces for {name}",
+  "access_scope_error_none": "Choose at least one space.",
+
+  "access_picker_placeholder": "Add people or groups",
+  "access_picker_no_match": "Nobody matches",
+  "access_picker_group_tag": "Group"
+}

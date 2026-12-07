@@ -112,7 +112,11 @@ function cleanList(list: Subject[]): Subject[] {
   const seen = new Map<string, Subject>();
   for (const s of list) seen.set(keyOf(s), { type: s.type, id: s.id });
   if (seen.size > MAX_RESTRICTION_SUBJECTS) {
-    throw invalid(`A restriction can name at most ${MAX_RESTRICTION_SUBJECTS} people and groups.`);
+    throw invalid(
+      "restriction.too_many_subjects",
+      `A restriction can name at most ${MAX_RESTRICTION_SUBJECTS} people and groups.`,
+      { max: MAX_RESTRICTION_SUBJECTS },
+    );
   }
   return [...seen.values()];
 }
@@ -129,9 +133,14 @@ export async function setPageRestrictions(
   input: { view: Subject[]; edit: Subject[] },
   meta?: RequestMeta,
 ): Promise<PageRestrictions> {
-  assert(principal.via === "session", "Change page restrictions in Octavo in your browser.");
+  assert(
+    principal.via === "session",
+    "api.browser_only",
+    "Change page restrictions in Octavo in your browser.",
+  );
   const access = await loadPage(db, principal, pageId);
-  if (access.space.kind !== "standard") throw invalid("Private notes are only visible to you already.");
+  if (access.space.kind !== "standard")
+    throw invalid("restriction.private_note", "Private notes are only visible to you already.");
   const { rows } = await chainOf(db, pageId);
   assert(
     mayChangeRestrictions(
@@ -139,6 +148,7 @@ export async function setPageRestrictions(
       principal,
       rows.some((r) => r.kind === "edit"),
     ),
+    "restriction.not_allowed",
     "Only space managers, or people allowed to edit this restricted page, can change its restrictions.",
   );
   const view = cleanList(input.view);

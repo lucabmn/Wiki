@@ -1,3 +1,4 @@
+import { m } from "@octavo/i18n/messages";
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { TableKit } from "@tiptap/extension-table";
 import TaskItem from "@tiptap/extension-task-item";
@@ -56,10 +57,11 @@ export function pageExtensions(pageId: string) {
       includeChildren: true,
       showOnlyCurrent: false,
       placeholder: ({ node, editor }) => {
-        if (node.type.name === "heading") return `Heading ${node.attrs.level}`;
-        if (node.type.name === "detailsSummary") return "Section title";
+        if (node.type.name === "heading")
+          return m.editor_block_heading({ level: node.attrs.level as number });
+        if (node.type.name === "detailsSummary") return m.editor_placeholder_section_title();
         // Only the first line of an empty page invites writing; other empty lines stay quiet.
-        return editor.isEmpty ? "Start writing" : "";
+        return editor.isEmpty ? m.editor_placeholder_start() : "";
       },
     }),
     SlashCommand.configure({ pageId }),

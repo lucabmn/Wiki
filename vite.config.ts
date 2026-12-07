@@ -17,6 +17,7 @@ export default defineConfig({
       "**/migrations/**",
       "**/routeTree.gen.ts",
       "**/.output/**",
+      "packages/i18n/src/paraglide/**",
       "pnpm-lock.yaml",
     ],
   },
@@ -29,6 +30,7 @@ export default defineConfig({
       "**/routeTree.gen.ts",
       "**/.output/**",
       "**/dist/**",
+      "packages/i18n/src/paraglide/**",
     ],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
