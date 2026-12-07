@@ -52,6 +52,11 @@ RUN apt-get update \
  && apt-get install --yes --no-install-recommends tini \
  && rm -rf /var/lib/apt/lists/*
 
+# The app runs on `node` alone. The package managers bundled with the base image only add packages that
+# need security updates of their own (npm's `tar`, for one), so they are removed.
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 # The only writable paths: uploads (STORAGE_DRIVER=fs) and the local embedding model cache.
 # Owned by the image's unprivileged `node` user (uid 1000) so fresh named volumes inherit it.
 RUN mkdir -p /data/files /data/models \
