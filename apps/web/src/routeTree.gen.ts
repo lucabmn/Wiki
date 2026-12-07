@@ -22,20 +22,24 @@ import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known/$'
 import { Route as AppActivityRouteImport } from './routes/_app/activity'
 import { Route as AppFavoritesRouteImport } from './routes/_app/favorites'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
+import { Route as AppInboxRouteImport } from './routes/_app/inbox'
 import { Route as AppMemoryRouteImport } from './routes/_app/memory'
 import { Route as AppNotesRouteImport } from './routes/_app/notes'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as AppSettingsRouteRouteImport } from './routes/_app/settings/route'
 import { Route as AppTrashRouteImport } from './routes/_app/trash'
+import { Route as ApiCronRouteImport } from './routes/api/cron'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteInvitationIdRouteImport } from './routes/invite/$invitationId'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
+import { Route as AppMemoryPrivacyRouteImport } from './routes/_app/memory_.privacy'
 import { Route as AppPagesPageIdRouteImport } from './routes/_app/pages/$pageId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsApiKeysRouteImport } from './routes/_app/settings/api-keys'
 import { Route as AppSettingsAppearanceRouteImport } from './routes/_app/settings/appearance'
 import { Route as AppSettingsAuditLogRouteImport } from './routes/_app/settings/audit-log'
+import { Route as AppSettingsGroupsRouteImport } from './routes/_app/settings/groups'
 import { Route as AppSettingsIntegrationsRouteImport } from './routes/_app/settings/integrations'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings/members'
 import { Route as AppSettingsProfileRouteImport } from './routes/_app/settings/profile'
@@ -116,6 +120,11 @@ const AppHomeRoute = AppHomeRouteImport.update({
   path: '/home',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInboxRoute = AppInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMemoryRoute = AppMemoryRouteImport.update({
   id: '/memory',
   path: '/memory',
@@ -146,6 +155,11 @@ const AppTrashRoute = AppTrashRouteImport.update({
   path: '/trash',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiCronRoute = ApiCronRouteImport.update({
+  id: '/api/cron',
+  path: '/api/cron',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -160,6 +174,11 @@ const OauthConsentRoute = OauthConsentRouteImport.update({
   id: '/oauth/consent',
   path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppMemoryPrivacyRoute = AppMemoryPrivacyRouteImport.update({
+  id: '/memory_/privacy',
+  path: '/memory/privacy',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppPagesPageIdRoute = AppPagesPageIdRouteImport.update({
   id: '/pages/$pageId',
@@ -184,6 +203,11 @@ const AppSettingsAppearanceRoute = AppSettingsAppearanceRouteImport.update({
 const AppSettingsAuditLogRoute = AppSettingsAuditLogRouteImport.update({
   id: '/audit-log',
   path: '/audit-log',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsGroupsRoute = AppSettingsGroupsRouteImport.update({
+  id: '/groups',
+  path: '/groups',
   getParentRoute: () => AppSettingsRouteRoute,
 } as any)
 const AppSettingsIntegrationsRoute = AppSettingsIntegrationsRouteImport.update({
@@ -276,18 +300,22 @@ export interface FileRoutesByFullPath {
   '/activity': typeof AppActivityRoute
   '/favorites': typeof AppFavoritesRoute
   '/home': typeof AppHomeRoute
+  '/inbox': typeof AppInboxRoute
   '/memory': typeof AppMemoryRoute
   '/notes': typeof AppNotesRoute
   '/onboarding': typeof AppOnboardingRoute
   '/search': typeof AppSearchRoute
   '/trash': typeof AppTrashRoute
+  '/api/cron': typeof ApiCronRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$invitationId': typeof InviteInvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/memory/privacy': typeof AppMemoryPrivacyRoute
   '/pages/$pageId': typeof AppPagesPageIdRoute
   '/settings/api-keys': typeof AppSettingsApiKeysRoute
   '/settings/appearance': typeof AppSettingsAppearanceRoute
   '/settings/audit-log': typeof AppSettingsAuditLogRoute
+  '/settings/groups': typeof AppSettingsGroupsRoute
   '/settings/integrations': typeof AppSettingsIntegrationsRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/profile': typeof AppSettingsProfileRoute
@@ -318,18 +346,22 @@ export interface FileRoutesByTo {
   '/activity': typeof AppActivityRoute
   '/favorites': typeof AppFavoritesRoute
   '/home': typeof AppHomeRoute
+  '/inbox': typeof AppInboxRoute
   '/memory': typeof AppMemoryRoute
   '/notes': typeof AppNotesRoute
   '/onboarding': typeof AppOnboardingRoute
   '/search': typeof AppSearchRoute
   '/trash': typeof AppTrashRoute
+  '/api/cron': typeof ApiCronRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$invitationId': typeof InviteInvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/memory/privacy': typeof AppMemoryPrivacyRoute
   '/pages/$pageId': typeof AppPagesPageIdRoute
   '/settings/api-keys': typeof AppSettingsApiKeysRoute
   '/settings/appearance': typeof AppSettingsAppearanceRoute
   '/settings/audit-log': typeof AppSettingsAuditLogRoute
+  '/settings/groups': typeof AppSettingsGroupsRoute
   '/settings/integrations': typeof AppSettingsIntegrationsRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/profile': typeof AppSettingsProfileRoute
@@ -363,18 +395,22 @@ export interface FileRoutesById {
   '/_app/activity': typeof AppActivityRoute
   '/_app/favorites': typeof AppFavoritesRoute
   '/_app/home': typeof AppHomeRoute
+  '/_app/inbox': typeof AppInboxRoute
   '/_app/memory': typeof AppMemoryRoute
   '/_app/notes': typeof AppNotesRoute
   '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/search': typeof AppSearchRoute
   '/_app/trash': typeof AppTrashRoute
+  '/api/cron': typeof ApiCronRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$invitationId': typeof InviteInvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/_app/memory_/privacy': typeof AppMemoryPrivacyRoute
   '/_app/pages/$pageId': typeof AppPagesPageIdRoute
   '/_app/settings/api-keys': typeof AppSettingsApiKeysRoute
   '/_app/settings/appearance': typeof AppSettingsAppearanceRoute
   '/_app/settings/audit-log': typeof AppSettingsAuditLogRoute
+  '/_app/settings/groups': typeof AppSettingsGroupsRoute
   '/_app/settings/integrations': typeof AppSettingsIntegrationsRoute
   '/_app/settings/members': typeof AppSettingsMembersRoute
   '/_app/settings/profile': typeof AppSettingsProfileRoute
@@ -408,18 +444,22 @@ export interface FileRouteTypes {
     | '/activity'
     | '/favorites'
     | '/home'
+    | '/inbox'
     | '/memory'
     | '/notes'
     | '/onboarding'
     | '/search'
     | '/trash'
+    | '/api/cron'
     | '/api/health'
     | '/invite/$invitationId'
     | '/oauth/consent'
+    | '/memory/privacy'
     | '/pages/$pageId'
     | '/settings/api-keys'
     | '/settings/appearance'
     | '/settings/audit-log'
+    | '/settings/groups'
     | '/settings/integrations'
     | '/settings/members'
     | '/settings/profile'
@@ -450,18 +490,22 @@ export interface FileRouteTypes {
     | '/activity'
     | '/favorites'
     | '/home'
+    | '/inbox'
     | '/memory'
     | '/notes'
     | '/onboarding'
     | '/search'
     | '/trash'
+    | '/api/cron'
     | '/api/health'
     | '/invite/$invitationId'
     | '/oauth/consent'
+    | '/memory/privacy'
     | '/pages/$pageId'
     | '/settings/api-keys'
     | '/settings/appearance'
     | '/settings/audit-log'
+    | '/settings/groups'
     | '/settings/integrations'
     | '/settings/members'
     | '/settings/profile'
@@ -494,18 +538,22 @@ export interface FileRouteTypes {
     | '/_app/activity'
     | '/_app/favorites'
     | '/_app/home'
+    | '/_app/inbox'
     | '/_app/memory'
     | '/_app/notes'
     | '/_app/onboarding'
     | '/_app/search'
     | '/_app/trash'
+    | '/api/cron'
     | '/api/health'
     | '/invite/$invitationId'
     | '/oauth/consent'
+    | '/_app/memory_/privacy'
     | '/_app/pages/$pageId'
     | '/_app/settings/api-keys'
     | '/_app/settings/appearance'
     | '/_app/settings/audit-log'
+    | '/_app/settings/groups'
     | '/_app/settings/integrations'
     | '/_app/settings/members'
     | '/_app/settings/profile'
@@ -535,6 +583,7 @@ export interface RootRouteChildren {
   TwoFactorRoute: typeof TwoFactorRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   DotwellKnownSplatRoute: typeof DotwellKnownSplatRoute
+  ApiCronRoute: typeof ApiCronRoute
   ApiHealthRoute: typeof ApiHealthRoute
   InviteInvitationIdRoute: typeof InviteInvitationIdRoute
   OauthConsentRoute: typeof OauthConsentRoute
@@ -639,6 +688,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHomeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/inbox': {
+      id: '/_app/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AppInboxRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/memory': {
       id: '/_app/memory'
       path: '/memory'
@@ -681,6 +737,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTrashRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/cron': {
+      id: '/api/cron'
+      path: '/api/cron'
+      fullPath: '/api/cron'
+      preLoaderRoute: typeof ApiCronRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -701,6 +764,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/oauth/consent'
       preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/memory_/privacy': {
+      id: '/_app/memory_/privacy'
+      path: '/memory/privacy'
+      fullPath: '/memory/privacy'
+      preLoaderRoute: typeof AppMemoryPrivacyRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/pages/$pageId': {
       id: '/_app/pages/$pageId'
@@ -735,6 +805,13 @@ declare module '@tanstack/react-router' {
       path: '/audit-log'
       fullPath: '/settings/audit-log'
       preLoaderRoute: typeof AppSettingsAuditLogRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/groups': {
+      id: '/_app/settings/groups'
+      path: '/groups'
+      fullPath: '/settings/groups'
+      preLoaderRoute: typeof AppSettingsGroupsRouteImport
       parentRoute: typeof AppSettingsRouteRoute
     }
     '/_app/settings/integrations': {
@@ -849,6 +926,7 @@ interface AppSettingsRouteRouteChildren {
   AppSettingsApiKeysRoute: typeof AppSettingsApiKeysRoute
   AppSettingsAppearanceRoute: typeof AppSettingsAppearanceRoute
   AppSettingsAuditLogRoute: typeof AppSettingsAuditLogRoute
+  AppSettingsGroupsRoute: typeof AppSettingsGroupsRoute
   AppSettingsIntegrationsRoute: typeof AppSettingsIntegrationsRoute
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
   AppSettingsProfileRoute: typeof AppSettingsProfileRoute
@@ -863,6 +941,7 @@ const AppSettingsRouteRouteChildren: AppSettingsRouteRouteChildren = {
   AppSettingsApiKeysRoute: AppSettingsApiKeysRoute,
   AppSettingsAppearanceRoute: AppSettingsAppearanceRoute,
   AppSettingsAuditLogRoute: AppSettingsAuditLogRoute,
+  AppSettingsGroupsRoute: AppSettingsGroupsRoute,
   AppSettingsIntegrationsRoute: AppSettingsIntegrationsRoute,
   AppSettingsMembersRoute: AppSettingsMembersRoute,
   AppSettingsProfileRoute: AppSettingsProfileRoute,
@@ -881,11 +960,13 @@ interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
   AppFavoritesRoute: typeof AppFavoritesRoute
   AppHomeRoute: typeof AppHomeRoute
+  AppInboxRoute: typeof AppInboxRoute
   AppMemoryRoute: typeof AppMemoryRoute
   AppNotesRoute: typeof AppNotesRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppSearchRoute: typeof AppSearchRoute
   AppTrashRoute: typeof AppTrashRoute
+  AppMemoryPrivacyRoute: typeof AppMemoryPrivacyRoute
   AppPagesPageIdRoute: typeof AppPagesPageIdRoute
   AppSpacesSpaceSlugRoute: typeof AppSpacesSpaceSlugRoute
   AppSpacesIndexRoute: typeof AppSpacesIndexRoute
@@ -896,11 +977,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
   AppFavoritesRoute: AppFavoritesRoute,
   AppHomeRoute: AppHomeRoute,
+  AppInboxRoute: AppInboxRoute,
   AppMemoryRoute: AppMemoryRoute,
   AppNotesRoute: AppNotesRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppSearchRoute: AppSearchRoute,
   AppTrashRoute: AppTrashRoute,
+  AppMemoryPrivacyRoute: AppMemoryPrivacyRoute,
   AppPagesPageIdRoute: AppPagesPageIdRoute,
   AppSpacesSpaceSlugRoute: AppSpacesSpaceSlugRoute,
   AppSpacesIndexRoute: AppSpacesIndexRoute,
@@ -919,6 +1002,7 @@ const rootRouteChildren: RootRouteChildren = {
   TwoFactorRoute: TwoFactorRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   DotwellKnownSplatRoute: DotwellKnownSplatRoute,
+  ApiCronRoute: ApiCronRoute,
   ApiHealthRoute: ApiHealthRoute,
   InviteInvitationIdRoute: InviteInvitationIdRoute,
   OauthConsentRoute: OauthConsentRoute,

@@ -1,44 +1,70 @@
 import { Button, buttonClass } from "@octavo/ui/button";
+import { cx } from "@octavo/ui/cx";
 import { EmptyState } from "@octavo/ui/empty-state";
-import { IconButton } from "@octavo/ui/icon-button";
 import { Select } from "@octavo/ui/select";
 import { Switch } from "@octavo/ui/switch";
 import { toast } from "@octavo/ui/toast";
 import { Tooltip } from "@octavo/ui/tooltip";
-import { Brain, MagnifyingGlass, PencilSimple, Trash } from "@phosphor-icons/react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { useEffect, useId, useMemo, useState } from "react";
+import {
+  ArrowUp,
+  Brain,
+  DownloadSimple,
+  Eye,
+  EyeSlash,
+  MagnifyingGlass,
+  ShieldCheck,
+  SpinnerGap,
+} from "@phosphor-icons/react";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { errorMessage } from "#/components/shell/network-status.tsx";
-import { TimeAgo } from "#/components/shell/time-ago.tsx";
 import { TopBar } from "#/components/shell/top-bar.tsx";
 import { client, orpc } from "#/lib/orpc.ts";
-import { MEMORY_NAME, NOTES_NAME, PrivateMark, ViaMark } from "./marks.tsx";
+import { MEMORY_NAME, MEMORY_PRIVACY_NAME as PRIVACY_TITLE, NOTES_NAME, PrivateMark } from "./marks.tsx";
+import { type MemoryPatch, withKind, withoutMemory, withPatch, withPinnedPatch } from "./memory-cache.ts";
+import { ActiveFilters, FilterButton } from "./memory-filters.tsx";
+import { LastConversation } from "./memory-handoff.tsx";
+import { MemoryImportSheet } from "./memory-import.tsx";
+import { INDEX_TITLE, MemoryIndexSheet } from "./memory-index-sheet.tsx";
+import { type KindChip, KindChips, kindLabel } from "./memory-kinds.tsx";
+import { useMemoryLive } from "./memory-live.ts";
+import { MemoryOptIn } from "./memory-opt-in.tsx";
+import {
+  isFiltered,
+  KIND_FILTERS,
+  type Memory,
+  type MemoryKind,
+  type MemoryKindFilter,
+  type MemoryPage,
+  type MemoryPages,
+  type MemoryParams,
+  type MemorySort,
+  type MemoryTagCount,
+  memoriesQuery,
+  memoryClientsQuery,
+  PINNED_LIMIT,
+  pinnedMemoriesQuery,
+} from "./memory-params.ts";
 import { useMemorySettings } from "./memory-settings.tsx";
+import { type EntryActions, MemoryList, MemorySkeleton, MemoryTimeline } from "./memory-timeline.tsx";
 
-type Sort = "updated" | "created" | "title";
-type Memory = Awaited<ReturnType<typeof client.notes.memories>>["items"][number];
-
-const SORTS: { value: Sort; label: string }[] = [
-  { value: "updated", label: "Last changed" },
+const SORTS: { value: MemorySort; label: string }[] = [
   { value: "created", label: "Newest" },
+  { value: "updated", label: "Last changed" },
   { value: "title", label: "Title" },
 ];
 
 const ALL = "all";
-const PAGE = 50;
-
-/** Every client that wrote a memory, for the filter (one request, lists are short). */
-const clientsQuery = orpc.notes.memories.queryOptions({ input: { limit: 200 }, staleTime: 60_000 });
-
-function useDebounced(value: string, ms: number) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return debounced;
-}
+const NO_TAGS: MemoryTagCount[] = [];
+const KIND_MUTATION = ["memory", "kind"];
+const PATCH_MUTATION = ["memory", "patch"];
 
 function MemorySwitch() {
   const { settings, setEnabled } = useMemorySettings();
@@ -56,93 +82,131 @@ function MemorySwitch() {
         checked={settings.aiMemoryEnabled && !blocked}
         disabled={blocked}
         onCheckedChange={setEnabled}
+        className="[@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2.5"
       />
     </span>
   );
-  return blocked ? <Tooltip content="An admin turned AI memory off">{control}</Tooltip> : control;
+  const tip = blocked
+    ? "An admin turned AI memory off: your AI sees none of it"
+    : settings.aiMemoryEnabled
+      ? "Your AI can read and add entries"
+      : "Your AI cannot see or add entries";
+  return <Tooltip content={tip}>{control}</Tooltip>;
 }
 
-function MemoryRow({ memory, sort, onDelete }: { memory: Memory; sort: Sort; onDelete: () => void }) {
-  const title = memory.title || "Untitled";
-  return (
-    <li className="group/row relative flex items-start gap-2 py-3 [contain-intrinsic-size:auto_72px] [content-visibility:auto]">
-      <Link
-        to="/pages/$pageId"
-        params={{ pageId: memory.id }}
-        className="-mx-2 flex min-w-0 flex-1 flex-col gap-1 rounded-md px-2 py-1 transition-colors duration-(--dur-fast) hover:bg-hover"
-      >
-        <span className="truncate text-sm font-medium text-fg">{title}</span>
-        {memory.firstLine ? (
-          <span className="line-clamp-2 text-sm text-muted sm:line-clamp-1">{memory.firstLine}</span>
-        ) : null}
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-subtle">
-          <ViaMark via={memory.updatedVia} created={memory.createdVia === memory.updatedVia} />
-          <TimeAgo date={sort === "created" ? memory.createdAt : memory.updatedAt} />
-        </span>
-      </Link>
-      <span className="flex shrink-0 items-center gap-0.5 pt-1 opacity-0 transition-opacity duration-(--dur-fast) group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100">
-        <Link
-          to="/pages/$pageId"
-          params={{ pageId: memory.id }}
-          search={{ edit: 1 }}
-          aria-label={`Edit ${title}`}
-          title="Edit"
-          className="inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
-        >
-          <PencilSimple size={16} />
-        </Link>
-        <IconButton label={`Delete ${title}`} onClick={onDelete}>
-          <Trash size={16} />
-        </IconButton>
-      </span>
-    </li>
-  );
-}
+const plural = (n: number) => (n === 1 ? "1 entry" : `${n} entries`);
 
-/** Everything AI clients remembered about the person: readable, editable, deletable, and switchable off. */
-export function MemoryScreen() {
+/** Top bar buttons: icon and word on wide screens, icon only (with its name for screen readers) on phones. */
+const barButton = "[@media(pointer:coarse)]:h-10 max-sm:w-8 max-sm:px-0 [@media(pointer:coarse)]:max-sm:w-10";
+
+/** Everything AI clients remembered about the person: when, of what kind, and what it links to. */
+export function MemoryScreen({ params }: { params: MemoryParams }) {
   const queryClient = useQueryClient();
-  const { settings } = useMemorySettings();
-  const [draft, setDraft] = useState("");
-  const q = useDebounced(draft.trim(), 200);
-  const [sort, setSort] = useState<Sort>("updated");
-  const [via, setVia] = useState(ALL);
-  const [limit, setLimit] = useState(PAGE);
-  const input = { q: q || undefined, sort, via: via === ALL ? undefined : via, limit };
-  const list = useQuery({
-    ...orpc.notes.memories.queryOptions({ input }),
-    placeholderData: keepPreviousData,
-  });
-  const clients = useQuery(clientsQuery);
+  const navigate = useNavigate({ from: "/memory" });
+  const { settings, undecided, pending: choosing, setEnabled } = useMemorySettings();
+  const sort = params.sort ?? "created";
+  const q = params.q ?? "";
+  const [draft, setDraft] = useState(q);
+  const [indexOpen, setIndexOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  const listOptions = memoriesQuery(params);
+  const listKey = listOptions.queryKey;
+  const list = useInfiniteQuery({ ...listOptions, placeholderData: keepPreviousData });
+  // Pinned entries form their own group on top, unless the list is narrowed to pinned or hidden ones.
+  const grouped = !params.show;
+  const pinnedOptions = pinnedMemoriesQuery(params);
+  const pinnedKey = pinnedOptions.queryKey;
+  const pinnedQuery = useQuery({ ...pinnedOptions, enabled: grouped, placeholderData: keepPreviousData });
+  const clients = useQuery(memoryClientsQuery);
   const clientOptions = useMemo(() => {
     const names = new Set<string>();
     for (const m of clients.data?.items ?? []) if (m.updatedVia) names.add(m.updatedVia);
+    if (params.via) names.add(params.via);
     return [...names].sort().map((name) => ({ value: name, label: name }));
-  }, [clients.data]);
+  }, [clients.data, params.via]);
+  const tagSuggestions = clients.data?.tags ?? NO_TAGS;
 
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: orpc.notes.key() }),
-      queryClient.invalidateQueries({ queryKey: orpc.page.trashList.key() }),
+  const setParams = (patch: Partial<MemoryParams>) =>
+    void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false });
+
+  // Typing filters as you go (debounced); the URL stays the source of truth.
+  useEffect(() => {
+    const next = draft.trim();
+    if (next === q) return;
+    const timer = setTimeout(() => {
+      void navigate({
+        search: (prev) => ({ ...prev, q: next || undefined }),
+        replace: true,
+        resetScroll: false,
+      });
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [draft, q, navigate]);
+
+  // Back/forward changes the URL: follow it (adjusting state during render).
+  const [syncedQ, setSyncedQ] = useState(q);
+  if (syncedQ !== q) {
+    setSyncedQ(q);
+    if (draft.trim() !== q) setDraft(q);
+  }
+
+  const pages = list.data?.pages;
+  const items = useMemo(() => pages?.flatMap((p) => p.items) ?? [], [pages]);
+  const pinned = useMemo(() => (grouped ? (pinnedQuery.data?.items ?? []) : []), [grouped, pinnedQuery.data]);
+  // Until the pinned group is in, pinned entries stay where they are, so nothing disappears and comes back.
+  const timelineItems = useMemo(
+    () => (grouped && pinnedQuery.data ? items.filter((m) => !m.pinned) : items),
+    [grouped, pinnedQuery.data, items],
+  );
+  const onScreen = useMemo(() => [...pinned, ...timelineItems], [pinned, timelineItems]);
+  const live = useMemoryLive({ items: onScreen, listRef, sentinelRef: topRef });
+
+  /** After the person's own changes: refetch what is on screen once, and the AI's view when it opens next. */
+  const refresh = (mutationKey?: string[]) => {
+    live.markOwnChange();
+    if (mutationKey && queryClient.isMutating({ mutationKey }) > 1) return;
+    void queryClient.invalidateQueries({ queryKey: orpc.notes.memories.key() });
+    void queryClient.resetQueries({ queryKey: orpc.notes.memoryIndex.key() });
+  };
+
+  const snapshot = async () => {
+    live.markOwnChange();
+    await Promise.all([
+      queryClient.cancelQueries({ queryKey: listKey }),
+      queryClient.cancelQueries({ queryKey: pinnedKey }),
     ]);
+    return {
+      list: queryClient.getQueryData<MemoryPages>(listKey),
+      pinned: queryClient.getQueryData<MemoryPage>(pinnedKey),
+    };
+  };
+  const rollback = (context: Awaited<ReturnType<typeof snapshot>> | undefined) => {
+    if (context?.list) queryClient.setQueryData(listKey, context.list);
+    if (context?.pinned) queryClient.setQueryData(pinnedKey, context.pinned);
+  };
 
   const restore = useMutation({
     mutationFn: (id: string) => client.page.restore({ id }),
     onSuccess: () => toast.add({ title: "Memory restored" }),
     onError: (error) => toast.add({ title: "Not restored", description: errorMessage(error), type: "error" }),
-    onSettled: refresh,
+    onSettled: () => {
+      refresh();
+      void queryClient.invalidateQueries({ queryKey: orpc.page.trashList.key() });
+    },
   });
 
   const forget = useMutation({
     mutationFn: (memory: Memory) => client.notes.forget({ id: memory.id }),
     onMutate: async (memory) => {
-      const key = orpc.notes.memories.queryKey({ input });
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<{ items: Memory[]; total: number }>(key);
-      queryClient.setQueryData<{ items: Memory[]; total: number }>(key, (data) =>
-        data ? { items: data.items.filter((m) => m.id !== memory.id), total: data.total - 1 } : data,
+      const context = await snapshot();
+      queryClient.setQueryData<MemoryPages>(listKey, (data) => withoutMemory(data, memory.id));
+      queryClient.setQueryData<MemoryPage>(pinnedKey, (data) =>
+        data ? { ...data, items: data.items.filter((m) => m.id !== memory.id) } : data,
       );
-      return { previous, key };
+      return context;
     },
     onSuccess: (_data, memory) =>
       toast.add({
@@ -150,132 +214,385 @@ export function MemoryScreen() {
         actionProps: { children: "Undo", onClick: () => restore.mutate(memory.id) },
       }),
     onError: (error, _memory, context) => {
-      if (context?.previous) queryClient.setQueryData(context.key, context.previous);
+      rollback(context);
       toast.add({ title: "Not deleted", description: errorMessage(error), type: "error" });
     },
-    onSettled: refresh,
+    onSettled: () => {
+      refresh();
+      void queryClient.invalidateQueries({ queryKey: orpc.page.trashList.key() });
+    },
   });
 
-  const items = list.data?.items ?? [];
-  const total = list.data?.total ?? 0;
-  const filtering = Boolean(q || via !== ALL);
+  const setKind = useMutation({
+    mutationKey: KIND_MUTATION,
+    mutationFn: ({ memory, kind }: { memory: Memory; kind: MemoryKind | null }) =>
+      client.notes.setMemoryKind({ id: memory.id, kind }),
+    onMutate: async ({ memory, kind }) => {
+      const context = await snapshot();
+      queryClient.setQueryData<MemoryPages>(listKey, (data) => withKind(data, memory.id, kind, params.kind));
+      queryClient.setQueryData<MemoryPage>(pinnedKey, (data) =>
+        data
+          ? {
+              ...data,
+              items: data.items
+                .map((m) => (m.id === memory.id ? { ...m, kind } : m))
+                .filter((m) => !params.kind || (m.kind ?? "untyped") === params.kind),
+            }
+          : data,
+      );
+      return context;
+    },
+    onSuccess: (_data, { memory, kind }) => {
+      // Only worth a word when the entry left the filtered list.
+      if (params.kind && params.kind !== (kind ?? "untyped")) {
+        toast.add({ title: `${memory.title || "Untitled"} is now ${kind ? kindLabel(kind) : "untyped"}` });
+      }
+    },
+    onError: (error, _input, context) => {
+      rollback(context);
+      toast.add({ title: "Kind not changed", description: errorMessage(error), type: "error" });
+    },
+    onSettled: () => refresh(KIND_MUTATION),
+  });
+
+  const patch = useMutation({
+    mutationKey: PATCH_MUTATION,
+    // One after the other, so quick tag edits arrive in order.
+    scope: { id: "memory-patch" },
+    mutationFn: ({ memory, changes }: { memory: Memory; changes: MemoryPatch }) =>
+      client.notes.updateMemory({ id: memory.id, ...changes }),
+    onMutate: async ({ memory, changes }) => {
+      const context = await snapshot();
+      queryClient.setQueryData<MemoryPages>(listKey, (data) => withPatch(data, memory.id, changes, params));
+      if (grouped) {
+        queryClient.setQueryData<MemoryPage>(pinnedKey, (data) =>
+          withPinnedPatch(data, memory, changes, params),
+        );
+      }
+      return context;
+    },
+    onSuccess: (_data, { memory, changes }) => {
+      const title = memory.title || "Untitled";
+      // A word only where the entry left the list or the change is easy to miss.
+      if (changes.hiddenFromAi !== undefined && params.show !== "hidden") {
+        toast.add({
+          title: changes.hiddenFromAi ? `${title} is hidden from AI` : `${title} is visible to AI`,
+        });
+      } else if (changes.pinned === false && params.show === "pinned") {
+        toast.add({ title: `${title} unpinned` });
+      }
+    },
+    onError: (error, _input, context) => {
+      rollback(context);
+      toast.add({ title: "Not changed", description: errorMessage(error), type: "error" });
+    },
+    onSettled: () => refresh(PATCH_MUTATION),
+  });
+
+  const forgetMemory = forget.mutate;
+  const kindMemory = setKind.mutate;
+  const patchMemory = patch.mutate;
+  const actions: EntryActions = useMemo(
+    () => ({
+      onDelete: (memory) => forgetMemory(memory),
+      onKind: (memory, kind) => kindMemory({ memory, kind }),
+      onPatch: (memory, changes) => patchMemory({ memory, changes }),
+      onTag: (tag) =>
+        void navigate({
+          search: (prev) => ({ ...prev, tag: prev.tag === tag ? undefined : tag }),
+          replace: true,
+          resetScroll: false,
+        }),
+      activeTag: params.tag,
+      tagSuggestions,
+    }),
+    [forgetMemory, kindMemory, patchMemory, navigate, params.tag, tagSuggestions],
+  );
+
+  const first = pages?.[0];
+  const total = first?.total ?? 0;
+  const kinds = first?.kinds;
+  const allCount = kinds ? KIND_FILTERS.reduce((n, k) => n + kinds[k], 0) : 0;
+  const filtering = isFiltered(params);
   const memoryOff = settings ? !settings.aiMemoryEnabled || !settings.workspaceAiMemoryEnabled : false;
+  const hasAny = Boolean(first && (allCount > 0 || filtering));
+  const pinnedTotal = pinnedQuery.data?.total ?? 0;
+
+  const chips: KindChip[] = kinds
+    ? [
+        { value: null, count: allCount },
+        ...KIND_FILTERS.filter((k) => kinds[k] > 0 || params.kind === k).map((k) => ({
+          value: k as MemoryKindFilter,
+          count: kinds[k],
+        })),
+      ]
+    : [];
+
+  const clearFilters = () => {
+    setDraft("");
+    void navigate({
+      search: params.sort ? { sort: params.sort } : {},
+      replace: true,
+      resetScroll: false,
+    });
+  };
+
+  const pinnedMore =
+    pinnedTotal > PINNED_LIMIT ? (
+      <button
+        type="button"
+        onClick={() => setParams({ show: "pinned" })}
+        className="mt-1 ml-12 inline-flex h-8 items-center rounded-md px-2 text-sm text-muted hover:bg-hover hover:text-fg"
+      >
+        All {pinnedTotal} pinned
+      </button>
+    ) : null;
 
   return (
     <>
-      <TopBar crumbs={[{ label: NOTES_NAME, link: { to: "/notes" } }, { label: MEMORY_NAME }]} />
-      <div className="mx-auto w-full max-w-3xl px-5 pt-12 pb-20 md:px-10 md:pt-16">
+      <TopBar
+        crumbs={[{ label: NOTES_NAME, link: { to: "/notes" } }, { label: MEMORY_NAME }]}
+        actions={
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Import"
+              onClick={() => setImportOpen(true)}
+              className={barButton}
+            >
+              <DownloadSimple size={16} />
+              <span className="max-sm:hidden">Import</span>
+            </Button>
+            {hasAny ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={INDEX_TITLE}
+                onClick={() => setIndexOpen(true)}
+                className={barButton}
+              >
+                <Eye size={16} />
+                <span className="max-sm:hidden">{INDEX_TITLE}</span>
+              </Button>
+            ) : null}
+            <Link
+              to="/memory/privacy"
+              aria-label={PRIVACY_TITLE}
+              className={buttonClass("ghost", "sm", barButton)}
+            >
+              <ShieldCheck size={16} />
+              <span className="max-sm:hidden">{PRIVACY_TITLE}</span>
+            </Link>
+          </>
+        }
+      />
+      <div ref={topRef} aria-hidden className="h-0 scroll-mt-12" />
+      <div className="mx-auto w-full max-w-4xl px-4 pt-12 pb-24 sm:px-6 md:px-10 md:pt-16">
         <header>
           <div className="flex items-center justify-between gap-4">
             <h1 className="font-display min-w-0 text-3xl text-fg md:text-4xl">{MEMORY_NAME}</h1>
             <MemorySwitch />
           </div>
-          <p className="mt-3 flex items-center gap-3 text-xs text-subtle">
+          <p className="mt-3 flex h-5 items-center gap-2 text-xs text-subtle">
             <PrivateMark label size={13} />
-            {list.data && (total > 0 || filtering) ? (
-              <span>{total === 1 ? "1 entry" : `${total} entries`}</span>
+            {hasAny && total > 0 ? (
+              <>
+                <span aria-hidden className="text-line-strong">
+                  ·
+                </span>
+                <span>{plural(total)}</span>
+              </>
             ) : null}
           </p>
         </header>
 
-        {list.data && (total > 0 || filtering) ? (
-          <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="group relative min-w-0 flex-1">
-              <MagnifyingGlass
-                size={16}
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle"
-              />
-              <input
-                type="search"
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  setLimit(PAGE);
-                }}
-                placeholder="Search memory"
-                aria-label="Search memory"
-                autoComplete="off"
-                className="h-9 w-full rounded-md border border-line bg-raised pr-3 pl-9 text-sm text-fg outline-none transition-[border-color] duration-(--dur-fast) placeholder:text-subtle hover:border-line-strong focus-visible:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-0 [&::-webkit-search-cancel-button]:hidden"
-              />
+        {undecided && hasAny ? (
+          <MemoryOptIn compact pending={choosing} onChoose={setEnabled} className="mt-8" />
+        ) : null}
+
+        {hasAny && !filtering ? <LastConversation className="mt-8" /> : null}
+
+        {hasAny ? (
+          <div className="mt-8 flex flex-col gap-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="group relative min-w-0 flex-1">
+                <MagnifyingGlass
+                  size={16}
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle group-focus-within:text-muted"
+                />
+                <input
+                  type="search"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape" && draft) {
+                      e.preventDefault();
+                      setDraft("");
+                    }
+                  }}
+                  enterKeyHint="search"
+                  placeholder="Search memory"
+                  aria-label="Search memory"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-9 w-full rounded-md border border-line bg-raised pr-9 pl-9 text-sm text-fg outline-none transition-[border-color] duration-(--dur-fast) placeholder:text-subtle hover:border-line-strong focus-visible:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-0 [@media(pointer:coarse)]:h-10 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {list.isFetching && !list.isFetchingNextPage && list.isPlaceholderData ? (
+                  <SpinnerGap
+                    size={14}
+                    aria-hidden
+                    className="absolute top-1/2 right-3 -translate-y-1/2 animate-spin text-subtle motion-reduce:animate-none"
+                  />
+                ) : null}
+              </div>
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex">
+                <Select<MemorySort>
+                  aria-label="Sort"
+                  value={sort}
+                  onValueChange={(v) => setParams({ sort: v === "created" ? undefined : v })}
+                  options={SORTS}
+                  className="sm:w-36 [@media(pointer:coarse)]:h-10"
+                />
+                <Select
+                  aria-label="Written by"
+                  value={params.via ?? ALL}
+                  onValueChange={(v) => setParams({ via: v === ALL ? undefined : v })}
+                  options={[{ value: ALL, label: "All clients" }, ...clientOptions]}
+                  className="sm:w-36 [@media(pointer:coarse)]:h-10"
+                />
+                <FilterButton params={params} tags={first?.tags ?? []} onChange={setParams} />
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex">
-              <Select<Sort>
-                aria-label="Sort"
-                value={sort}
-                onValueChange={setSort}
-                options={SORTS}
-                className="sm:w-36"
-              />
-              <Select
-                aria-label="Written by"
-                value={via}
-                onValueChange={(v) => {
-                  setVia(v);
-                  setLimit(PAGE);
-                }}
-                options={[{ value: ALL, label: "All clients" }, ...clientOptions]}
-                className="sm:w-36"
-              />
-            </div>
+            <KindChips
+              chips={chips}
+              value={params.kind ?? null}
+              onChange={(kind) => setParams({ kind: kind ?? undefined })}
+              className="-mx-4 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+            />
+            <ActiveFilters params={params} onChange={setParams} />
           </div>
         ) : null}
 
-        {!list.data ? (
-          <p className="mt-10 text-sm text-muted">{list.isError ? "Memory did not load." : "Loading…"}</p>
-        ) : items.length ? (
-          <>
-            <ul
-              aria-label={MEMORY_NAME}
-              className={`mt-6 divide-y divide-line border-y border-line ${list.isPlaceholderData ? "opacity-70" : ""}`}
-            >
-              {items.map((m) => (
-                <MemoryRow key={m.id} memory={m} sort={sort} onDelete={() => forget.mutate(m)} />
-              ))}
-            </ul>
-            {total > items.length ? (
-              <div className="mt-4 flex justify-center">
-                <Button variant="ghost" onClick={() => setLimit((n) => Math.min(n + PAGE, 200))}>
-                  Show more
-                </Button>
-              </div>
-            ) : null}
-          </>
-        ) : filtering ? (
-          <EmptyState
-            className="py-12"
-            title="No memory matches"
-            art={<MagnifyingGlass size={48} weight="thin" aria-hidden className="text-line-strong" />}
-            action={
-              <Button
-                onClick={() => {
-                  setDraft("");
-                  setVia(ALL);
-                }}
+        <div className="mt-8">
+          {/* "2 new": entries from an AI client arrived above while the person was further down. */}
+          <div className="pointer-events-none sticky top-14 z-20 flex h-0 justify-center">
+            {live.newCount > 0 ? (
+              <button
+                type="button"
+                onClick={live.scrollToTop}
+                className="pop-motion pointer-events-auto mt-2 inline-flex h-8 items-center gap-1.5 rounded-pill bg-ink px-3 text-sm font-medium text-on-ink shadow-pop [@media(pointer:coarse)]:h-10"
               >
-                Clear filters
-              </Button>
-            }
-          />
-        ) : memoryOff ? (
-          <EmptyState
-            className="py-12"
-            title="AI memory is off"
-            art={<Brain size={56} weight="thin" aria-hidden className="text-line-strong" />}
-          />
-        ) : (
-          <EmptyState
-            className="py-12"
-            title="What your AI remembers lands here"
-            art={<Brain size={56} weight="thin" aria-hidden className="text-line-strong" />}
-            action={
-              <Link to="/settings/integrations" className={buttonClass("secondary")}>
-                Connect an AI
-              </Link>
-            }
-          />
-        )}
+                <ArrowUp size={14} weight="bold" aria-hidden />
+                {live.newCount} new
+              </button>
+            ) : null}
+          </div>
+          <p aria-live="polite" className="sr-only">
+            {live.arrived.size
+              ? `${live.arrived.size} new ${live.arrived.size === 1 ? "entry" : "entries"}`
+              : ""}
+          </p>
+          {!first ? (
+            list.isError ? (
+              <div className="flex flex-col items-center gap-4 py-12 text-sm text-muted">
+                Memory did not load.
+                <Button onClick={() => void list.refetch()}>Try again</Button>
+              </div>
+            ) : (
+              <MemorySkeleton />
+            )
+          ) : items.length ? (
+            <div
+              ref={listRef}
+              aria-busy={list.isPlaceholderData || undefined}
+              className={cx("transition-opacity duration-(--dur)", list.isPlaceholderData && "opacity-60")}
+            >
+              {memoryOff && !undecided ? (
+                <p className="mb-6 flex items-center gap-2 text-sm text-muted">
+                  <EyeSlash size={16} aria-hidden className="shrink-0 text-subtle" />
+                  Off: your AI cannot see these entries
+                </p>
+              ) : null}
+              {sort === "title" ? (
+                <MemoryList
+                  items={timelineItems}
+                  pinned={pinned}
+                  pinnedMore={pinnedMore}
+                  actions={actions}
+                  arrived={live.arrived}
+                />
+              ) : (
+                <MemoryTimeline
+                  items={timelineItems}
+                  pinned={pinned}
+                  pinnedMore={pinnedMore}
+                  sort={sort}
+                  actions={actions}
+                  arrived={live.arrived}
+                />
+              )}
+              {list.hasNextPage ? (
+                <div className="mt-6 flex justify-center">
+                  <Button
+                    variant="ghost"
+                    disabled={list.isFetchingNextPage}
+                    onClick={() => void list.fetchNextPage()}
+                  >
+                    {list.isFetchingNextPage ? "Loading…" : `Show more (${total - items.length})`}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          ) : filtering ? (
+            <EmptyState
+              className="py-12"
+              title="No memory matches"
+              art={<MagnifyingGlass size={48} weight="thin" aria-hidden className="text-line-strong" />}
+              action={<Button onClick={clearFilters}>Clear filters</Button>}
+            />
+          ) : undecided ? (
+            <MemoryOptIn pending={choosing} onChoose={setEnabled} />
+          ) : memoryOff ? (
+            <EmptyState
+              className="py-12"
+              title="AI memory is off"
+              art={<Brain size={56} weight="thin" aria-hidden className="text-line-strong" />}
+              action={
+                <Button variant="ghost" onClick={() => setImportOpen(true)}>
+                  <DownloadSimple size={16} />
+                  Import
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              className="py-12"
+              title="What your AI remembers lands here"
+              art={<Brain size={56} weight="thin" aria-hidden className="text-line-strong" />}
+              action={
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Link to="/settings/integrations" className={buttonClass("secondary")}>
+                    Connect an AI
+                  </Link>
+                  <Button variant="ghost" onClick={() => setImportOpen(true)}>
+                    <DownloadSimple size={16} />
+                    Import
+                  </Button>
+                </div>
+              }
+            />
+          )}
+        </div>
       </div>
+      <MemoryIndexSheet open={indexOpen} onOpenChange={setIndexOpen} />
+      <MemoryImportSheet
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        tagSuggestions={tagSuggestions}
+        onImported={() => refresh()}
+      />
     </>
   );
 }

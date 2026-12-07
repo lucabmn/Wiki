@@ -23,7 +23,7 @@ Select an entry for all its fields.
 
 | Area | Events |
 | --- | --- |
-| AI access | Every MCP tool call, successful or refused, with its outcome: searches, page reads, lists, recent changes, creates, updates, and `recall`, `remember`, `forget`. The search query is kept only for searches limited to the shared wiki. REST searches with a key. |
+| AI access | Every MCP tool call, successful or refused, with its outcome: searches, page reads, lists, recent changes, creates, updates, and `recall`, `remember`, `forget`. The search query is kept only for searches limited to the shared wiki. REST searches with a key, and REST calls with a key that reach the person's private notes. |
 | Changes by software | Pages created, edited, moved, published or trashed by an assistant or key, naming the client or key and the person |
 | Content | Pages created, published, moved, trashed, restored, deleted; versions restored; spaces created, changed, archived, visibility changed; space members; comments; uploads |
 | Sign-in and account | Sign-ins and sign-ups, bursts of failed sign-ins, password changes and resets, two-step verification on or off, new backup codes, passkeys, sessions signed out |
@@ -35,9 +35,11 @@ People's own edits in the app are not logged one by one; see the [version histor
 
 Changes in a person's [private notes](/docs/writing/private-notes/) are their own business, so the log leaves them out:
 
-- Changes to private notes are not recorded, whether made in the browser or with a key over the REST API: no creates, edits, comments, uploads or deletions.
-- An MCP tool call that read or wrote private notes is recorded with client, person, action, outcome and counts, but without page id, title or search words. Its details carry `"private": true`. REST searches that reach private notes also leave their words out.
+- Changes to private notes made in the browser are not recorded: no creates, edits, comments, uploads or deletions. Made with a key or an AI client, they leave only the counted row described next.
+- An MCP tool call that read or wrote private notes is recorded with client, person, action, outcome and counts, but without page id, title or search words. Its details carry `"private": true`. A refused call leaves out what it asked for as well.
+- The same holds for REST calls with an API key or an AI client that read, list or change the person's private notes or memory (details carry `"via": "rest"`), and for REST searches that reach private notes. These rows are what the person sees as **AI activity** on their AI memory page.
 - Whether a person turned their AI memory off is recorded, as a setting, not content.
+- Importing memory and erasing all of it are recorded with counts only (entries created, skipped, erased). So is the daily memory deletion, as a System row per workspace (`memory.retention`: entries moved to the trash, deleted for good, people).
 
 Admins therefore see that Claude saved a memory for someone and when, never what it says.
 

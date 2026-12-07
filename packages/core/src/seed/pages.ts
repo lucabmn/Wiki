@@ -421,6 +421,28 @@ after 22:00.
 Fernhill tops up statutory parental leave to full salary for the first 16 weeks, for every parent.`,
   },
   {
+    key: "people-salary-bands",
+    space: "people",
+    parent: "people-benefits",
+    title: "Salary bands 2027",
+    author: "ines",
+    daysAgo: 12,
+    body: `Only the people team can see this page. Bands are reviewed every January; offers stay inside the band for the role.
+
+| Band | Roles | Range (EUR, yearly) |
+| --- | --- | --- |
+| B1 | Support specialist, junior engineer | 42,000 – 52,000 |
+| B2 | Field technician, engineer | 52,000 – 66,000 |
+| B3 | Senior engineer, team lead support | 66,000 – 82,000 |
+| B4 | Staff engineer, head of department | 82,000 – 98,000 |
+
+## How we use the bands
+
+- New offers start in the lower half unless the person brings rare experience; note the reason in the offer file.
+- A promotion moves you into the next band at no less than 6% more.
+- The yearly review compares everyone against the band midpoint; Ines prepares it, Mara signs it off.`,
+  },
+  {
     key: "people-learning",
     space: "people",
     parent: "people-benefits",

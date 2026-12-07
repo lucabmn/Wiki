@@ -1,17 +1,10 @@
 import type { Database } from "@octavo/db";
-import { comment, page, space, user } from "@octavo/db/schema";
-import { and, asc, eq, isNull } from "drizzle-orm";
-import {
-  assert,
-  canComment,
-  canEditPages,
-  canManageWorkspace,
-  canReadSpace,
-  type SpaceRole,
-  spaceRoleFor,
-} from "./access.ts";
+import { type AccessLevel, comment, user } from "@octavo/db/schema";
+import { and, asc, eq } from "drizzle-orm";
+import { assert, canComment, canEditPage, canManageWorkspace } from "./access.ts";
 import { type AuditEntry, appendAudit, type RequestMeta } from "./audit.ts";
 import { invalid, notFound } from "./errors.ts";
+import { loadPage } from "./pages.ts";
 import type { Principal } from "./principal.ts";
 
 export const COMMENT_MAX_LENGTH = 5000;
@@ -38,23 +31,19 @@ export type CommentThread = {
 };
 
 /** Workspace owners/admins and space managers may delete anyone's comment. */
-function canModerate(principal: Principal, role: SpaceRole | null): boolean {
-  return canManageWorkspace(principal) || (role === "manager" && principal.via === "session");
+function canModerate(principal: Principal, level: AccessLevel): boolean {
+  return canManageWorkspace(principal) || (level === "manage" && principal.via === "session");
 }
 
+/** The page (it must be readable, restrictions included) and what the caller may do on it. */
 async function pageAccess(db: Database, principal: Principal, pageId: string) {
-  const [row] = await db
-    .select({ id: page.id, title: page.title, spaceId: page.spaceId, kind: space.kind })
-    .from(page)
-    .innerJoin(space, eq(space.id, page.spaceId))
-    .where(
-      and(eq(page.id, pageId), eq(page.organizationId, principal.organizationId), isNull(page.deletedAt)),
-    )
-    .limit(1);
-  if (!row) throw notFound("Page");
-  const access = await spaceRoleFor(db, principal, row.spaceId);
-  if (!access || !canReadSpace(access.role, principal, row.kind)) throw notFound("Page");
-  return { page: row, role: access.role };
+  const access = await loadPage(db, principal, pageId);
+  const { page: p, space: s } = access;
+  return {
+    page: { id: p.id, title: p.title, spaceId: p.spaceId, kind: s.kind },
+    role: access.level,
+    canEditPage: canEditPage(access, principal),
+  };
 }
 
 /** Comments on private notes are the owner's own business: never in the admins' audit log. */
@@ -95,7 +84,7 @@ export async function listComments(
   principal: Principal,
   pageId: string,
 ): Promise<CommentThread> {
-  const { role } = await pageAccess(db, principal, pageId);
+  const { role, canEditPage: editor } = await pageAccess(db, principal, pageId);
   const moderate = canModerate(principal, role);
   const rows = await db
     .select({ comment, authorName: user.name, authorImage: user.image })
@@ -107,7 +96,7 @@ export async function listComments(
   return {
     canComment: writable,
     canModerate: moderate && writable,
-    canEditPage: canEditPages(role, principal),
+    canEditPage: editor,
     comments: rows.map(({ comment: c, authorName, authorImage }) => {
       const own = c.authorId === principal.userId;
       return {
@@ -233,13 +222,11 @@ export async function setCommentResolved(
   resolved: boolean,
   meta?: RequestMeta,
 ) {
-  const { comment: current, page: target, role } = await loadComment(db, principal, id);
+  const { comment: current, page: target, role, canEditPage: editor } = await loadComment(db, principal, id);
   if (current.parentId) throw invalid("Resolve the thread, not a single reply.");
   assert(
     canComment(role, principal) &&
-      (current.authorId === principal.userId ||
-        canEditPages(role, principal) ||
-        canModerate(principal, role)),
+      (current.authorId === principal.userId || editor || canModerate(principal, role)),
     "You cannot resolve this thread.",
   );
   const [updated] = await db

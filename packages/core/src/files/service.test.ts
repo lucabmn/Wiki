@@ -16,12 +16,12 @@ describe("canReadFile", () => {
   const loose = { organizationId: "org_a", pageId: null };
 
   it("never crosses workspaces", () => {
-    expect(canReadFile(who("owner"), { organizationId: "org_b", pageId: null }, "manager")).toBe(false);
+    expect(canReadFile(who("owner"), { organizationId: "org_b", pageId: null }, "manage")).toBe(false);
   });
 
   it("follows the page's space access", () => {
-    expect(canReadFile(who("viewer"), onPage, "viewer")).toBe(true);
-    // Private space the caller is not a member of: the role resolves to null.
+    expect(canReadFile(who("viewer"), onPage, "read")).toBe(true);
+    // A space without access for the caller, or a page restricted to others: the level resolves to null.
     expect(canReadFile(who("admin"), onPage, null)).toBe(false);
   });
 
@@ -32,15 +32,16 @@ describe("canReadFile", () => {
 });
 
 describe("canUploadFile", () => {
-  it("needs edit rights in the page's space", () => {
-    expect(canUploadFile(who("editor"), "editor", true)).toBe(true);
-    expect(canUploadFile(who("viewer"), "viewer", true)).toBe(false);
+  it("needs edit rights on the page", () => {
+    expect(canUploadFile(who("editor"), "edit", true)).toBe(true);
+    expect(canUploadFile(who("editor"), "edit", true, true)).toBe(false);
+    expect(canUploadFile(who("viewer"), "comment", true)).toBe(false);
     expect(canUploadFile(who("editor"), null, true)).toBe(false);
   });
 
   it("needs a non-viewer role and the write scope otherwise", () => {
     expect(canUploadFile(who("editor"), null, false)).toBe(true);
     expect(canUploadFile(who("viewer"), null, false)).toBe(false);
-    expect(canUploadFile(who("admin", ["wiki:read"]), "manager", true)).toBe(false);
+    expect(canUploadFile(who("admin", ["wiki:read"]), "manage", true)).toBe(false);
   });
 });

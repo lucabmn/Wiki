@@ -31,6 +31,12 @@ export default defineConfig({
     nitro({
       // PGlite and native/wasm packages load sibling files at runtime: keep them whole in .output.
       traceDeps: [...tracedPackages.map((name) => `${name}*`), "pg*"],
+      // Vercel only (the `vercel` preset reads these): a daily Cron Job calls /api/cron, which runs due jobs
+      // such as memory retention (03:00 UTC) and needs CRON_SECRET; the route stops itself after 50 s.
+      vercel: {
+        config: { version: 3, crons: [{ path: "/api/cron", schedule: "15 3 * * *" }] },
+        functionRules: { "/api/cron": { maxDuration: 60 } },
+      },
       hooks: {
         compiled(nitro) {
           // The server applies migrations at boot; ship them next to the entry (.output/server/migrations).

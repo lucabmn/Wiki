@@ -1,5 +1,5 @@
 import type { Database } from "@octavo/db";
-import { page, pageVersion } from "@octavo/db/schema";
+import { type MemoryKind, memberSettings, page, pageVersion } from "@octavo/db/schema";
 import { eq } from "drizzle-orm";
 import { createPage } from "../pages.ts";
 import type { Principal } from "../principal.ts";
@@ -11,7 +11,19 @@ type SeedNote = {
   title: string;
   /** Markdown; `[[Title]]` links to wiki pages and other notes. */
   body: string;
+  /** Last update. */
   daysAgo: number;
+  /** Creation; default two days before the last update. */
+  createdDaysAgo?: number;
+  /** Memories only. */
+  kind?: MemoryKind;
+  /** Memories only: how often an AI client read it in full (the last time within the last few days). */
+  reads?: number;
+  /** Memories only. */
+  tags?: string[];
+  pinned?: boolean;
+  /** Memories only: expires this many days from now. */
+  expiresInDays?: number;
   children?: SeedNote[];
 };
 
@@ -87,11 +99,20 @@ const MEMORIES: SeedNote[] = [
   {
     title: "Mara: role and responsibilities",
     daysAgo: 30,
-    body: `Mara Lindqvist is co-founder and CEO of Fernhill Robotics. She owns fundraising, the board, pricing and senior hiring. Engineering reports to her through Jonas Becker; support is led by Ines Duarte.`,
+    createdDaysAgo: 44,
+    kind: "fact",
+    reads: 9,
+    tags: ["team"],
+    body: `Mara Lindqvist is co-founder and CEO of Fernhill Robotics. She owns fundraising, the board, pricing and senior hiring. Engineering reports to her through Jonas Becker; support is led by Ines Duarte. The rest of the team is in [[Who's who]].`,
   },
   {
     title: "Answer and writing preferences",
     daysAgo: 21,
+    createdDaysAgo: 42,
+    kind: "preference",
+    reads: 14,
+    tags: ["writing"],
+    pinned: true,
     body: `- Answers short and direct, decision first, then the reasons.
 - Bullet points over long paragraphs; tables for comparisons.
 - English for anything that goes to the board, German is fine for quick questions.
@@ -100,29 +121,88 @@ const MEMORIES: SeedNote[] = [
   {
     title: "Board reporting format",
     daysAgo: 14,
+    createdDaysAgo: 37,
+    kind: "howto",
+    reads: 3,
+    tags: ["board", "writing"],
     body: `The board gets one page per quarter: fleet size, uptime, ARR, burn, hiring, top three risks. Numbers always with the previous quarter next to them. Mara drafts it herself and asks for a review of wording, not of numbers.`,
   },
   {
     title: "Ongoing: orchard tier pricing change",
     daysAgo: 3,
+    createdDaysAgo: 23,
+    kind: "status",
+    reads: 6,
+    tags: ["pricing"],
     body: `Status as of the last conversation: Mara wants to raise the orchard tier from 1,450 EUR to 1,600 EUR per robot and month from April, and include the perception upgrade. Open question is how to handle the two largest farms (grandfathering for 6 months is the favourite). Current packaging is in [[Pricing and packaging]]; objections to expect are in [[Handling common objections]].`,
   },
   {
     title: "Decision: release cadence stays weekly for now",
     daysAgo: 6,
+    createdDaysAgo: 10,
+    kind: "decision",
+    reads: 2,
+    tags: ["engineering"],
     body: `Mara decided to keep weekly release trains until the end of harvest season (decided in a conversation on 2026-11-27). Reason: customers expect fast fixes during harvest and the [[Release process]] works. Jonas's proposal for a two-week cadence is to be revisited in February with incident data.`,
   },
   {
     title: "Mara: travel preferences",
     daysAgo: 18,
+    createdDaysAgo: 33,
+    kind: "preference",
+    reads: 1,
+    tags: ["travel"],
     body: `- Train over flights for anything up to six hours, also between Utrecht and Lund (night train).
 - Hotels within walking distance of the station; no chains with loyalty programmes needed.
-- Vegetarian. Mention it when booking dinners with customers.`,
+- Vegetarian. Mention it when booking dinners with customers.
+- Receipts go in the same week, see [[Reisekosten und Spesen]].`,
   },
   {
     title: "Valencia office idea: where it stands",
     daysAgo: 9,
+    createdDaysAgo: 16,
+    kind: "status",
     body: `Mara is exploring a small office near the Valencia pilot farms for 2027 (three to five people: two technicians, one support, maybe sales). Not decided. Blockers: Spanish employment contracts and finding a technician lead who speaks Spanish. Next step: talk to two farms about a support contract that would justify local staff.`,
+  },
+  {
+    title: "Pitfall: grower dashboard figures lag a day",
+    daysAgo: 27,
+    createdDaysAgo: 27,
+    kind: "pitfall",
+    reads: 2,
+    body: `Picked-kilogram figures in the [[Grower dashboard guide|grower dashboard]] are a day behind, because the robots upload overnight. Mara once quoted yesterday's total to a grower as today's. When she asks for same-day numbers, say they come from the robot export, not the dashboard.`,
+  },
+  {
+    title: "How Mara prepares a customer visit",
+    daysAgo: 12,
+    createdDaysAgo: 20,
+    kind: "howto",
+    reads: 4,
+    body: `1. Pull the open tickets of the farm and the last two months of uptime.
+2. Check the [[Customer onboarding checklist]] for anything still open.
+3. One printed page with the [[Our pitch in one page]] numbers updated for that farm.
+4. Ask Ines who on the support team knows the site best and bring them along if possible.`,
+  },
+  {
+    title: "Pitfall: expense claims only in euros",
+    daysAgo: 1,
+    createdDaysAgo: 1,
+    kind: "pitfall",
+    tags: ["travel"],
+    body: `The expense tool rejects claims in other currencies without an error message; the claim just never shows up for approval. Convert first, as described in [[Expense claims]], and attach the card statement.`,
+  },
+  {
+    title: "Handoff: orchard tier pricing memo",
+    daysAgo: 3,
+    createdDaysAgo: 3,
+    kind: "handoff",
+    tags: ["pricing"],
+    expiresInDays: 87,
+    body: `**Done:** drafted the pricing memo for the board (1,600 EUR per robot and month from April, perception upgrade included) and listed the expected objections.
+
+**Learned:** the two largest farms renew in May; Mara prefers 6 months of grandfathering over a discount.
+
+**Next steps:** check the memo wording with Ines (support cost per robot), then add the numbers to the Q1 board page.`,
   },
 ];
 
@@ -146,6 +226,14 @@ const JONAS_NOTES: SeedNote[] = [
 
 /** Seeds the private spaces once: Mara's notes and Claude's memory of her, and a few notes of Jonas. */
 export async function seedPrivateNotes(db: Database, mara: Principal, jonas: Principal): Promise<number> {
+  // Memory is opt-in; Mara turned it on (the demo shows what it looks like in use).
+  await db
+    .insert(memberSettings)
+    .values({ organizationId: mara.organizationId, userId: mara.userId, aiMemoryEnabled: true })
+    .onConflictDoUpdate({
+      target: [memberSettings.organizationId, memberSettings.userId],
+      set: { aiMemoryEnabled: true },
+    });
   let count = await seedNotesOf(db, mara, NOTES, MEMORIES);
   count += await seedNotesOf(db, jonas, JONAS_NOTES, []);
   return count;
@@ -181,11 +269,31 @@ async function seedNotesOf(
       title: note.title,
       markdown: note.body,
       isMemory,
+      memoryKind: note.kind ?? null,
+      ...(isMemory && note.tags ? { memoryTags: note.tags } : {}),
+      ...(isMemory && note.expiresInDays
+        ? { expiresAt: new Date(Date.now() + note.expiresInDays * DAY) }
+        : {}),
     });
-    const at = new Date(now - note.daysAgo * DAY - Math.round(Math.random() * 6 * 3_600_000));
+    const jitter = () => Math.round(Math.random() * 6 * 3_600_000);
+    const at = new Date(now - note.daysAgo * DAY - jitter());
+    const createdAt =
+      note.createdDaysAgo === undefined
+        ? new Date(at.getTime() - 2 * DAY)
+        : new Date(Math.min(now - note.createdDaysAgo * DAY - jitter(), at.getTime()));
+    const reads = isMemory && note.reads ? note.reads : 0;
     await db
       .update(page)
-      .set({ createdAt: new Date(at.getTime() - 2 * DAY), updatedAt: at, publishedAt: at })
+      .set({
+        createdAt,
+        updatedAt: at,
+        publishedAt: at,
+        ...(isMemory ? { aiEditedAt: at } : {}),
+        ...(isMemory && note.pinned ? { memoryPinned: true } : {}),
+        ...(reads
+          ? { memoryReadCount: reads, memoryReadAt: new Date(now - (reads % 4) * DAY - jitter()) }
+          : {}),
+      })
       .where(eq(page.id, row.id));
     await db.delete(pageVersion).where(eq(pageVersion.pageId, row.id));
     count++;

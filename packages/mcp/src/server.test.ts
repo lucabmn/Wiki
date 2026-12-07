@@ -1,13 +1,16 @@
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { createPage } from "@octavo/core/pages";
+import { updateMemory } from "@octavo/core/memory";
+import { createPage, editPage } from "@octavo/core/pages";
 import { ALL_SCOPES, type Principal, type Scope } from "@octavo/core/principal";
 import { configureEmbeddings } from "@octavo/core/search/embeddings";
 import { processSearchJobs } from "@octavo/core/search/indexer";
 import { ensureSearchIndexes } from "@octavo/core/search/setup";
+import { setPageRestrictions } from "@octavo/core/restrictions";
 import { createSpace } from "@octavo/core/spaces";
 import { createDatabase, type DatabaseHandle, runMigrations } from "@octavo/db";
 import {
+  aiProposal,
   auditLog,
   member,
   memberSettings,
@@ -89,6 +92,8 @@ beforeAll(async () => {
     .insert(organization)
     .values({ id: ORG, name: "Fernhill", slug: "fernhill", createdAt: new Date() });
   await db.insert(workspaceSettings).values({ organizationId: ORG });
+  // AI memory is opt-in; Ines turned it on.
+  await db.insert(memberSettings).values({ organizationId: ORG, userId: "u_ines", aiMemoryEnabled: true });
   await db.insert(member).values([
     { id: "m1", organizationId: ORG, userId: "u_mara", role: "owner", createdAt: new Date() },
     { id: "m2", organizationId: ORG, userId: "u_ines", role: "editor", createdAt: new Date() },
@@ -137,8 +142,12 @@ async function connect(principal: Principal) {
 const text = (result: CallToolResult) =>
   result.content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
 
-const setAi = (values: { aiAccessEnabled?: boolean; aiWriteEnabled?: boolean; aiMemoryEnabled?: boolean }) =>
-  handle.db.update(workspaceSettings).set(values).where(eq(workspaceSettings.organizationId, ORG));
+const setAi = (values: {
+  aiAccessEnabled?: boolean;
+  aiWriteEnabled?: boolean;
+  aiWriteReview?: boolean;
+  aiMemoryEnabled?: boolean;
+}) => handle.db.update(workspaceSettings).set(values).where(eq(workspaceSettings.organizationId, ORG));
 
 const setPersonalMemory = (userId: string, aiMemoryEnabled: boolean) =>
   handle.db
@@ -251,8 +260,59 @@ describe("octavo MCP server", () => {
     expect(writer.client.getInstructions()).toMatch(/cannot change the shared wiki/);
   });
 
+  it("turns shared-wiki writes into proposals when the workspace wants approval", async () => {
+    await setAi({ aiWriteEnabled: true, aiWriteReview: true });
+    const { call, client } = await connect(ines());
+    expect(client.getInstructions()).toMatch(/approved first/);
+    const pagesBefore = (await handle.db.select({ id: page.id }).from(page)).length;
+
+    const proposed = await call("create_page", {
+      space: "People",
+      title: "Travel policy",
+      markdown: "Book early.",
+    });
+    expect(proposed.isError).toBeFalsy();
+    expect(text(proposed)).toMatch(/nothing changed yet/);
+    const structured = proposed.structuredContent as {
+      status: string;
+      id: null;
+      proposal: { id: string; url: string };
+    };
+    expect(structured).toMatchObject({ status: "awaiting_approval", id: null });
+    expect(structured.proposal.url).toBe(`${BASE}/inbox?id=${structured.proposal.id}`);
+
+    const edit = await call("update_page", {
+      id: handbookPageId,
+      mode: "append",
+      markdown: "One more line.",
+    });
+    expect(edit.structuredContent).toMatchObject({ status: "awaiting_approval", id: handbookPageId });
+    expect((await handle.db.select({ id: page.id }).from(page)).length).toBe(pagesBefore);
+
+    const rows = await handle.db.select().from(aiProposal).where(eq(aiProposal.assigneeId, "u_ines"));
+    expect(rows.map((r) => [r.kind, r.status, r.sourceType, r.sourceLabel])).toEqual([
+      ["page.create", "pending", "oauth", "Claude"],
+      ["page.edit", "pending", "oauth", "Claude"],
+    ]);
+    const [toolRow] = await handle.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, "ai.page_update"))
+      .orderBy(desc(auditLog.createdAt))
+      .limit(1);
+    expect(toolRow).toMatchObject({ targetType: "proposal" });
+    expect(toolRow?.metadata).toMatchObject({ proposal: true, outcome: "ok" });
+
+    // Private notes are the person's own: no approval needed.
+    const note = await call("create_page", { space: "private", title: "Ideas", markdown: "x" });
+    expect(note.structuredContent).toMatchObject({ status: "done", private: true });
+    // Keep the memory tests below starting from an empty private space.
+    await handle.db.delete(page).where(eq(page.id, (note.structuredContent as { id: string }).id));
+    await setAi({ aiWriteReview: false });
+  });
+
   it("creates pages, edits sections and resolves [[links]], as the person via the client", async () => {
-    await setAi({ aiWriteEnabled: true });
+    await setAi({ aiWriteEnabled: true, aiWriteReview: false });
     const { call } = await connect(ines());
     const created = await call("create_page", {
       space: "People",
@@ -512,16 +572,30 @@ describe("memory over MCP", () => {
     expect(denied.isError).toBe(true);
     expect(text(denied)).toMatch(/workspace owner or admin can turn on "AI memory"/);
     expect((await lastAudit())?.metadata).toMatchObject({ outcome: "memory_off_workspace" });
-    expect((await off.call("recall")).isError).toBeFalsy();
-    expect(off.client.getInstructions()).toMatch(/cannot save or change memories/);
+    const offRecall = await off.call("recall");
+    expect(offRecall.isError).toBeFalsy();
+    expect(offRecall.structuredContent).toMatchObject({ memoryEnabled: false, total: 0, memories: [] });
+    expect(text(offRecall)).toMatch(/turned off for this workspace, so there are no memory entries/);
+    expect(off.client.getInstructions()).toMatch(/Memory is off: recall shows no memory entries/);
 
     await setAi({ aiMemoryEnabled: true });
     await setPersonalMemory("u_ines", false);
-    const personalOff = await connect(ines());
-    const edit = await personalOff.call("update_page", { id: memoryId, mode: "append", markdown: "x" });
-    expect(text(edit)).toMatch(/Settings > Profile > AI memory/);
-    expect((await lastAudit())?.metadata).toMatchObject({ outcome: "memory_off_person" });
-    await setPersonalMemory("u_ines", true);
+    try {
+      const personalOff = await connect(ines());
+      // While memory is off the entries do not exist for AI clients: the same not found as a missing page.
+      const edit = await personalOff.call("update_page", { id: memoryId, mode: "append", markdown: "x" });
+      const missing = await personalOff.call("update_page", {
+        id: "no_such_page",
+        mode: "append",
+        markdown: "x",
+      });
+      expect(text(edit).replace(memoryId, "<id>")).toBe(text(missing).replace("no_such_page", "<id>"));
+      const note = await personalOff.call("create_page", { space: "private", title: "x", markdown: "x" });
+      expect(text(note)).toMatch(/Settings > Profile > AI memory/);
+      expect((await lastAudit())?.metadata).toMatchObject({ outcome: "memory_off_person" });
+    } finally {
+      await setPersonalMemory("u_ines", true);
+    }
   });
 
   it("forgets only memory entries, into the trash", async () => {
@@ -536,5 +610,579 @@ describe("memory over MCP", () => {
       .where(and(eq(page.id, memoryId)));
     expect(row?.deletedAt).toBeInstanceOf(Date);
     expect((await call("recall")).structuredContent).toMatchObject({ total: 0 });
+  });
+});
+
+describe("memory kinds, timeline, batch fetch and usage over MCP", () => {
+  const ids = { deploy: "", staging: "" };
+  const token = `ghp_${"Zq9xW2".repeat(6)}`;
+  type Recall = {
+    around: string | null;
+    total: number;
+    memories: Array<{ id: string; title: string; kind: string | null; tokens: number; anchor: boolean }>;
+  };
+
+  it("offers the new parameters", async () => {
+    const { client } = await connect(ines());
+    const { tools } = await client.listTools();
+    const props = (name: string) =>
+      Object.keys((tools.find((t) => t.name === name)?.inputSchema.properties as object) ?? {});
+    expect(props("recall")).toEqual(
+      expect.arrayContaining(["kind", "since", "until", "around", "before", "after"]),
+    );
+    expect(props("remember")).toContain("kind");
+    expect(props("fetch")).toEqual(expect.arrayContaining(["id", "ids"]));
+    const remember = tools.find((t) => t.name === "remember");
+    expect(remember?.description).toMatch(/removed before anything is saved/);
+    expect(JSON.stringify(remember?.inputSchema)).toMatch(/pitfall \(a mistake or trap/);
+  });
+
+  it("remembers with a kind, removes secrets and points to similar entries", async () => {
+    const { call } = await connect(ines());
+    const first = await call("remember", {
+      title: "Deploy steps",
+      content: "Run make deploy, then check [[Handbook]].",
+      kind: "howto",
+    });
+    expect(first.structuredContent).toMatchObject({
+      kind: "howto",
+      redacted: 0,
+      similar: [],
+      outcome: "created",
+    });
+    ids.deploy = (first.structuredContent as { id: string }).id;
+
+    const second = await call("remember", {
+      title: "Deploy steps for staging",
+      content: `Staging uses ${token} as the deploy token.`,
+      kind: "howto",
+    });
+    expect(second.isError).toBeFalsy();
+    expect(second.structuredContent).toMatchObject({
+      redacted: 1,
+      similar: [{ id: ids.deploy, title: "Deploy steps" }],
+    });
+    expect(text(second)).toMatch(/Removed 1 secret .* not stored\./);
+    expect(text(second)).toContain(
+      `Similar entries exist: "Deploy steps" (id: ${ids.deploy}). If this belongs to one of them, update it with its id and forget this one.`,
+    );
+    ids.staging = (second.structuredContent as { id: string }).id;
+    const audit = await lastAudit();
+    // Counts only: kind and redactions would say what the entry is about.
+    expect(audit?.metadata).toMatchObject({ similarCount: 1, private: true, client: "Claude" });
+    expect(audit?.metadata).not.toHaveProperty("kind");
+    expect(audit?.metadata).not.toHaveProperty("redacted");
+    expect(JSON.stringify(audit)).not.toMatch(/Deploy|ghp_/);
+    const [row] = await handle.db.select().from(page).where(eq(page.id, ids.staging));
+    expect(row?.contentMarkdown).not.toContain(token);
+
+    // Updating without a kind keeps it.
+    const updated = await call("remember", {
+      id: ids.staging,
+      title: "Deploy steps for staging",
+      content: "Ask Jonas.",
+    });
+    expect(updated.structuredContent).toMatchObject({ kind: "howto", outcome: "updated", similar: [] });
+
+    const empty = await call("remember", { title: "Keys", content: `<private>${token}</private>` });
+    expect(empty.isError).toBe(true);
+    expect(text(empty)).toMatch(/Nothing is left to remember/);
+  });
+
+  it("shows kind, size and age in the index, filters it, and explains bad combinations", async () => {
+    const { call } = await connect(ines());
+    await call("remember", {
+      title: "Prefers tables",
+      content: "Tables for comparisons.",
+      kind: "preference",
+    });
+    const index = await call("recall");
+    const structured = index.structuredContent as Recall;
+    expect(structured.around).toBeNull();
+    expect(structured.memories.find((m) => m.id === ids.deploy)).toMatchObject({
+      kind: "howto",
+      anchor: false,
+    });
+    expect(text(index)).toMatch(
+      new RegExp(
+        `- \\[howto\\] Deploy steps \\(id: ${ids.deploy}, today via Claude, ~\\d+ tokens\\): Run make deploy`,
+      ),
+    );
+    const howtos = (await call("recall", { kind: "howto" })).structuredContent as Recall;
+    expect(howtos.memories.map((m) => m.kind)).toEqual(["howto", "howto"]);
+    expect(howtos.total).toBe(2);
+    const past = await call("recall", { since: "2000-01-01", until: "2000-01-31" });
+    expect(text(past)).toMatch(
+      /^No memory entries match \(updated since 2000-01-01, updated before 2000-02-01\)/,
+    );
+    const today = new Date().toISOString().slice(0, 10);
+    expect((await call("recall", { since: today })).structuredContent).toMatchObject({ total: 3 });
+
+    for (const [args, message] of [
+      [{ query: "deploy", around: ids.deploy }, /cannot be combined with around, kind, tag, since or until/],
+      [{ query: "deploy", kind: "howto" }, /cannot be combined/],
+      [{ around: ids.deploy, since: "2026-01-01" }, /around already picks the time/],
+      [{ before: 2 }, /before and after only work with around/],
+      [{ since: "2026-12-05", until: "2026-12-01" }, /since must be earlier than until/],
+      [{ since: "last week" }, /ISO date/],
+    ] as const) {
+      const result = await call("recall", args);
+      expect(result.isError, JSON.stringify(args)).toBe(true);
+      expect(text(result)).toMatch(message);
+    }
+  });
+
+  it("shows a timeline around an entry, oldest first, with the entry marked", async () => {
+    const { call } = await connect(ines());
+    const created: string[] = [];
+    for (const n of [1, 2, 3, 4]) {
+      const result = await call("remember", {
+        title: `Atlas week ${n}`,
+        content: `Week ${n} notes.`,
+        kind: "status",
+      });
+      const id = (result.structuredContent as { id: string }).id;
+      await handle.db
+        .update(page)
+        .set({ createdAt: new Date(`2021-03-0${n}T09:00:00Z`) })
+        .where(eq(page.id, id));
+      created.push(id);
+    }
+    const result = await call("recall", { around: `${BASE}/pages/${created[1]}`, before: 1, after: 1 });
+    expect(result.isError).toBeFalsy();
+    const timeline = result.structuredContent as Recall;
+    expect(timeline.around).toBe(created[1]);
+    expect(timeline.memories.map((m) => [m.title, m.anchor])).toEqual([
+      ["Atlas week 1", false],
+      ["Atlas week 2", true],
+      ["Atlas week 3", false],
+    ]);
+    expect(text(result)).toMatch(/Memory timeline around "Atlas week 2": 1 entry before and 1 after it/);
+    expect(text(result)).toContain(`- → [status] Atlas week 2 (id: ${created[1]}, created 2021-03-02`);
+    const edge = (await call("recall", { around: created[0] })).structuredContent as Recall;
+    expect(edge.memories.map((m) => m.title)).toEqual([
+      "Atlas week 1",
+      "Atlas week 2",
+      "Atlas week 3",
+      "Atlas week 4",
+    ]);
+    const notMemory = await call("recall", { around: handbookPageId });
+    expect(notMemory.isError).toBe(true);
+    expect(text(notMemory)).toMatch(/Memory not found/);
+  });
+
+  it("reads several pages in one fetch, checking each one, and counts memory reads", async () => {
+    const { call } = await connect(ines());
+    const before = await handle.db.select().from(page).where(eq(page.id, ids.deploy));
+    const versionsBefore = (
+      await handle.db.select().from(pageVersion).where(eq(pageVersion.pageId, ids.deploy))
+    ).length;
+    const batch = await call("fetch", {
+      ids: [ids.deploy, ids.staging, handbookPageId, secretPageId, "nope123"],
+    });
+    expect(batch.isError).toBeFalsy();
+    const structured = batch.structuredContent as {
+      id?: string;
+      pages: Array<{ id: string; metadata: { memory: boolean } }>;
+      missing: Array<{ ref: string; error: string }>;
+    };
+    expect(structured.id).toBeUndefined();
+    expect(structured.pages.map((p) => p.id)).toEqual([ids.deploy, ids.staging, handbookPageId]);
+    expect(structured.missing.map((m) => m.ref)).toEqual([secretPageId, "nope123"]);
+    // A page in a space Ines cannot see reads exactly like one that does not exist.
+    expect(structured.missing[0]?.error.replace(secretPageId, "X")).toBe(
+      structured.missing[1]?.error.replace("nope123", "X"),
+    );
+    expect(text(batch)).toMatch(/^3 pages read, 2 could not be read:/);
+    expect(text(batch)).toContain("# Deploy steps");
+    expect(text(batch)).toContain("Your memory (private: only the person can see it), kind: howto");
+    const audit = await lastAudit();
+    expect(audit).toMatchObject({ action: "ai.fetch", targetId: null });
+    expect(audit?.metadata).toMatchObject({ resultCount: 3, missingCount: 2, private: true, outcome: "ok" });
+
+    // Reads are counted without touching the entry itself.
+    const [after] = await handle.db.select().from(page).where(eq(page.id, ids.deploy));
+    expect(after).toMatchObject({
+      memoryReadCount: 1,
+      version: before[0]?.version,
+      updatedAt: before[0]?.updatedAt,
+    });
+    expect(
+      (await handle.db.select().from(pageVersion).where(eq(pageVersion.pageId, ids.deploy))).length,
+    ).toBe(versionsBefore);
+    const [handbook] = await handle.db.select().from(page).where(eq(page.id, handbookPageId));
+    expect(handbook?.memoryReadCount).toBe(0);
+    // The single-page form keeps its shape, and counts too; the index does not.
+    const single = await call("fetch", { id: ids.deploy });
+    expect(single.structuredContent).toMatchObject({ id: ids.deploy, metadata: { memory: true } });
+    expect(Object.keys(single.structuredContent ?? {})).not.toContain("pages");
+    await call("recall");
+    const [again] = await handle.db.select().from(page).where(eq(page.id, ids.deploy));
+    expect(again?.memoryReadCount).toBe(2);
+
+    expect((await call("fetch", {})).isError).toBe(true);
+    const nothing = await call("fetch", { ids: [secretPageId, "nope123"] });
+    expect(nothing.isError).toBe(true);
+    expect(text(nothing)).toMatch(/No page "nope123" exists/);
+    expect((await call("fetch", { ids: Array.from({ length: 11 }, (_, i) => `p${i}`) })).isError).toBe(true);
+  });
+
+  it("keeps kinds, timelines and reads of a memory away from everyone else", async () => {
+    // With their own memory on, so recall answers from the data rather than the opt-in notice.
+    await setPersonalMemory("u_mara", true);
+    await setPersonalMemory("u_jonas", true);
+    for (const other of [
+      person("u_mara", "owner", "oauth", [...ALL_SCOPES], "Claude"),
+      person("u_jonas", "admin", "api_key", [...ALL_SCOPES], "Langdock"),
+    ]) {
+      const { call } = await connect(other);
+      const batch = await call("fetch", { ids: [ids.deploy, handbookPageId] });
+      expect((batch.structuredContent as { pages: { id: string }[] }).pages.map((p) => p.id)).toEqual([
+        handbookPageId,
+      ]);
+      const timeline = await call("recall", { around: ids.deploy });
+      expect(timeline.isError).toBe(true);
+      const index = await call("recall", { kind: "howto" });
+      expect(JSON.stringify(index)).not.toMatch(new RegExp(`${ids.deploy}|Deploy steps`));
+      const merged = await call("remember", { id: ids.deploy, title: "x", content: "x", kind: "pitfall" });
+      expect(merged.isError).toBe(true);
+    }
+    const [row] = await handle.db.select().from(page).where(eq(page.id, ids.deploy));
+    expect(row).toMatchObject({ memoryKind: "howto", memoryReadCount: 2 });
+  });
+
+  it("reads a page once when asked for by id and URL, and reports refs beyond the limit", async () => {
+    const { call } = await connect(ines());
+    type Batch = { pages: Array<{ id: string }>; missing: Array<{ ref: string; error: string }> };
+    const same = await call("fetch", { ids: [handbookPageId, `${BASE}/pages/${handbookPageId}`] });
+    expect((same.structuredContent as Batch).pages.map((p) => p.id)).toEqual([handbookPageId]);
+    expect((same.structuredContent as Batch).missing).toEqual([]);
+
+    const tenMore = Array.from({ length: 10 }, (_, i) => `gone${i}`);
+    const over = await call("fetch", { id: handbookPageId, ids: tenMore });
+    const batch = over.structuredContent as Batch;
+    expect(batch.pages.map((p) => p.id)).toEqual([handbookPageId]);
+    expect(batch.missing).toHaveLength(10);
+    expect(batch.missing.at(-1)).toEqual({
+      ref: "gone9",
+      error: 'Not read: at most 10 pages per call. Fetch "gone9" in another call.',
+    });
+  });
+
+  it("keeps memory ids and unparsed refs out of the fetch audit", async () => {
+    const { call } = await connect(ines());
+    const bad = "not a ref: my password is hunter2";
+    const batch = await call("fetch", { ids: [ids.deploy, handbookPageId, bad] });
+    expect((batch.structuredContent as { missing: { ref: string }[] }).missing.map((m) => m.ref)).toEqual([
+      bad,
+    ]);
+    const privateAudit = await lastAudit();
+    expect(privateAudit?.metadata).toMatchObject({
+      count: 2,
+      rejectedCount: 1,
+      resultCount: 2,
+      private: true,
+    });
+    expect(JSON.stringify(privateAudit)).not.toMatch(new RegExp(`${ids.deploy}|${handbookPageId}|hunter2`));
+
+    await call("fetch", { ids: [handbookPageId, bad] });
+    const sharedAudit = await lastAudit();
+    expect(sharedAudit?.metadata).toMatchObject({ refs: [handbookPageId], rejectedCount: 1 });
+    expect(JSON.stringify(sharedAudit)).not.toContain("hunter2");
+
+    await call("fetch", { id: ids.deploy });
+    expect(JSON.stringify(await lastAudit())).not.toContain(ids.deploy);
+    await call("fetch", { id: handbookPageId });
+    expect(await lastAudit()).toMatchObject({ targetId: handbookPageId, metadata: { ref: handbookPageId } });
+    const unparsed = await call("fetch", { id: bad });
+    expect(unparsed.isError).toBe(true);
+    // A failed call may have aimed at a private note: with the notes scope it keeps no ref.
+    expect((await lastAudit())?.metadata).toMatchObject({ outcome: "invalid" });
+    expect((await lastAudit())?.metadata).not.toHaveProperty("ref");
+    expect(JSON.stringify(await lastAudit())).not.toContain("hunter2");
+    await call("fetch", { id: ids.deploy.replace(/.$/, "x") });
+    expect((await lastAudit())?.metadata).toMatchObject({ outcome: "not_found" });
+    expect((await lastAudit())?.metadata).not.toHaveProperty("ref");
+    // Without the notes scope nothing private is reachable, so a failed fetch keeps its ref for admins.
+    const wikiOnly = await connect(ines(["wiki:read"]));
+    const missingId = handbookPageId.replace(/.$/, "x");
+    await wikiOnly.call("fetch", { id: missingId });
+    expect((await lastAudit())?.metadata).toMatchObject({ ref: missingId, outcome: "not_found" });
+  });
+
+  it("removes secrets from AI edits of a memory and says so", async () => {
+    const { call } = await connect(ines());
+    const edit = await call("update_page", {
+      id: ids.deploy,
+      mode: "append",
+      markdown: `Registry login: ${token}`,
+    });
+    expect(edit.isError).toBeFalsy();
+    expect(text(edit)).toMatch(/Removed 1 secret .* not stored\./);
+    expect((await lastAudit())?.metadata).toMatchObject({ private: true });
+    expect((await lastAudit())?.metadata).not.toHaveProperty("redacted");
+    expect((await lastAudit())?.metadata).not.toHaveProperty("ref");
+    const [row] = await handle.db.select().from(page).where(eq(page.id, ids.deploy));
+    expect(row?.contentMarkdown).not.toContain(token);
+    expect(row?.contentMarkdown).toMatch(/Registry login: \\?\[redacted\\?\]/);
+  });
+});
+
+describe("AI per space and page restrictions over MCP", () => {
+  const ids: Record<string, string> = {};
+
+  beforeAll(async () => {
+    const { db } = handle;
+    for (const [key, name, aiAccess] of [
+      ["reference", "Reference", "read"],
+      ["policies", "Policies", "propose"],
+      ["vault", "Vault", "off"],
+    ] as const) {
+      ids[key] = (await createSpace(db, owner, { name, aiAccess })).id;
+      ids[`${key}Page`] = (
+        await createPage(db, owner, {
+          spaceId: ids[key] as string,
+          title: `${name} page`,
+          markdown: "Kestrel.",
+        })
+      ).id;
+    }
+    const pay = await createPage(db, owner, {
+      spaceId: ids.reference as string,
+      title: "Pay",
+      markdown: "Kestrel pay.",
+    });
+    ids.pay = pay.id;
+    await setPageRestrictions(db, owner, pay.id, { view: [{ type: "user", id: "u_mara" }], edit: [] });
+    await indexEverything();
+    await setAi({ aiWriteEnabled: true, aiWriteReview: false });
+  });
+
+  it("lists what the client may do per space and leaves out spaces with AI access off", async () => {
+    const { call } = await connect(ines());
+    const result = await call("list_spaces");
+    const spaces = (result.structuredContent as { spaces: { name: string; aiWrite: string }[] }).spaces;
+    const modes = Object.fromEntries(spaces.map((s) => [s.name, s.aiWrite]));
+    expect(modes).toMatchObject({ People: "direct", Reference: "none", Policies: "proposal" });
+    expect(modes.Vault).toBeUndefined();
+    expect(text(result)).toMatch(/Reference .*read only/);
+
+    const vault = await call("fetch", { id: ids.vaultPage });
+    expect(vault.isError).toBe(true);
+    expect(text(vault)).toMatch(/AI access to this space is turned off/);
+    expect((await lastAudit())?.metadata).toMatchObject({ outcome: "space_ai_off" });
+  });
+
+  it("refuses writes in read-only spaces and proposes them where the space wants approval", async () => {
+    const { call } = await connect(ines());
+    const denied = await call("create_page", { space: "Reference", title: "X", markdown: "x" });
+    expect(denied.isError).toBe(true);
+    expect(text(denied)).toMatch(/may read this space but not change it/);
+    expect((await lastAudit())?.metadata).toMatchObject({ outcome: "space_ai_read_only" });
+
+    const proposed = await call("update_page", { id: ids.policiesPage, mode: "append", markdown: "More." });
+    expect(proposed.structuredContent).toMatchObject({ status: "awaiting_approval", id: ids.policiesPage });
+    const direct = await call("update_page", { id: handbookPageId, mode: "append", markdown: "Direct." });
+    expect(direct.structuredContent).toMatchObject({ status: "done" });
+  });
+
+  it("keeps a connection to its allowed spaces", async () => {
+    const limited = { ...ines(), spaceIds: [ids.policies as string] } satisfies Principal;
+    const { call } = await connect(limited);
+    const names = (
+      (await call("list_spaces")).structuredContent as { spaces: { name: string; kind?: string }[] }
+    ).spaces.map((s) => s.name);
+    expect(names).toContain("Policies");
+    expect(names).not.toContain("People");
+    const other = await call("fetch", { id: handbookPageId });
+    expect(text(other)).toMatch(/limited to other spaces/);
+    expect((await lastAudit())?.metadata).toMatchObject({ outcome: "credential_spaces" });
+  });
+
+  it("treats a restricted page like a missing one, in fetch and search", async () => {
+    const { call } = await connect(ines());
+    const hidden = await call("fetch", { id: ids.pay });
+    const missing = await call("fetch", { id: "nope123" });
+    expect(text(hidden).replace(ids.pay as string, "X")).toBe(text(missing).replace("nope123", "X"));
+    const found = await call("search", { query: "kestrel pay", scope: "wiki" });
+    expect(JSON.stringify(found.structuredContent)).not.toContain(ids.pay);
+    const asOwner = await connect({ ...owner, via: "oauth", client: "Claude" });
+    expect((await asOwner.call("fetch", { id: ids.pay })).isError).toBeFalsy();
+  });
+});
+
+describe("memory privacy over MCP", () => {
+  const inesInApp = person("u_ines", "editor", "session", [...ALL_SCOPES]);
+
+  it("never shows an entry the person hid from AI, on any tool, with the not-found of a missing page", async () => {
+    await setAi({ aiAccessEnabled: true, aiWriteEnabled: true, aiWriteReview: false, aiMemoryEnabled: true });
+    const { call } = await connect(ines());
+    const hiddenId = (
+      (await call("remember", { title: "Quokka plan", content: "Quokka migration details." }))
+        .structuredContent as {
+        id: string;
+      }
+    ).id;
+    const visibleId = (
+      (await call("remember", { title: "Quokka notes", content: "Quokka is the code name." }))
+        .structuredContent as {
+        id: string;
+      }
+    ).id;
+    await updateMemory(handle.db, inesInApp, hiddenId, { hiddenFromAi: true });
+    await indexEverything();
+
+    const notHidden = (value: unknown) =>
+      expect(JSON.stringify(value)).not.toMatch(new RegExp(`${hiddenId}|Quokka plan`));
+    const index = await call("recall");
+    notHidden(index);
+    expect(JSON.stringify(index)).toContain(visibleId);
+    const recallSearch = await call("recall", { query: "Quokka migration" });
+    notHidden(recallSearch.structuredContent);
+    const search = await call("search", { query: "Quokka migration" });
+    notHidden(search.structuredContent);
+    expect(JSON.stringify(search.structuredContent)).toContain(visibleId);
+    notHidden((await call("recent_changes", {})).structuredContent);
+
+    const fetched = await call("fetch", { id: hiddenId });
+    const missing = await call("fetch", { id: "nope123" });
+    expect(text(fetched).replace(hiddenId, "X")).toBe(text(missing).replace("nope123", "X"));
+    const batch = await call("fetch", { ids: [hiddenId, visibleId] });
+    expect((batch.structuredContent as { pages: { id: string }[] }).pages.map((p) => p.id)).toEqual([
+      visibleId,
+    ]);
+
+    for (const [tool, args] of [
+      ["recall", { around: hiddenId }],
+      ["remember", { id: hiddenId, title: "Quokka plan", content: "x" }],
+      ["update_page", { id: hiddenId, mode: "append", markdown: "x" }],
+      ["forget", { id: hiddenId }],
+    ] as const) {
+      const result = await call(tool, args);
+      expect(result.isError, tool).toBe(true);
+      expect(text(result), tool).toMatch(/No page|not found|No memory/i);
+    }
+    // The same title creates a new entry instead of merging into the hidden one.
+    const again = await call("remember", { title: "Quokka plan", content: "New text." });
+    expect(again.structuredContent).toMatchObject({ outcome: "created" });
+    expect((again.structuredContent as { id: string }).id).not.toBe(hiddenId);
+    const [row] = await handle.db.select().from(page).where(eq(page.id, hiddenId));
+    expect(row).toMatchObject({ deletedAt: null, memoryReadCount: 0 });
+    expect(row?.contentMarkdown.trim()).toBe("Quokka migration details.");
+  });
+
+  it("shows no memory entry on any tool while the person turned memory off; private notes stay", async () => {
+    const { call } = await connect(ines());
+    const entryId = (
+      (await call("remember", { title: "Wombat routine", content: "Wombat walks at dawn." }))
+        .structuredContent as { id: string }
+    ).id;
+    const noteId = (
+      (await call("create_page", { space: "private", title: "Wombat note", markdown: "Wombat note text." }))
+        .structuredContent as { id: string }
+    ).id;
+    await indexEverything();
+    await setPersonalMemory("u_ines", false);
+    try {
+      const off = await connect(ines());
+      const noEntry = (value: unknown) => expect(JSON.stringify(value)).not.toContain(entryId);
+      const recall = await off.call("recall");
+      expect(recall.structuredContent).toMatchObject({ memoryEnabled: false, total: 0 });
+      expect(text(recall)).toMatch(/turned AI memory off/);
+      const recallSearch = await off.call("recall", { query: "Wombat" });
+      noEntry(recallSearch.structuredContent);
+      expect(JSON.stringify(recallSearch.structuredContent)).toContain(noteId);
+      expect(text(recallSearch)).toMatch(/only their other private notes were searched/);
+      for (const [tool, args] of [
+        ["search", { query: "Wombat", scope: "private" }],
+        ["list_pages", { space: "private" }],
+        ["recent_changes", { scope: "memory" }],
+        ["recent_changes", {}],
+      ] as const) {
+        noEntry((await off.call(tool, args)).structuredContent);
+      }
+      const fetched = await off.call("fetch", { id: entryId });
+      const missing = await off.call("fetch", { id: "nope123" });
+      expect(text(fetched).replace(entryId, "X")).toBe(text(missing).replace("nope123", "X"));
+      expect((await off.call("fetch", { id: noteId })).isError).toBeFalsy();
+      const [row] = await handle.db.select().from(page).where(eq(page.id, entryId));
+      expect(row?.memoryReadCount).toBe(0);
+    } finally {
+      await setPersonalMemory("u_ines", true);
+    }
+    await call("forget", { id: entryId });
+  });
+
+  it("asks the person to turn memory on while they have not decided", async () => {
+    const { client, call } = await connect(person("u_theo", "viewer", "oauth", [...ALL_SCOPES], "Claude"));
+    expect(client.getInstructions()).toContain(`Memory is not turned on for`);
+    expect(client.getInstructions()).toContain(`${BASE}/memory`);
+    const recall = await call("recall");
+    expect(recall.isError).toBeFalsy();
+    expect(text(recall)).toMatch(/not turned on/);
+    expect(text(recall)).toContain(`${BASE}/memory`);
+    expect(recall.structuredContent).toMatchObject({ memoryEnabled: false, memories: [] });
+    const remember = await call("remember", { title: "Likes tea", content: "Tea." });
+    expect(remember.isError).toBe(true);
+    expect(text(remember)).toMatch(/Nothing was stored/);
+    expect(text(remember)).toContain(`${BASE}/memory`);
+    expect((await lastAudit())?.metadata).toMatchObject({ outcome: "memory_undecided", client: "Claude" });
+  });
+
+  it("stores tags and expiry, shows the handoff, pins and tags in recall, and provenance in fetch", async () => {
+    const { call, client } = await connect(ines());
+    const instructions = client.getInstructions() ?? "";
+    expect(instructions).toMatch(/kind handoff/);
+    expect(instructions).toMatch(/Never remember special categories/);
+    const saved = await call("remember", {
+      title: "Handoff: Quokka rollout",
+      content: "Done: plan. Learned: staging is slow. Next: rollout.",
+      kind: "handoff",
+      tags: ["Quokka", "#ops"],
+    });
+    expect(saved.structuredContent).toMatchObject({
+      outcome: "created",
+      kind: "handoff",
+      tags: ["quokka", "ops"],
+    });
+    const handoffId = (saved.structuredContent as { id: string }).id;
+    expect((saved.structuredContent as { expiresAt: string }).expiresAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(text(saved)).toMatch(/#quokka #ops\. Expires \d{4}-\d{2}-\d{2}\./);
+    const audit = await lastAudit();
+    expect(audit?.metadata).toMatchObject({ client: "Claude", private: true });
+    for (const key of ["kind", "tagCount", "expires"]) expect(audit?.metadata).not.toHaveProperty(key);
+    expect(JSON.stringify(audit)).not.toMatch(/quokka|Handoff:/i);
+
+    const short = await call("remember", {
+      title: "Quokka standup",
+      content: "Daily at 9.",
+      expires_in_days: 3,
+    });
+    expect((short.structuredContent as { expiresAt: string | null }).expiresAt).not.toBeNull();
+    const pinnedId = (short.structuredContent as { id: string }).id;
+    await updateMemory(handle.db, inesInApp, pinnedId, { pinned: true });
+
+    const recall = await call("recall");
+    const structured = recall.structuredContent as {
+      handoff: { id: string } | null;
+      tagsInUse: { tag: string; count: number }[];
+      memories: { id: string; pinned: boolean }[];
+    };
+    expect(structured.handoff?.id).toBe(handoffId);
+    expect(structured.tagsInUse).toEqual(expect.arrayContaining([{ tag: "quokka", count: 1 }]));
+    expect(structured.memories[0]).toMatchObject({ id: pinnedId, pinned: true });
+    expect(text(recall)).toMatch(
+      /Latest handoff \(continue from here\):\n- \[handoff\] Handoff: Quokka rollout #quokka #ops/,
+    );
+    expect((await call("recall", { tag: "ops" })).structuredContent).toMatchObject({ total: 1 });
+    expect((await call("recall", { query: "x", tag: "ops" })).isError).toBe(true);
+
+    await editPage(handle.db, inesInApp, handoffId, { mode: "append", markdown: "Ines added this." });
+    const fetched = await call("fetch", { id: handoffId });
+    expect(fetched.structuredContent).toMatchObject({
+      metadata: { createdVia: "Claude", updatedVia: null, aiEditedVia: "Claude" },
+    });
+    expect(text(fetched)).toMatch(/AI-written: last by Claude on \d{4}-\d{2}-\d{2}/);
+    expect(text(fetched)).toMatch(/kind: handoff, tags: quokka, ops, expires \d{4}-\d{2}-\d{2}/);
   });
 });

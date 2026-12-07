@@ -16,3 +16,5 @@ export type ToolContext = {
 export const pageUrl = (ctx: Pick<ToolContext, "baseUrl">, id: string) => `${ctx.baseUrl}/pages/${id}`;
 export const spaceUrl = (ctx: Pick<ToolContext, "baseUrl">, slug: string) =>
   `${ctx.baseUrl}/spaces/${encodeURIComponent(slug)}`;
+export const inboxUrl = (ctx: Pick<ToolContext, "baseUrl">, proposalId: string) =>
+  `${ctx.baseUrl}/inbox?id=${encodeURIComponent(proposalId)}`;

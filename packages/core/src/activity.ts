@@ -1,7 +1,7 @@
 import type { Database } from "@octavo/db";
 import { auditLog, page, type SpaceColor, space, user } from "@octavo/db/schema";
 import { and, desc, eq, gt, inArray, lt, sql } from "drizzle-orm";
-import { accessibleSpaceIds } from "./access.ts";
+import { accessibleSpaceIds, pageVisibleCondition } from "./access.ts";
 import type { Principal } from "./principal.ts";
 
 export const ACTIVITY_TYPES = ["created", "updated", "published", "commented", "trashed"] as const;
@@ -72,6 +72,7 @@ export async function listActivity(
         eq(auditLog.targetType, "page"),
         inArray(auditLog.action, Object.keys(ACTION_TYPE)),
         inArray(page.spaceId, spaceIds),
+        pageVisibleCondition(principal),
         eq(page.isMemory, false),
         options.before ? lt(auditLog.createdAt, options.before) : undefined,
       ),
@@ -94,6 +95,7 @@ export async function listActivity(
       and(
         eq(page.organizationId, principal.organizationId),
         inArray(page.spaceId, spaceIds),
+        pageVisibleCondition(principal),
         eq(page.isMemory, false),
         gt(page.updatedAt, sql`${page.createdAt} + ${EDIT_GRACE}`),
         options.before ? lt(page.updatedAt, options.before) : undefined,

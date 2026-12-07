@@ -7,10 +7,10 @@ export function DictionaryEntry({ className, notFound = false }: { className?: s
       <p className="mb-[0.35em] flex flex-wrap items-baseline gap-x-[0.55em]">
         <b className="text-[1.6em] font-[560] tracking-[-0.015em]">oc·ta·vo</b>
         <span className="font-[350] text-muted">/ɒkˈtɑːvəʊ/</span>
-        <i className="font-[350] text-muted">noun</i>
+        <span className="font-[350] text-muted">noun</span>
       </p>
       {notFound ? (
-        <p className="font-[350] italic">No entry found for this page.</p>
+        <p className="font-[350] text-muted">No entry found for this page.</p>
       ) : (
         <ol className="font-[350]">
           <li>

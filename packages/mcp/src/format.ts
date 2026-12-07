@@ -21,6 +21,12 @@ export const viaText = (via: string | null | undefined) => (via ? ` via ${via}` 
 
 export const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
+/** One line telling the AI that secrets were dropped from what it wrote, or nothing. */
+export const redactionNote = (count: number | undefined) =>
+  count
+    ? `Removed ${plural(count, "secret")} (passwords, keys, tokens or <private> text) before saving; ${count === 1 ? "it was" : "they were"} not stored.`
+    : "";
+
 /** One line about `[[…]]` links in written Markdown, or nothing when there were none. */
 export function wikiLinkNote(links: ResolvedWikiLink[]): string {
   if (!links.length) return "";

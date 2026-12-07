@@ -28,6 +28,7 @@ export const docsNav: DocsGroup[] = [
       "connect-ai/claude",
       "connect-ai/langdock",
       "connect-ai/ai-memory",
+      "connect-ai/memory-privacy",
       "connect-ai/mcp-tools",
       "connect-ai/rest-api",
     ],

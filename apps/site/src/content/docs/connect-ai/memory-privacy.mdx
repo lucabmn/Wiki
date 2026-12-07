@@ -1,0 +1,106 @@
+---
+title: Privacy and compliance of AI memory
+description: What Octavo stores when an assistant remembers something, who can see it, the controls, and how they map to the GDPR and the EU AI Act.
+navLabel: Memory privacy
+---
+
+This page describes what Octavo does with [AI memory](/docs/connect-ai/ai-memory/). It is not legal advice, and Octavo holds no certification. Whether your use is lawful depends on how you set it up and use it.
+
+## What is stored and where
+
+Each memory entry is a page in the person's private space, in your Octavo database. With it, Octavo keeps:
+
+| Data | Why |
+| --- | --- |
+| Title and Markdown text | The memory itself |
+| Kind, tags, pinned, hidden from AI, expiry | The person's controls |
+| Created and updated time, and the client that did it ("via Claude"; imported entries say "via Import" and are not marked as written by an assistant) | History, and the person sees who wrote what |
+| The last AI client that wrote it, and when | Provenance; kept when the person edits the entry later |
+| When and how often an assistant read it in full | So the person sees what is used; retention counts it as use |
+| Earlier versions, links to other pages, attached files | As for every page |
+| Search passages and their vectors | Search |
+
+Around the entries, Octavo keeps Inbox notices with counts only ("Claude remembered 3 things"), and [audit log](/docs/security/audit-log/#private-notes) rows with the client, action, outcome and counts, never ids, titles, text or search words.
+
+### Embedding provider
+
+Search by meaning turns text into vectors with the [embedding provider](/docs/search/embedding-providers/) you configure, and memory is no exception:
+
+| `EMBEDDING_PROVIDER` | Memory text and search words |
+| --- | --- |
+| `local` (default when self-hosted) | Stay on your server; a model runs there |
+| `openai` | The text of every entry and the words of every `recall` or search over private notes are sent to that API (`EMBEDDING_BASE_URL`). You then need a data processing agreement with its operator |
+| `none` (default on Vercel) | Nothing is sent; search is keyword only |
+
+Before anything is stored, secrets are replaced with `[redacted]`: keys and tokens, passwords after `password:` and the like, IBANs and payment card numbers ([details](/docs/connect-ai/mcp-tools/#remember)).
+
+## What Octavo does not do
+
+- It contains no language model and calls none. The assistant you connect decides what to remember; Octavo stores it, checks access and applies the rules below.
+- It does not train or improve any model with your data.
+- It does not profile, score or evaluate people. Nothing is derived from memories beyond the search index.
+
+## Who can see it
+
+| Who | Sees |
+| --- | --- |
+| The person | Everything, including entries hidden from AI and entries past their time |
+| Their assistant, with the `notes` scope | Their entries, minus those hidden from AI or past their expiry or retention period, and none at all while memory is off or not turned on. For those it gets the same "not found" as for a page that does not exist |
+| Colleagues | Nothing |
+| Workspace owners and admins | Nothing of the content, in the app or through their own assistant. They see the audit rows above, who turned their own memory on or off, and the workspace settings |
+| Whoever runs the database or its backups | Everything, as for every page |
+
+## The controls
+
+For each person, on their AI memory page (the switch, and the **⋯** menu of each entry), under **AI memory › Privacy & data**, and in their profile:
+
+| Control | Where | Effect |
+| --- | --- | --- |
+| Turn memory on or off | The switch, or **Turn on** / **Not now** the first time | Off until the person turns it on (unless the workspace default is on). While off, assistants see no memory entries, store nothing and write no private notes; the entries stay for the person. Until it is turned on, assistants are told to ask |
+| Pin | Entry menu, or the pin next to it | The entry comes first in the assistant's index and under **Pinned** on the page |
+| Hide from AI | Entry menu; **Show to AI** undoes it | The entry stays for the person, marked **Hidden from AI**, but no longer exists for any assistant |
+| Tags, kind, expiry | Entry menu (**Edit tags**, **Keep, no expiry**), the kind next to each entry | Organise entries; past its expiry an entry is hidden from AI at once and then deleted |
+| Delete | Entry menu | Moves the entry to the trash; deleting it there removes it for good |
+| Download | Privacy & data | All entries, also those in the trash, as **JSON** (versioned schema) or **Markdown**, one file each |
+| Auto-delete | Privacy & data: **Delete after** Off, 3, 6, 12 or 24 months | Deletes entries neither changed nor read by an assistant for that long. Pinned entries are kept. Lengths above the workspace cap cannot be chosen |
+| Inbox notices | Privacy & data | One Inbox notice per assistant and day when it stores or changes memory ("Claude remembered 3 things"); opening it shows those entries |
+| AI activity | Privacy & data | What assistants and API keys did with the memory and private notes, over MCP or the REST API: time, client, action and counts, also refused calls |
+| Delete all memory | Privacy & data | Deletes every entry for good at once, after typing `DELETE MY AI MEMORY`. The dialog offers the download first |
+
+For the workspace, owners and admins set under **Settings › Integrations › Permissions**: **AI memory** on or off for everyone, **Memory for new people** for people who have not chosen (**Ask each person** or **On**), and **Keep memory at most** (no limit, or 3 to 36 months), a cap that applies to everyone, pinned entries included. Admins set a number; they never see entries. When a lower cap makes entries due, each person concerned gets an Inbox notice with the number of entries and the day they will be deleted for good; until then they can restore them from the trash. `GET /api/v1/workspace/memory-retention-preview?memoryRetentionMaxMonths=6` returns those numbers (`people`, `entries`, `deleteOn`) before saving.
+
+## How deletion works
+
+- **Due entries** (past their expiry or retention period) are hidden from assistants immediately. A daily job moves them to the trash and records one audit row per workspace with counts only.
+- **The daily job** runs in the server process when self-hosted. On Vercel it needs `CRON_SECRET`: the project's Cron Job then calls `/api/cron` every day. Without it the job runs only when someone opens their AI memory, so entries can stay in the database longer than promised.
+- **The trash**: memory entries are deleted for good 30 days after they went there, or at once when the person deletes them there.
+- **Deleting for good** removes the entry with its versions, links, search passages, comments and file records in one transaction; stored file bytes are deleted by a background job right after. Subpages that are not memory entries move up instead of being deleted.
+- **Delete all memory** does this for every entry of the person, also in the trash, and their memory notices. One audit row remains, with the number of entries and nothing else. Earlier audit rows of assistant calls stay; they hold no content.
+- **People who leave the workspace**: their private space and memory are not deleted when they are removed, only when their account is deleted. Nobody else can open them in the meantime. Octavo does not do this for you yet.
+- **Backups** keep deleted data until they are rotated, and the database reuses the freed space over time. Set your backup retention accordingly.
+
+## Mapping to the GDPR and the AI Act
+
+| Article | What Octavo provides |
+| --- | --- |
+| GDPR Art. 5 (principles) | Purpose: a personal working memory, separate from the shared wiki. Minimisation: instructions to the assistant and secret removal. Storage limitation: expiry, retention and the cap |
+| GDPR Art. 15 (access) | The person sees every entry, its history and provenance, and the AI activity log |
+| GDPR Art. 17 (erasure) | Delete, the trash, **Delete all memory**, and auto-delete |
+| GDPR Art. 20 (portability) | Download as JSON with a schema version, and as Markdown; import from other assistants |
+| GDPR Art. 25 (by design and by default) | Memory is off until the person turns it on; entries are private to the person, also towards admins |
+| GDPR Art. 32 (security) | Access checks on every path, isolation of private spaces, secret removal, audit log. Encryption at rest and in transit depends on your hosting |
+| AI Act Art. 50 (transparency) | Every memory entry and page an assistant writes records the client and time, kept through later edits, shown in the app as visible text ("Written by Claude", "Written by Claude · edited by you"), in `fetch`, in the export and in the API. Imported entries show "via Import", since no assistant wrote them in Octavo |
+
+## What the assistant is told
+
+Octavo's instructions ask the assistant to never remember special categories of personal data (health, religion or beliefs, political opinions, trade union membership, sexual orientation, ethnic origin, biometric or genetic data, criminal records) or private life, to keep about other people only what the work needs, and to forget something right away when the person asks. Octavo cannot check this in the text; the person can review and delete entries at any time.
+
+## What you still have to do
+
+- **Legal basis**: decide on which basis people's data is processed in AI memory (often consent through the opt-in, or legitimate interest) and inform people about it.
+- **Record of processing**: add AI memory to your record of processing activities, and check whether a data protection impact assessment is needed.
+- **Your AI provider**: the assistant (Claude, Langdock or another) receives what it reads from Octavo and decides what to store. You need a data processing agreement with that provider, and its settings on retention and training are its own.
+- **Works council**: where one exists, involve it before introducing AI memory for employees; tools like this can fall under co-determination.
+- **Embedding provider**: with `openai`, add its operator to your processors, or use `local` or `none` ([above](#embedding-provider)).
+- **Settings and backups**: choose the workspace default, a retention cap if you want one, and a backup retention that fits your deletion promises. On Vercel, set `CRON_SECRET` so deletion runs daily.
+- **Leavers**: delete the accounts of people who left if their memory should go with them.

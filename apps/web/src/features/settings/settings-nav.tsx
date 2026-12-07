@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   SignIn,
   UserCircle,
+  UsersFour,
   UsersThree,
 } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ type SettingsPath =
   | "/settings/security"
   | "/settings/workspace"
   | "/settings/members"
+  | "/settings/groups"
   | "/settings/sso"
   | "/settings/audit-log"
   | "/settings/integrations"
@@ -45,6 +47,7 @@ export const SETTINGS_GROUPS: ReadonlyArray<{ label: string; items: ReadonlyArra
     items: [
       { to: "/settings/workspace", label: "General", icon: Buildings, adminOnly: true },
       { to: "/settings/members", label: "Members", icon: UsersThree, adminOnly: true },
+      { to: "/settings/groups", label: "Groups", icon: UsersFour },
       { to: "/settings/sso", label: "Single sign-on", icon: SignIn, adminOnly: true },
       { to: "/settings/audit-log", label: "Audit log", icon: ClockCounterClockwise, adminOnly: true },
     ],

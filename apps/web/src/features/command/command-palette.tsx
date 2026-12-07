@@ -151,9 +151,7 @@ export function CommandPalette() {
 
   const groups = ((): Group[] => {
     const isAdmin = workspace.data?.role === "owner" || workspace.data?.role === "admin";
-    const editable = (spaces.data ?? []).filter(
-      (s) => s.kind === "standard" && (s.role === "editor" || s.role === "manager"),
-    );
+    const editable = (spaces.data ?? []).filter((s) => s.kind === "standard" && s.canEdit);
     const theme = typeof document === "undefined" ? "dark" : getTheme();
     const actions: Extract<Item, { kind: "action" }>[] = [
       {

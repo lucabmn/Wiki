@@ -21,8 +21,12 @@ type FailureKind =
   | "ai_access_off"
   | "ai_write_off"
   | "read_only_credential"
+  | "space_ai_read_only"
+  | "space_ai_off"
+  | "credential_spaces"
   | "memory_off_workspace"
   | "memory_off_person"
+  | "memory_undecided"
   | "notes_not_granted"
   | "not_found"
   | "forbidden"
@@ -51,9 +55,18 @@ export const MESSAGES = {
 const DENIAL_KIND: Record<AiWriteDenial, FailureKind> = {
   aiWriteOff: "ai_write_off",
   readOnly: "read_only_credential",
+  spaceReadOnly: "space_ai_read_only",
   memoryOffWorkspace: "memory_off_workspace",
   memoryOffPerson: "memory_off_person",
+  memoryUndecided: "memory_undecided",
 };
+
+/** Where the person turns AI memory on. */
+export const memoryUrl = (ctx: Pick<ToolContext, "baseUrl">) => `${ctx.baseUrl}/memory`;
+
+/** The denial text for the model; the opt-in one names the page where the person turns memory on. */
+const denialMessage = (ctx: ToolContext, denial: AiWriteDenial, message: string) =>
+  denial === "memoryUndecided" ? `${message} ${memoryUrl(ctx)}` : message;
 
 export type ToolOutcome<S> = {
   text: string;
@@ -79,14 +92,20 @@ type ToolSpec = {
    * search words that may concern private notes.
    */
   request: Record<string, unknown>;
+  /** Recorded like `request`, except when the call touched private notes (page ids, for example). */
+  publicRequest?: Record<string, unknown>;
   target?: AuditEntry["target"];
 };
 
-function asFailure(error: unknown): ToolFailure {
+function asFailure(ctx: ToolContext, error: unknown): ToolFailure {
   if (error instanceof ToolFailure) return error;
   if (error instanceof DomainError) {
-    const reason = error.details?.reason as AiWriteDenial | undefined;
-    if (reason && reason in DENIAL_KIND) return new ToolFailure(DENIAL_KIND[reason], error.message);
+    const reason = error.details?.reason as AiWriteDenial | "spaceAiOff" | "credentialSpaces" | undefined;
+    if (reason === "spaceAiOff") return new ToolFailure("space_ai_off", error.message);
+    if (reason === "credentialSpaces") return new ToolFailure("credential_spaces", error.message);
+    if (reason && reason in DENIAL_KIND) {
+      return new ToolFailure(DENIAL_KIND[reason], denialMessage(ctx, reason, error.message));
+    }
     const kind = {
       NOT_FOUND: "not_found",
       FORBIDDEN: "forbidden",
@@ -109,9 +128,41 @@ async function assertAllowed(ctx: ToolContext, access: ToolAccess) {
   }
   if (access === "notes_write") {
     const denial = aiWriteDenial(ctx.principal, policy, "personal");
-    if (denial) throw new ToolFailure(DENIAL_KIND[denial], AI_WRITE_DENIED[denial]);
+    if (denial)
+      throw new ToolFailure(DENIAL_KIND[denial], denialMessage(ctx, denial, AI_WRITE_DENIED[denial]));
   }
 }
+
+/**
+ * What an audit row of a call that touched private notes keeps: counts and flags (what the person's access
+ * log shows) and the client. Never refs, space or parent ids, kinds, tags or redaction counts.
+ */
+const PRIVATE_AUDIT_KEYS = new Set([
+  "client",
+  "clientId",
+  "withQuery",
+  "timeline",
+  "update",
+  "limit",
+  "chars",
+  "count",
+  "resultCount",
+  "privateCount",
+  "missingCount",
+  "rejectedCount",
+  "alternativeCount",
+  "similarCount",
+  "outcome_kind",
+  "mode",
+  "best",
+  "days",
+  "scope",
+  "memoryOff",
+  "memoryUndecided",
+]);
+
+const privateOnly = (metadata: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(metadata).filter(([key]) => PRIVATE_AUDIT_KEYS.has(key)));
 
 /**
  * Runs one tool call: checks the workspace AI switches and the credential's scopes, maps domain errors
@@ -124,27 +175,39 @@ export async function runTool<S extends Record<string, unknown>>(
 ): Promise<CallToolResult> {
   let result: CallToolResult;
   let audit: AuditEntry;
-  const base = { ...spec.request, ...(ctx.clientId ? { clientId: ctx.clientId } : {}) };
+  // `client` names the AI client in the person's own access log.
+  const base = {
+    ...spec.request,
+    ...(ctx.clientId ? { clientId: ctx.clientId } : {}),
+    ...(ctx.principal.client ? { client: ctx.principal.client } : {}),
+  };
   try {
     await assertAllowed(ctx, spec.access);
     const outcome = await body();
     result = { content: [{ type: "text", text: outcome.text }], structuredContent: outcome.structured };
     // Admins read the audit log: calls that touched private notes say so, but name no page or title.
     const target = outcome.private ? undefined : (outcome.target ?? spec.target);
+    const metadata = { ...base, ...spec.publicRequest, ...outcome.metadata };
     audit = {
       action: spec.action,
       ...(target ? { target } : {}),
-      metadata: {
-        ...base,
-        ...outcome.metadata,
-        ...(outcome.private ? { private: true } : {}),
-        outcome: "ok",
-      },
+      metadata: outcome.private
+        ? { ...privateOnly(metadata), private: true, outcome: "ok" }
+        : { ...metadata, outcome: "ok" },
     };
   } catch (error) {
-    const failure = asFailure(error);
+    const failure = asFailure(ctx, error);
     result = { content: [{ type: "text", text: failure.message }], isError: true };
-    audit = { action: spec.action, target: spec.target, metadata: { ...base, outcome: failure.kind } };
+    // A failed call may have been aimed at a private note (a missing or hidden id looks the same), so with
+    // the notes scope it keeps only what a private call keeps.
+    const mayBePrivate = hasScope(ctx.principal, "notes");
+    audit = {
+      action: spec.action,
+      ...(!mayBePrivate && spec.target ? { target: spec.target } : {}),
+      metadata: mayBePrivate
+        ? { ...privateOnly(base), outcome: failure.kind }
+        : { ...base, ...spec.publicRequest, outcome: failure.kind },
+    };
   }
   await appendAudit(ctx.db, ctx.principal, audit, ctx.meta);
   return result;

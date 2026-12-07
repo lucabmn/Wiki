@@ -94,6 +94,8 @@ export const searchRouter = {
         ...(input.limit ? { limit: input.limit } : {}),
       });
       if (context.principal.via !== "session") {
+        // Hits in the private space put the call into the person's own AI access log (counts only).
+        const privateCount = result.hits.filter((h) => h.page.isPrivate).length;
         await appendAudit(
           context.db,
           context.principal,
@@ -107,6 +109,11 @@ export const searchRouter = {
               ...(input.alt?.length ? { alternativeCount: input.alt.length } : {}),
               scope: input.scope,
               results: result.hits.length,
+              resultCount: result.hits.length,
+              ...(context.principal.client ? { client: context.principal.client } : {}),
+              ...(privateCount || input.scope === "private" || input.scope === "memory"
+                ? { private: true, privateCount }
+                : {}),
             },
           },
           context.meta,

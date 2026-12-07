@@ -11,7 +11,7 @@ function Screen({ definition, body, action }: { definition: string; body: ReactN
         <p className="font-display text-4xl leading-tight text-fg">
           <span className="font-semibold">oc·ta·vo</span>{" "}
           <span className="text-xl text-muted">/ɒkˈtɑːvəʊ/</span>{" "}
-          <span className="text-xl text-muted italic">noun</span>
+          <span className="text-xl text-muted">noun</span>
         </p>
         <h1 className="font-display mt-4 text-2xl leading-snug text-fg">
           <span className="mr-2 font-semibold">1</span>

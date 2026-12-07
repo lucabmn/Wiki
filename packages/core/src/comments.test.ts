@@ -1,5 +1,5 @@
 import { createDatabase, type DatabaseHandle, runMigrations } from "@octavo/db";
-import { auditLog, member, organization, page, space, spaceMember, user } from "@octavo/db/schema";
+import { auditLog, member, organization, page, space, spaceGrant, user } from "@octavo/db/schema";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { listActivity } from "./activity.ts";
@@ -41,9 +41,11 @@ beforeAll(async () => {
   }
   await db.insert(space).values([
     { id: "s_open", organizationId: ORG, name: "Open", slug: "open" },
-    { id: "s_private", organizationId: ORG, name: "Private", slug: "private", visibility: "private" },
+    { id: "s_private", organizationId: ORG, name: "Private", slug: "private", defaultAccess: "none" },
   ]);
-  await db.insert(spaceMember).values({ spaceId: "s_private", userId: editor.userId, role: "editor" });
+  await db
+    .insert(spaceGrant)
+    .values({ spaceId: "s_private", subjectType: "user", subjectId: editor.userId, level: "edit" });
 }, 60_000);
 
 afterAll(async () => {

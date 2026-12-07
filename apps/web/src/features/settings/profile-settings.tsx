@@ -35,7 +35,7 @@ function MemorySection() {
           description={
             blocked
               ? "An admin turned this off for the workspace."
-              : "Connected AI clients can save notes for you."
+              : "Connected AI clients can read and add to your memory."
           }
           checked={settings.aiMemoryEnabled && !blocked}
           disabled={blocked}

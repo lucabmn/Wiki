@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
+    "@octavo/auth": "workspace:*",
     "@octavo/db": "workspace:*",
     "@octavo/env": "workspace:*",
     "@paralleldrive/cuid2": "catalog:",

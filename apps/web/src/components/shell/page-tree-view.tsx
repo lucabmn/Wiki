@@ -9,6 +9,7 @@ import {
   DotsThree,
   FileText,
   LinkSimple,
+  LockSimple,
   PencilSimple,
   Plus,
   Star,
@@ -293,6 +294,14 @@ function PageRow({
           )}
         >
           <span className="truncate">{title}</span>
+          {node.restricted ? (
+            <LockSimple
+              size={11}
+              weight="bold"
+              aria-label="Restricted"
+              className="ml-1.5 shrink-0 text-subtle"
+            />
+          ) : null}
           {node.status === "draft" ? (
             <span className="ml-1.5 shrink-0 text-[11px] text-subtle">Draft</span>
           ) : null}
@@ -344,7 +353,7 @@ export function PageTree({
   activePageId,
   indent = true,
 }: {
-  space: Pick<Space, "id" | "kind" | "role">;
+  space: Pick<Space, "id" | "kind" | "canEdit">;
   activePageId: string | undefined;
   /** Indent under a space row; the private area's tree starts flush. */
   indent?: boolean;
@@ -355,7 +364,7 @@ export function PageTree({
   const { data: pages, isPending, isError, refetch } = useQuery(orpc.page.tree.queryOptions({ input }));
   const actions = usePageActions(space.id, { personal });
   const favorites = useFavoriteIds();
-  const canEdit = space.role !== "viewer";
+  const { canEdit } = space;
 
   const activePath = useMemo(
     () => new Set(pages && activePageId ? ancestorIds(pages, activePageId) : []),

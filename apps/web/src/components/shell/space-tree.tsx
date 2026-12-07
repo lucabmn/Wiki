@@ -3,10 +3,11 @@ import { cx } from "@octavo/ui/cx";
 import { IconButton } from "@octavo/ui/icon-button";
 import { Menu, MenuItem, MenuSeparator } from "@octavo/ui/menu";
 import { SpaceTile } from "@octavo/ui/space-tile";
-import { DotsThree, GearSix, LockSimple, Plus } from "@phosphor-icons/react";
+import { DotsThree, GearSix, LockSimple, Plus, UsersThree } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { SpaceAccessDialog } from "#/features/access/space-access-dialog.tsx";
 import { SpaceDialog } from "#/features/space/space-dialog.tsx";
 import { orpc } from "#/lib/orpc.ts";
 import { usePageActions } from "./page-actions.ts";
@@ -42,9 +43,9 @@ function SpaceSection({
   const { isOpen, toggle } = useDisclosure(defaults);
   const { createChild } = usePageActions(space.id);
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const open = isOpen(space.id);
-  const canEdit = space.role !== "viewer";
-  const canManage = space.role === "manager";
+  const { canEdit, canManage } = space;
 
   return (
     <li>
@@ -57,8 +58,8 @@ function SpaceSection({
         >
           <SpaceTile color={space.color} icon={space.icon} size={18} />
           <span className="truncate">{space.name}</span>
-          {space.visibility === "private" ? (
-            <LockSimple size={12} aria-label="Private" className="shrink-0 text-subtle" />
+          {space.defaultAccess === "none" ? (
+            <LockSimple size={12} aria-label="Invited only" className="shrink-0 text-subtle" />
           ) : null}
         </Link>
         {canEdit ? (
@@ -85,6 +86,9 @@ function SpaceSection({
               New page
             </MenuItem>
             <MenuSeparator />
+            <MenuItem icon={<UsersThree size={16} />} onClick={() => setSharing(true)}>
+              Access
+            </MenuItem>
             <MenuItem icon={<GearSix size={16} />} onClick={() => setEditing(true)}>
               Space settings
             </MenuItem>
@@ -93,6 +97,7 @@ function SpaceSection({
       </div>
       {open ? <PageTree space={space} activePageId={activePageId} /> : null}
       {editing ? <SpaceDialog space={space} open onOpenChange={setEditing} /> : null}
+      {sharing ? <SpaceAccessDialog space={space} open onOpenChange={setSharing} /> : null}
     </li>
   );
 }

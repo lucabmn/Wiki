@@ -1,9 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { canEditPages } from "@octavo/core/access";
+import { aiWriteMode, canEditPages } from "@octavo/core/access";
 import { DomainError } from "@octavo/core/errors";
 import { linksOf, type LinkedPage } from "@octavo/core/links";
+import { recordMemoryReads } from "@octavo/core/memory";
 import { changedSince, getPage, pageTree } from "@octavo/core/pages";
-import { hasScope } from "@octavo/core/principal";
+import { hasScope, workspacePolicy } from "@octavo/core/principal";
 import {
   type HitStrength,
   MAX_ALTERNATIVES,
@@ -106,7 +107,7 @@ const searchOutput = z.object({
 
 const LinkSummary = z.object({ id: z.string(), title: z.string(), url: z.string(), ...Flags });
 
-const fetchOutput = z.object({
+const fetchedPage = z.object({
   id: z.string(),
   title: z.string(),
   url: z.string(),
@@ -119,6 +120,12 @@ const fetchOutput = z.object({
     updatedAt: z.string(),
     updatedBy: z.string().nullable(),
     updatedVia: z.string().nullable().describe('The client that last wrote it, e.g. "Claude".'),
+    createdVia: z.string().nullable().describe("The client that created it; null when written in Octavo."),
+    aiEditedVia: z
+      .string()
+      .nullable()
+      .describe("The last AI client that wrote it, kept when people edit it afterwards."),
+    aiEditedAt: z.string().nullable(),
     truncated: z.boolean(),
   }),
   links: z.object({
@@ -126,6 +133,18 @@ const fetchOutput = z.object({
     backlinks: z.array(LinkSummary).describe("Pages that link to this page."),
   }),
 });
+
+/** With `id`: the page's fields at the top level (as always). With `ids`: `pages` and `missing` instead. */
+const fetchOutput = fetchedPage.partial().extend({
+  pages: z.array(fetchedPage).optional().describe("With ids: the pages read, in the order asked for."),
+  missing: z
+    .array(z.object({ ref: z.string(), error: z.string() }))
+    .optional()
+    .describe("With ids: the references that could not be read, and why."),
+});
+
+/** Pages per batch fetch: enough to read a handful of memory entries or related pages in one go. */
+export const MAX_FETCH_IDS = 10;
 
 const listSpacesOutput = z.object({
   spaces: z.array(
@@ -137,7 +156,14 @@ const listSpacesOutput = z.object({
       visibility: z.enum(["workspace", "private"]),
       private: z.boolean().describe('The person\'s own private space (also reachable as "private").'),
       pageCount: z.number(),
-      canEdit: z.boolean().describe("Whether the connected person may create and edit pages here."),
+      canEdit: z
+        .boolean()
+        .describe("Whether you may create and edit pages here (as the person, within the AI settings)."),
+      aiWrite: z
+        .enum(["direct", "proposal", "none"])
+        .describe(
+          '"direct": your changes apply at once. "proposal": they wait for the person\'s approval. "none": read only.',
+        ),
       url: z.string(),
     }),
   ),
@@ -333,6 +359,176 @@ export function searchResultLines(results: SearchResultItem[]): string[] {
   });
 }
 
+type FetchedPage = z.infer<typeof fetchedPage>;
+
+/** One page as `fetch` returns it; the same access checks and errors for a single page and for a batch. */
+async function readPage(
+  ctx: ToolContext,
+  ref: string,
+  maxChars: number,
+): Promise<{ text: string; structured: FetchedPage }> {
+  const id = parsePageRef(ref);
+  // Links run alongside the access check; they are only used once the page proved readable.
+  const [page, links] = await Promise.all([
+    getPage(ctx.db, ctx.principal, id).catch((error: unknown) => {
+      throw error instanceof DomainError && error.code === "NOT_FOUND" ? pageNotFound(ref) : error;
+    }),
+    linksOf(ctx.db, ctx.principal, id),
+  ]);
+  const markdown = page.contentMarkdown ?? "";
+  const truncated = markdown.length > maxChars;
+  const content = truncated ? markdown.slice(0, maxChars) : markdown;
+  const title = titleOf(page.title);
+  const url = pageUrl(ctx, page.id);
+  const space = { id: page.space.id, name: page.space.name, url: spaceUrl(ctx, page.space.slug) };
+  const breadcrumb = page.breadcrumb.map((b) => ({ ...b, url: pageUrl(ctx, b.id) }));
+  const updatedBy = page.updatedByUser?.name ?? null;
+  const outgoing = links.outgoing.map((l) => linkSummary(ctx, l));
+  const backlinks = links.backlinks.map((l) => linkSummary(ctx, l));
+  const memoryFacts = [
+    page.memoryKind ? `kind: ${page.memoryKind}` : "",
+    page.memoryTags.length ? `tags: ${page.memoryTags.join(", ")}` : "",
+    page.expiresAt ? `expires ${iso(page.expiresAt).slice(0, 10)}` : "",
+  ].filter(Boolean);
+  // Provenance (AI Act Art. 50): who wrote it, kept through later edits by people.
+  const aiWritten =
+    page.aiEditedVia && page.aiEditedAt && page.aiEditedVia !== page.updatedVia
+      ? [`AI-written: last by ${page.aiEditedVia} on ${when(page.aiEditedAt)}`]
+      : [];
+  const where = page.isMemory
+    ? `Your memory (private: only the person can see it)${memoryFacts.length ? `, ${memoryFacts.join(", ")}` : ""}`
+    : page.isPrivate
+      ? `Private note (only the person can see it)${breadcrumb.length ? ` > ${breadcrumb.map((b) => b.title).join(" > ")}` : ""}`
+      : `Space: ${[space.name, ...breadcrumb.map((b) => b.title)].join(" > ")}`;
+  const header = [
+    `# ${title}`,
+    "",
+    where,
+    `URL: ${url}`,
+    `Last updated: ${when(page.updatedAt)}${updatedBy ? ` by ${updatedBy}` : ""}${viaText(page.updatedVia)}`,
+    ...aiWritten,
+    ...(page.status === "draft" ? ["Status: draft (not published yet)"] : []),
+    "",
+    "---",
+    "",
+  ].join("\n");
+  const footer = [
+    ...(truncated ? [`[Content cut after ${maxChars} characters. Open ${url} for the rest.]`] : []),
+    ...linkLines("Links on this page", outgoing),
+    ...linkLines("Linked from", backlinks),
+  ];
+  return {
+    text: `${header}${content || "(This page is empty.)"}${footer.length ? `\n\n---\n${footer.join("\n")}` : ""}`,
+    structured: {
+      id: page.id,
+      title,
+      url,
+      text: content,
+      metadata: {
+        space,
+        private: page.isPrivate,
+        memory: page.isMemory,
+        breadcrumb,
+        status: page.status,
+        updatedAt: iso(page.updatedAt),
+        updatedBy,
+        updatedVia: page.updatedVia,
+        createdVia: page.createdVia,
+        aiEditedVia: page.aiEditedVia,
+        aiEditedAt: page.aiEditedAt ? iso(page.aiEditedAt) : null,
+        truncated,
+      },
+      links: { outgoing, backlinks },
+    },
+  };
+}
+
+/** Memory entries read in full count as used; bookkeeping must never fail the read. */
+async function trackMemoryReads(ctx: ToolContext, pages: Array<{ structured: FetchedPage }>) {
+  const ids = pages.filter((p) => p.structured.metadata.memory).map((p) => p.structured.id);
+  if (!ids.length) return;
+  await recordMemoryReads(ctx.db, ctx.principal, ids).catch((error: unknown) => {
+    console.warn("[mcp] could not record memory reads", error);
+  });
+}
+
+/** The page id a ref points to, or null when it is neither an id nor an Octavo page URL. */
+function pageIdOf(ref: string): string | null {
+  try {
+    return parsePageRef(ref);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `fetch` with `ids`: every page checked on its own, exactly as a single fetch; one audit row. Refs are
+ * deduplicated by the page they point to (an id and its URL are one page); refs that do not parse and refs
+ * beyond the limit come back as missing, so nothing is dropped silently.
+ */
+function fetchMany(ctx: ToolContext, refs: string[]) {
+  const pages: Array<{ ref: string; id: string }> = [];
+  const rejected: Array<{ ref: string; error: string }> = [];
+  for (const raw of refs) {
+    const ref = raw.trim();
+    const id = pageIdOf(ref);
+    if (!id) rejected.push({ ref, error: `"${ref}" is not a page id or an Octavo page URL.` });
+    else if (pages.some((p) => p.id === id)) continue;
+    else if (pages.length >= MAX_FETCH_IDS)
+      rejected.push({
+        ref,
+        error: `Not read: at most ${MAX_FETCH_IDS} pages per call. Fetch "${ref}" in another call.`,
+      });
+    else pages.push({ ref, id });
+  }
+  // The batch shares the size budget of a single fetch.
+  const budget = Math.floor(MAX_FETCH_CHARS / Math.max(pages.length, 1));
+  return runTool(
+    ctx,
+    {
+      action: "ai.fetch",
+      access: "read",
+      // Counts always; the page ids only when no private note was read. Unparsed input is never logged.
+      request: { count: pages.length, ...(rejected.length ? { rejectedCount: rejected.length } : {}) },
+      publicRequest: { refs: pages.map((p) => p.id) },
+    },
+    async () => {
+      const settled = await Promise.all(
+        pages.map(({ ref, id }) =>
+          readPage(ctx, id, budget).then(
+            (read) => ({ ref, read }),
+            (error: unknown) => {
+              // Unexpected errors fail the call as they would for a single page.
+              if (!(error instanceof DomainError)) throw error;
+              // Name the page as the AI asked for it.
+              return { ref, error: error.code === "NOT_FOUND" ? pageNotFound(ref).message : error.message };
+            },
+          ),
+        ),
+      );
+      const found = settled.flatMap((s) => ("read" in s ? [s.read] : []));
+      const missing = [
+        ...settled.flatMap((s) => ("error" in s ? [{ ref: s.ref, error: s.error }] : [])),
+        ...rejected,
+      ];
+      if (!found.length) throw new ToolFailure("not_found", missing.map((m) => m.error).join("\n"));
+      await trackMemoryReads(ctx, found);
+      const summary = [
+        `${plural(found.length, "page")} read${missing.length ? `, ${missing.length} could not be read:` : "."}`,
+        ...missing.map((m) => `- ${m.error}`),
+      ].join("\n");
+      const text = [summary, ...found.map((f) => f.text)].join("\n\n=====\n\n");
+      const privateCount = found.filter((f) => f.structured.metadata.private).length;
+      return {
+        text,
+        structured: { pages: found.map((f) => f.structured), missing },
+        metadata: { resultCount: found.length, missingCount: missing.length, privateCount },
+        private: privateCount > 0,
+      };
+    },
+  );
+}
+
 export function registerReadTools(server: McpServer, ctx: ToolContext) {
   const notes = hasScope(ctx.principal, "notes");
   const scopeParam = z
@@ -434,79 +630,41 @@ export function registerReadTools(server: McpServer, ctx: ToolContext) {
         (notes ? ", recall" : "") +
         " or a link. Returns title, URL, where it lives, the breadcrumb of parent pages, status, last update " +
         "(and which AI client wrote it), the content, and the page's links: the pages it links to and the pages " +
-        "linking to it (backlinks). Follow links to find related details. Cite the returned URL. Very long " +
-        `pages are cut after ${MAX_FETCH_CHARS.toLocaleString("en")} characters.`,
-      inputSchema: z.object({ id: PageRef }),
+        "linking to it (backlinks). Follow links to find related details. Cite the returned URL. Pass ids " +
+        `instead of id to read up to ${MAX_FETCH_IDS} pages in one call. Very long pages are cut after ` +
+        `${MAX_FETCH_CHARS.toLocaleString("en")} characters (shared between the pages of one call).`,
+      inputSchema: z.object({
+        id: PageRef.optional(),
+        ids: z
+          .array(PageRef)
+          .min(1)
+          .max(MAX_FETCH_IDS)
+          .optional()
+          .describe(
+            `Instead of id: up to ${MAX_FETCH_IDS} ids or URLs read in one call, e.g. several memory entries ` +
+              "from recall. Pages you cannot read are listed as missing; the others are returned.",
+          ),
+      }),
       outputSchema: fetchOutput,
       annotations: { ...readOnly, idempotentHint: true, title: "Read a page" },
     },
-    ({ id: ref }) =>
-      runTool(ctx, { action: "ai.fetch", access: "read", request: { ref } }, async () => {
-        const id = parsePageRef(ref);
-        // Links run alongside the access check; they are only used once the page proved readable.
-        const [page, links] = await Promise.all([
-          getPage(ctx.db, ctx.principal, id).catch((error: unknown) => {
-            throw error instanceof DomainError && error.code === "NOT_FOUND" ? pageNotFound(ref) : error;
-          }),
-          linksOf(ctx.db, ctx.principal, id),
-        ]);
-        const markdown = page.contentMarkdown ?? "";
-        const truncated = markdown.length > MAX_FETCH_CHARS;
-        const content = truncated ? markdown.slice(0, MAX_FETCH_CHARS) : markdown;
-        const title = titleOf(page.title);
-        const url = pageUrl(ctx, page.id);
-        const space = { id: page.space.id, name: page.space.name, url: spaceUrl(ctx, page.space.slug) };
-        const breadcrumb = page.breadcrumb.map((b) => ({ ...b, url: pageUrl(ctx, b.id) }));
-        const updatedBy = page.updatedByUser?.name ?? null;
-        const outgoing = links.outgoing.map((l) => linkSummary(ctx, l));
-        const backlinks = links.backlinks.map((l) => linkSummary(ctx, l));
-        const where = page.isMemory
-          ? "Your memory (private: only the person can see it)"
-          : page.isPrivate
-            ? `Private note (only the person can see it)${breadcrumb.length ? ` > ${breadcrumb.map((b) => b.title).join(" > ")}` : ""}`
-            : `Space: ${[space.name, ...breadcrumb.map((b) => b.title)].join(" > ")}`;
-        const header = [
-          `# ${title}`,
-          "",
-          where,
-          `URL: ${url}`,
-          `Last updated: ${when(page.updatedAt)}${updatedBy ? ` by ${updatedBy}` : ""}${viaText(page.updatedVia)}`,
-          ...(page.status === "draft" ? ["Status: draft (not published yet)"] : []),
-          "",
-          "---",
-          "",
-        ].join("\n");
-        const footer = [
-          ...(truncated
-            ? [`[Content cut after ${MAX_FETCH_CHARS} characters. Open ${url} for the rest.]`]
-            : []),
-          ...linkLines("Links on this page", outgoing),
-          ...linkLines("Linked from", backlinks),
-        ];
+    ({ id: ref, ids: refs }) => {
+      if (refs?.length) return fetchMany(ctx, ref ? [ref, ...refs] : refs);
+      // The ref is logged as before for shared pages, but not for private notes or when it is not a page ref.
+      const publicRequest = { ref: ref && pageIdOf(ref) ? ref : null };
+      return runTool(ctx, { action: "ai.fetch", access: "read", request: {}, publicRequest }, async () => {
+        if (!ref)
+          throw new ToolFailure("invalid", "Pass the id (or URL) of the page to read, or ids for several.");
+        const read = await readPage(ctx, ref, MAX_FETCH_CHARS);
+        await trackMemoryReads(ctx, [read]);
         return {
-          text: `${header}${content || "(This page is empty.)"}${footer.length ? `\n\n---\n${footer.join("\n")}` : ""}`,
-          structured: {
-            id: page.id,
-            title,
-            url,
-            text: content,
-            metadata: {
-              space,
-              private: page.isPrivate,
-              memory: page.isMemory,
-              breadcrumb,
-              status: page.status,
-              updatedAt: iso(page.updatedAt),
-              updatedBy,
-              updatedVia: page.updatedVia,
-              truncated,
-            },
-            links: { outgoing, backlinks },
-          },
-          target: { type: "page", id: page.id, label: title },
-          private: page.isPrivate,
+          text: read.text,
+          structured: read.structured,
+          target: { type: "page", id: read.structured.id, label: read.structured.title },
+          private: read.structured.metadata.private,
         };
-      }),
+      });
+    },
   );
 
   server.registerTool(
@@ -526,21 +684,27 @@ export function registerReadTools(server: McpServer, ctx: ToolContext) {
       runTool(ctx, { action: "ai.list_spaces", access: "read", request: {} }, async () => {
         if (notes) await privateSpace(ctx);
         const rows = await listSpaces(ctx.db, ctx.principal);
-        const spaces = rows.map((s) => ({
-          id: s.id,
-          slug: s.slug,
-          name: s.name,
-          description: s.description,
-          visibility: s.visibility,
-          private: s.kind === "personal",
-          pageCount: s.pageCount,
-          canEdit: canEditPages(s.role, ctx.principal, s.kind),
-          url: spaceUrl(ctx, s.slug),
-        }));
+        const policy = await workspacePolicy(ctx.db, ctx.principal);
+        const spaces = rows.map((s) => {
+          const personEdits = canEditPages(s.access, ctx.principal, s.kind);
+          const aiWrite = personEdits ? aiWriteMode(ctx.principal, policy, s) : ("none" as const);
+          return {
+            id: s.id,
+            slug: s.slug,
+            name: s.name,
+            description: s.description,
+            visibility: s.visibility,
+            private: s.kind === "personal",
+            pageCount: s.pageCount,
+            canEdit: aiWrite !== "none",
+            aiWrite,
+            url: spaceUrl(ctx, s.slug),
+          };
+        });
         const describe = (s: (typeof spaces)[number]) =>
           s.private
             ? `- ${s.name}: the person's private notes and your memory, visible only to them (use space "${PRIVATE_SPACE_REF}", ${plural(s.pageCount, "page")})`
-            : `- ${s.name} (id: ${s.id}, slug: ${s.slug}, ${plural(s.pageCount, "page")}${s.visibility === "private" ? ", restricted to its members" : ""}${s.canEdit ? "" : ", read only"})${s.description ? `: ${s.description}` : ""}`;
+            : `- ${s.name} (id: ${s.id}, slug: ${s.slug}, ${plural(s.pageCount, "page")}${s.visibility === "private" ? ", restricted to its members" : ""}${s.aiWrite === "none" ? ", read only" : s.aiWrite === "proposal" ? ", changes need approval" : ""})${s.description ? `: ${s.description}` : ""}`;
         const text = spaces.length
           ? [`${plural(spaces.length, "space")}:`, ...spaces.map(describe)].join("\n")
           : "There are no spaces you can see in this workspace.";
@@ -567,7 +731,12 @@ export function registerReadTools(server: McpServer, ctx: ToolContext) {
     ({ space: spaceRef, parent }) =>
       runTool(
         ctx,
-        { action: "ai.list_pages", access: "read", request: { space: spaceRef, parent: parent ?? null } },
+        {
+          action: "ai.list_pages",
+          access: "read",
+          request: {},
+          publicRequest: { space: spaceRef, parent: parent ?? null },
+        },
         async () => {
           const space = await resolveSpace(ctx, spaceRef);
           const all = await pageTree(ctx.db, ctx.principal, space.id);

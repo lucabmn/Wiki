@@ -1,7 +1,13 @@
 import type { Database } from "@octavo/db";
-import { space, spaceMember } from "@octavo/db/schema";
-import { and, eq } from "drizzle-orm";
-import { canEditPages, effectiveSpaceRole, readableSpaceCondition } from "../access.ts";
+import { space } from "@octavo/db/schema";
+import { and, eq, type SQL } from "drizzle-orm";
+import {
+  canEditPages,
+  effectiveSpaceAccess,
+  grantLevelSql,
+  pageVisibleCondition,
+  readableSpaceCondition,
+} from "../access.ts";
 import { hasScope, type Principal } from "../principal.ts";
 
 /**
@@ -12,10 +18,16 @@ export const SEARCH_AREAS = ["all", "wiki", "private", "memory"] as const;
 export type SearchArea = (typeof SEARCH_AREAS)[number];
 
 /**
- * What a search may return: pages in `readable` spaces, drafts only in `drafts` spaces (where the caller
- * edits), and with `memoryOnly` only AI memory entries.
+ * What a search may return: pages in `readable` spaces that no view restriction hides (`pages`), drafts
+ * only in `drafts` spaces (where the caller edits), and with `memoryOnly` only AI memory entries.
  */
-export type SearchScope = { readable: string[]; drafts: string[]; memoryOnly: boolean };
+export type SearchScope = {
+  readable: string[];
+  drafts: string[];
+  memoryOnly: boolean;
+  /** Page restrictions for the caller, as SQL over `page`; undefined when none can apply (owners). */
+  pages?: SQL | undefined;
+};
 
 /** One query: the readable spaces of the requested area with the caller's role in each. */
 export async function searchScope(
@@ -24,19 +36,12 @@ export async function searchScope(
   area: SearchArea = "all",
 ): Promise<SearchScope> {
   const empty = { readable: [], drafts: [], memoryOnly: area === "memory" };
+  const pages = pageVisibleCondition(principal);
   if (area === "wiki" && !hasScope(principal, "wiki:read")) return empty;
   if ((area === "private" || area === "memory") && !hasScope(principal, "notes")) return empty;
   const rows = await db
-    .select({
-      id: space.id,
-      organizationId: space.organizationId,
-      visibility: space.visibility,
-      kind: space.kind,
-      ownerId: space.ownerId,
-      membership: spaceMember.role,
-    })
+    .select({ space, grant: grantLevelSql(principal) })
     .from(space)
-    .leftJoin(spaceMember, and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, principal.userId)))
     .where(
       and(
         readableSpaceCondition(principal),
@@ -48,11 +53,12 @@ export async function searchScope(
       ),
     );
   const visible = rows
-    .map((r) => ({ ...r, role: effectiveSpaceRole(principal, r, r.membership ?? null) }))
-    .filter((r) => r.role !== null);
+    .map((r) => ({ ...r.space, level: effectiveSpaceAccess(principal, r.space, r.grant ?? null) }))
+    .filter((r) => r.level !== null);
   return {
     readable: visible.map((r) => r.id),
-    drafts: visible.filter((r) => canEditPages(r.role, principal, r.kind)).map((r) => r.id),
+    drafts: visible.filter((r) => canEditPages(r.level, principal, r.kind)).map((r) => r.id),
     memoryOnly: area === "memory",
+    pages,
   };
 }

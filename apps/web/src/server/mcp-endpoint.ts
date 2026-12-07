@@ -132,6 +132,7 @@ async function serveOAuth(request: Request, meta: RequestMeta): Promise<Response
           organizationId,
           scopes: typeof claims.scope === "string" ? claims.scope : "",
           clientName: grant.clientName,
+          clientId,
         });
       } catch {
         return unauthorized("You are no longer a member of this workspace.");

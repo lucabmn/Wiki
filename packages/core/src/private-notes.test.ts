@@ -1,5 +1,16 @@
 import { createDatabase, type DatabaseHandle, runMigrations } from "@octavo/db";
-import { auditLog, member, organization, pageLink, pageVersion, space, user } from "@octavo/db/schema";
+import {
+  auditLog,
+  member,
+  memberSettings,
+  organization,
+  page,
+  pageLink,
+  pageVersion,
+  searchJob,
+  space,
+  user,
+} from "@octavo/db/schema";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { listActivity } from "./activity.ts";
@@ -8,11 +19,23 @@ import { createComment, listComments } from "./comments.ts";
 import { getFile, uploadFile } from "./files/service.ts";
 import type { StorageDriver } from "./files/storage.ts";
 import { linksOf } from "./links.ts";
-import { forget, getMemorySettings, listMemories, remember, setMemorySettings } from "./memory.ts";
+import {
+  countMemoryKinds,
+  forget,
+  getMemorySettings,
+  listMemories,
+  memoryTimeline,
+  recordMemoryReads,
+  remember,
+  setMemoryKind,
+  setMemorySettings,
+  similarMemories,
+} from "./memory.ts";
 import {
   changedSince,
   createPage,
   deletePage,
+  editPage,
   getPage,
   listFavorites,
   listTrash,
@@ -29,6 +52,7 @@ import {
   updatePage,
 } from "./pages.ts";
 import { ALL_SCOPES, type Principal, type Scope, type WorkspaceRole } from "./principal.ts";
+import { setPageRestrictions } from "./restrictions.ts";
 import { archiveSpace, ensurePersonalSpace, listSpaces, setSpaceMember, updateSpace } from "./spaces.ts";
 
 const ORG = "org_fern";
@@ -82,6 +106,8 @@ beforeAll(async () => {
     { id: "m3", organizationId: ORG, userId: "u_ines", role: "editor", createdAt: now },
     { id: "m4", organizationId: ORG, userId: "u_theo", role: "viewer", createdAt: now },
   ]);
+  // AI memory is opt-in; Ines turned it on.
+  await db.insert(memberSettings).values({ organizationId: ORG, userId: "u_ines", aiMemoryEnabled: true });
   await db.insert(space).values({ id: "s_wiki", organizationId: ORG, name: "Handbook", slug: "handbook" });
   wiki = "s_wiki";
   handbookId = (await createPage(db, mara, { spaceId: wiki, title: "Expense policy", markdown: "Receipts." }))
@@ -100,7 +126,7 @@ describe("private space", () => {
     expect(first).toMatchObject({
       kind: "personal",
       ownerId: "u_ines",
-      visibility: "private",
+      defaultAccess: "none",
       role: "editor",
     });
     privateId = first.id;
@@ -330,9 +356,10 @@ describe("memory", () => {
     const notesOnly = claude(["wiki:read", "notes"]);
     expect((await remember(db, notesOnly, { title: "Notes only", markdown: "ok" })).outcome).toBe("created");
 
-    expect(await getMemorySettings(db, ines)).toEqual({
+    expect(await getMemorySettings(db, ines)).toMatchObject({
       aiMemoryEnabled: true,
       workspaceAiMemoryEnabled: true,
+      choice: "on",
     });
     await expect(setMemorySettings(db, claude(), { aiMemoryEnabled: false })).rejects.toThrow();
     await setMemorySettings(db, ines, { aiMemoryEnabled: false });
@@ -347,5 +374,296 @@ describe("memory", () => {
       .from(auditLog)
       .where(eq(auditLog.action, "settings.ai_memory_personal"));
     expect(setting).toBeDefined();
+  });
+});
+
+describe("memory kinds, links, timeline and usage", () => {
+  const ai = claude();
+  const ids: Record<string, string> = {};
+
+  it("stores kinds, keeps them on updates without one, and filters and counts by kind", async () => {
+    const { db } = handle;
+    const pref = await remember(db, ai, {
+      title: "Kindtest tone",
+      markdown: "kindtest Calm.",
+      kind: "preference",
+    });
+    expect(pref.page.memoryKind).toBe("preference");
+    ids.pref = pref.page.id;
+    const untyped = await remember(db, ai, { title: "Kindtest misc", markdown: "kindtest Misc." });
+    expect(untyped.page.memoryKind).toBeNull();
+    ids.misc = untyped.page.id;
+
+    const updated = await remember(db, ai, {
+      id: ids.pref,
+      title: "Kindtest tone",
+      markdown: "kindtest Calmer.",
+    });
+    expect(updated.page.memoryKind).toBe("preference");
+    const merged = await remember(db, ai, { title: "kindtest TONE", markdown: "More.", kind: "decision" });
+    expect(merged).toMatchObject({ outcome: "merged", page: { id: ids.pref, memoryKind: "decision" } });
+
+    const decisions = await listMemories(db, ines, { q: "kindtest", kind: "decision" });
+    expect(decisions.items.map((m) => [m.id, m.kind])).toEqual([[ids.pref, "decision"]]);
+    expect((await listMemories(db, ines, { q: "kindtest", kind: "untyped" })).items.map((m) => m.id)).toEqual(
+      [ids.misc],
+    );
+    expect(await countMemoryKinds(db, ines, { q: "kindtest" })).toEqual({
+      preference: 0,
+      fact: 0,
+      decision: 1,
+      status: 0,
+      pitfall: 0,
+      howto: 0,
+      handoff: 0,
+      untyped: 1,
+    });
+
+    // From the app: set and clear, without a new version or a new updatedAt.
+    const [before] = await db.select().from(page).where(eq(page.id, ids.misc));
+    expect(await setMemoryKind(db, ines, ids.misc, "status")).toEqual({ id: ids.misc, kind: "status" });
+    const [after] = await db.select().from(page).where(eq(page.id, ids.misc));
+    expect(after).toMatchObject({
+      memoryKind: "status",
+      version: before?.version,
+      updatedAt: before?.updatedAt,
+    });
+    expect(await setMemoryKind(db, ines, ids.misc, null)).toEqual({ id: ids.misc, kind: null });
+    await expect(setMemoryKind(db, ai, ids.misc, "fact")).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(setMemoryKind(db, ines, noteId, "fact")).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("lists links to readable live pages only, at most five per entry, with the total", async () => {
+    const { db } = handle;
+    const titles = ["Link A", "Link B", "Link C", "Link D", "Link E", "Link F", "Link G"];
+    const targets: string[] = [];
+    for (const title of titles) {
+      targets.push((await createPage(db, mara, { spaceId: wiki, title, markdown: "x" })).id);
+    }
+    const linked = await remember(db, ai, {
+      title: "Linktest",
+      markdown: titles.map((t) => `[[${t}]]`).join(" "),
+      kind: "fact",
+    });
+    ids.linked = linked.page.id;
+    // One target becomes invisible to Ines, another goes to the trash.
+    await setPageRestrictions(db, mara, targets[0] as string, {
+      view: [{ type: "user", id: "u_mara" }],
+      edit: [],
+    });
+    await trashPage(db, mara, targets[1] as string);
+
+    const [entry] = (await listMemories(db, ines, { q: "Linktest" })).items;
+    expect(entry?.linkCount).toBe(5);
+    expect(entry?.links).toEqual(
+      ["Link C", "Link D", "Link E", "Link F", "Link G"].map((title, i) => ({
+        id: targets[i + 2],
+        title,
+        isPrivate: false,
+        isMemory: false,
+      })),
+    );
+    const [stored] = await db.select().from(page).where(eq(page.id, ids.linked));
+    expect(entry?.tokens).toBe(Math.ceil((stored?.contentMarkdown.length ?? 0) / 4));
+  });
+
+  it("shows the entries created around one, oldest first, with sensible edges", async () => {
+    const { db } = handle;
+    for (const n of [1, 2, 3, 4, 5]) {
+      const kind = n === 1 || n === 5 ? "decision" : "status";
+      const { page: row } = await remember(db, ai, { title: `Timeline ${n}`, markdown: `Step ${n}.`, kind });
+      await db
+        .update(page)
+        .set({ createdAt: new Date(`2020-01-0${n}T10:00:00Z`) })
+        .where(eq(page.id, row.id));
+      ids[`t${n}`] = row.id;
+    }
+    const titles = (list: { title: string }[]) => list.map((m) => m.title);
+    const mid = await memoryTimeline(db, ines, { around: ids.t3 as string, before: 1, after: 1 });
+    expect([titles(mid.before), mid.anchor.title, titles(mid.after)]).toEqual([
+      ["Timeline 2"],
+      "Timeline 3",
+      ["Timeline 4"],
+    ]);
+    const first = await memoryTimeline(db, ines, { around: ids.t1 as string });
+    expect([titles(first.before), titles(first.after)]).toEqual([
+      [],
+      ["Timeline 2", "Timeline 3", "Timeline 4"],
+    ]);
+    const last = await memoryTimeline(db, ines, { around: ids.t5 as string, before: 50, after: 0 });
+    expect(titles(last.before)).toEqual(["Timeline 1", "Timeline 2", "Timeline 3", "Timeline 4"]);
+    expect(last.after).toEqual([]);
+    const decisions = await memoryTimeline(db, ines, {
+      around: ids.t3 as string,
+      kind: "decision",
+      before: 3,
+      after: 1,
+    });
+    expect([titles(decisions.before), titles(decisions.after)]).toEqual([["Timeline 1"], ["Timeline 5"]]);
+
+    await expect(memoryTimeline(db, ines, { around: noteId })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await forget(db, ai, ids.t2 as string);
+    await expect(memoryTimeline(db, ines, { around: ids.t2 as string })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect(titles((await memoryTimeline(db, ines, { around: ids.t3 as string, before: 1 })).before)).toEqual([
+      "Timeline 1",
+    ]);
+  });
+
+  it("records AI reads without a new version, a new updatedAt or re-indexing", async () => {
+    const { db } = handle;
+    const id = ids.linked as string;
+    const state = async () => ({
+      row: (await db.select().from(page).where(eq(page.id, id)))[0],
+      versions: (await db.select().from(pageVersion).where(eq(pageVersion.pageId, id))).length,
+      job: (await db.select().from(searchJob).where(eq(searchJob.pageId, id)))[0] ?? null,
+    });
+    const before = await state();
+    await recordMemoryReads(db, ai, [id, id, noteId, handbookId]);
+    await recordMemoryReads(db, ai, [id]);
+    const after = await state();
+    expect(after.row).toMatchObject({
+      memoryReadCount: 2,
+      version: before.row?.version,
+      updatedAt: before.row?.updatedAt,
+    });
+    expect(after.row?.memoryReadAt).toBeInstanceOf(Date);
+    expect(after.versions).toBe(before.versions);
+    expect(after.job).toEqual(before.job);
+    // Notes and wiki pages are not memories: nothing recorded.
+    const [note] = await db.select().from(page).where(eq(page.id, noteId));
+    expect(note?.memoryReadCount).toBe(0);
+    const [listed] = (await listMemories(db, ines, { q: "Linktest" })).items;
+    expect(listed).toMatchObject({ readCount: 2, lastReadAt: after.row?.memoryReadAt });
+  });
+
+  it("removes secrets before storing and refuses entries that would be empty", async () => {
+    const { db } = handle;
+    const key = `ghp_${"a1B2c3D4e5".repeat(4)}`;
+    const saved = await remember(db, ai, {
+      title: "CI access",
+      markdown: `The CI uses ${key}. <private>Backup code 1234-5678</private>Rotate it yearly.`,
+    });
+    expect(saved.redacted).toBe(2);
+    const updated = await remember(db, ai, {
+      id: saved.page.id,
+      title: "CI access",
+      markdown: `Token rotated; password: Winter2026! is gone.`,
+    });
+    expect(updated.redacted).toBe(1);
+    const stored = JSON.stringify([
+      await db.select().from(page).where(eq(page.id, saved.page.id)),
+      await db.select().from(pageVersion).where(eq(pageVersion.pageId, saved.page.id)),
+    ]);
+    expect(stored).not.toContain(key);
+    expect(stored).not.toMatch(/Backup code|Winter2026/);
+    expect(stored).toContain("[redacted]");
+
+    await expect(
+      remember(db, ai, { title: "Secret", markdown: "<private>all of it</private>" }),
+    ).rejects.toMatchObject({ code: "INVALID", details: { redacted: 1 } });
+    await expect(remember(db, ai, { title: key, markdown: "What it is for." })).rejects.toMatchObject({
+      code: "INVALID",
+    });
+  });
+
+  it("removes secrets from AI edits of a memory on every write path, but not from people or other pages", async () => {
+    const { db } = handle;
+    const key = `ghp_${"z9Y8x7W6v5".repeat(4)}`;
+    const { page: memory } = await remember(db, ai, { title: "Deploy access", markdown: "Ask Jonas." });
+
+    const edited = await editPage(db, ai, memory.id, {
+      mode: "append",
+      markdown: `Uses ${key} for the registry.`,
+      title: `Deploy access password: Winter2026!`,
+    });
+    expect(edited.redacted).toBe(2);
+    expect(edited.title).toBe("Deploy access password: [redacted]");
+
+    const viaUpdate = await updatePage(db, ai, memory.id, {
+      version: edited.version,
+      content: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: `token: ${key}` },
+              {
+                type: "text",
+                text: "callback",
+                marks: [{ type: "link", attrs: { href: "https://x.test/cb?token=a1b2c3d4e5f6" } }],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(viaUpdate.redacted).toBe(2);
+    const viaMarkdown = await updatePage(db, ai, memory.id, {
+      version: viaUpdate.version,
+      markdown: `Registry login: ${key}`,
+    });
+    expect(viaMarkdown.redacted).toBe(1);
+
+    const stored = JSON.stringify([
+      await db.select().from(page).where(eq(page.id, memory.id)),
+      await db.select().from(pageVersion).where(eq(pageVersion.pageId, memory.id)),
+    ]);
+    expect(stored).not.toContain(key);
+    expect(stored).not.toMatch(/Winter2026|a1b2c3d4e5f6/);
+
+    await expect(
+      editPage(db, ai, memory.id, { mode: "replace", markdown: `<private>${key}</private>` }),
+    ).rejects.toMatchObject({ code: "INVALID", details: { redacted: 1 } });
+
+    // The person in the app, and AI edits of private notes that are not memories, are stored as written.
+    const byPerson = await editPage(db, ines, memory.id, { mode: "append", markdown: `token: ${key}` });
+    expect(byPerson.redacted).toBe(0);
+    expect(byPerson.contentMarkdown).toContain(key);
+    const note = await createPage(db, ines, { spaceId: privateId, title: "Plain note", markdown: "x" });
+    const aiNote = await editPage(db, ai, note.id, { mode: "append", markdown: `token: ${key}` });
+    expect(aiNote.redacted).toBe(0);
+    expect(aiNote.contentMarkdown).toContain(key);
+  });
+
+  it("points out similar entries when it creates one, not when it updates or merges", async () => {
+    const { db } = handle;
+    const first = await remember(db, ai, { title: "Report format preferences", markdown: "Bullets." });
+    const similar = await remember(db, ai, { title: "Preferences for report formats", markdown: "Tables." });
+    expect(similar).toMatchObject({
+      outcome: "created",
+      similar: [{ id: first.page.id, title: "Report format preferences" }],
+    });
+    expect((await remember(db, ai, { title: "Holiday plans", markdown: "Lisbon." })).similar).toEqual([]);
+    expect((await remember(db, ai, { title: "report format preferences", markdown: "x" })).similar).toEqual(
+      [],
+    );
+    expect(await similarMemories(db, mara, "Report format preferences")).toEqual([]);
+  });
+
+  it("keeps kinds, links, timelines and reads of a memory away from everyone else", async () => {
+    const { db } = handle;
+    const id = ids.linked as string;
+    for (const other of OTHERS) {
+      expect(await listMemories(db, other, {})).toMatchObject({ total: 0, items: [] });
+      expect(Object.values(await countMemoryKinds(db, other, {})).every((n) => n === 0)).toBe(true);
+      await expect(memoryTimeline(db, other, { around: id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(setMemoryKind(db, other, id, "pitfall")).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await recordMemoryReads(db, other, [id]);
+    }
+    const [row] = await db.select().from(page).where(eq(page.id, id));
+    expect(row).toMatchObject({ memoryKind: "fact", memoryReadCount: 2 });
+  });
+
+  it("drops kind and read counts when a memory is published as a note", async () => {
+    const { db } = handle;
+    const id = ids.linked as string;
+    await movePage(db, ines, id, { spaceId: wiki, parentId: null });
+    const [row] = await db.select().from(page).where(eq(page.id, id));
+    expect(row).toMatchObject({ isMemory: false, memoryKind: null, memoryReadAt: null, memoryReadCount: 0 });
+    // A kind without the memory flag is impossible in the database.
+    await expect(db.update(page).set({ memoryKind: "fact" }).where(eq(page.id, id))).rejects.toThrow();
   });
 });

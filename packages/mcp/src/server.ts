@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/server";
-import { AI_WRITE_DENIED, aiWriteDenial } from "@octavo/core/access";
+import { AI_WRITE_DENIED, aiWriteDenial, aiWriteNeedsReview } from "@octavo/core/access";
 import { hasScope, type Principal, type WorkspacePolicy, workspacePolicy } from "@octavo/core/principal";
 import { type Language, wikiLanguages } from "@octavo/core/search/index";
 import type { ToolContext } from "./context.ts";
@@ -26,6 +26,8 @@ export function serverInstructions(
   policy: WorkspacePolicy,
   principal: Principal,
   languages: Language[] = [],
+  /** The page where the person turns AI memory on. */
+  memoryUrl?: string,
 ): string {
   const person = policy.personName || "the connected person";
   const notes = hasScope(principal, "notes");
@@ -63,16 +65,26 @@ export function serverInstructions(
     lines.push(
       "",
       "Memory: the next conversation starts without this one, so your memory is how you avoid asking the same things again.",
-      "- At the start of a conversation, call recall without a query. It lists what you remembered earlier (title and first line); fetch an entry when it matters for the task.",
+      "- At the start of a conversation, call recall without a query. It lists what you remembered earlier (kind, title, size and first line); fetch the entries that matter for the task, several at once with ids.",
       "- Use recall with a query to look for something specific in the memory and private notes only.",
     );
-    if (memoryDenial) {
-      lines.push(`- You cannot save or change memories right now: ${AI_WRITE_DENIED[memoryDenial]}`);
+    if (memoryDenial === "memoryUndecided") {
+      lines.push(
+        `- Memory is not turned on for ${person} yet: recall has nothing to show and remember stores nothing. If remembering things across conversations would help, ask them once whether they want it; they turn it on in Octavo${memoryUrl ? `: ${memoryUrl}` : " under Memory"}. Do not ask again when they said no.`,
+      );
+    } else if (memoryDenial) {
+      lines.push(
+        `- Memory is off: recall shows no memory entries and you cannot save or change any. ${AI_WRITE_DENIED[memoryDenial]}`,
+      );
     } else {
       lines.push(
+        "- Entries the person pinned are listed first in the index: they want you to always keep them in mind. The latest handoff, if any, is on top: continue from there.",
         "- When you learn something that will still matter in a later conversation, save it with remember on your own and mention it briefly: stable facts about their role and work, preferences (format, language, tools), decisions and why they were made, ongoing work and where it stands.",
-        "- Do not remember passwords, keys or other secrets, one-off details, or what the wiki already says (link the page instead). Keep what you write about other people to the work context.",
-        "- One topic per memory with a specific title. Update an entry (remember with its id) instead of adding a near-duplicate, and forget entries that turned out wrong or that the person wants gone.",
+        "- Do not remember passwords, keys or other secrets, one-off details, or what the wiki already says (link the page instead).",
+        "- Never remember special categories of personal data (health, religion or beliefs, political opinions, trade union membership, sexual orientation or sex life, racial or ethnic origin, biometric or genetic data, criminal records) or details of anyone's private life. About other people, keep only what the work needs.",
+        "- When the person asks you to forget something, do it right away: forget the entry, or update it with remember and its id without that part. Then confirm.",
+        "- One topic per memory with a specific title, a kind and up to five tags; reuse the tags listed in the index. Update an entry (remember with its id) instead of adding a near-duplicate, and forget entries that turned out wrong.",
+        '- At the end of a longer conversation with real progress, write a handoff: remember with kind handoff, a title like "Handoff: <topic>" and three short parts: Done, Learned, Next steps. It expires after 90 days. When you continue the same work later, update that handoff by its id.',
         "- Link related pages and memories with [[Page title]]; links become backlinks the person can follow in Octavo.",
       );
     }
@@ -82,9 +94,18 @@ export function serverInstructions(
   lines.push("", "Changing pages:");
   if (wikiDenial) {
     lines.push(`- You cannot change the shared wiki through this connection: ${AI_WRITE_DENIED[wikiDenial]}`);
+  } else if (aiWriteNeedsReview(principal, policy, "standard")) {
+    lines.push(
+      `- In this workspace AI changes to the shared wiki are approved first: create_page and update_page turn into a proposal that waits in ${person}'s Octavo Inbox, and nothing changes until they approve it. Only propose when ${person} asks for it, then tell them it waits for approval and share the Inbox link the tool returns. Do not retry a proposal as if it failed.`,
+    );
   } else {
     lines.push(
       `- create_page and update_page change the shared wiki as ${person}, and colleagues see the result. Only do it when ${person} asks for it, and share the page URL afterwards.`,
+    );
+  }
+  if (!wikiDenial) {
+    lines.push(
+      "- Some spaces let AI only read, or want every AI change approved first; list_spaces says which (aiWrite).",
     );
   }
   lines.push(
@@ -113,7 +134,7 @@ export async function createOctavoMcpServer(ctx: ToolContext): Promise<McpServer
     },
     {
       capabilities: { tools: {} },
-      instructions: serverInstructions(policy, ctx.principal, languages),
+      instructions: serverInstructions(policy, ctx.principal, languages, `${ctx.baseUrl}/memory`),
     },
   );
   registerReadTools(server, ctx);

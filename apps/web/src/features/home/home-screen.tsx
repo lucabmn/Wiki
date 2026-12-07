@@ -181,8 +181,8 @@ export function HomeScreen() {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-sm font-medium text-fg">
                         <span className="truncate">{s.name}</span>
-                        {s.visibility === "private" ? (
-                          <LockSimple size={12} aria-label="Private" className="shrink-0 text-subtle" />
+                        {s.defaultAccess === "none" ? (
+                          <LockSimple size={12} aria-label="Invited only" className="shrink-0 text-subtle" />
                         ) : null}
                       </span>
                       <span className="block truncate text-xs text-muted">

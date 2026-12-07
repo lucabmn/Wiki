@@ -22,5 +22,9 @@ export const auditLog = pgTable(
     userAgent: text(),
     createdAt: createdAt(),
   },
-  (t) => [index("audit_log_org_created_idx").on(t.organizationId, t.createdAt)],
+  (t) => [
+    index("audit_log_org_created_idx").on(t.organizationId, t.createdAt),
+    // A person's own AI access log (their calls, newest first).
+    index("audit_log_org_actor_created_idx").on(t.organizationId, t.actorId, t.createdAt),
+  ],
 );

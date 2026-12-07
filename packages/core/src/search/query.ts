@@ -1,8 +1,9 @@
 import type { Database } from "@octavo/db";
 import { page, pageChunk, space } from "@octavo/db/schema";
+import { anyViewRestrictedSql } from "../access.ts";
 import { env } from "@octavo/env";
 import { createHash } from "node:crypto";
-import { and, desc, eq, gte, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm";
 import { outlineOf } from "../markdown.ts";
 import { hasScope, type Principal } from "../principal.ts";
 import { HEADING_SEPARATOR, TITLE_ORDINAL } from "./chunker.ts";
@@ -133,6 +134,8 @@ function visiblePages(principal: Principal, scope: SearchScope): SQL {
       ? or(eq(page.status, "published"), inArray(page.spaceId, scope.drafts))
       : eq(page.status, "published"),
     scope.memoryOnly ? eq(page.isMemory, true) : undefined,
+    // View restrictions: a hidden page never shapes a lane, a count, a snippet or the ranking.
+    scope.pages,
   ) as SQL;
 }
 
@@ -179,7 +182,10 @@ function recalled(key: string): number | undefined {
   return undefined;
 }
 
-/** Published pages in the workspace's open, active spaces: what every member can read. */
+/**
+ * Published pages every member can read and AI clients may see: active spaces with default access and AI
+ * access, pages without view restrictions (on themselves or above).
+ */
 function sharedWikiPages(db: Database, organizationId: string): SQL {
   return and(
     eq(page.organizationId, organizationId),
@@ -194,11 +200,13 @@ function sharedWikiPages(db: Database, organizationId: string): SQL {
           and(
             eq(space.organizationId, organizationId),
             eq(space.kind, "standard"),
-            eq(space.visibility, "workspace"),
+            ne(space.defaultAccess, "none"),
+            ne(space.aiAccess, "off"),
             isNull(space.archivedAt),
           ),
         ),
     ),
+    sql`${page.id} not in ${anyViewRestrictedSql(organizationId)}`,
   ) as SQL;
 }
 

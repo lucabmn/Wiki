@@ -7,6 +7,7 @@ import {
   updateComment,
 } from "@octavo/core/comments";
 import { z } from "zod";
+import { privateAccess } from "../private-access.ts";
 import { authedProcedure, writeProcedure } from "../procedures.ts";
 import { IdSchema } from "../schemas.ts";
 
@@ -37,6 +38,13 @@ export const commentRouter = {
       tags: ["Comments"],
     })
     .input(z.object({ pageId: IdSchema }))
+    .use(
+      privateAccess({
+        action: "ai.fetch",
+        target: (input) => ({ page: input.pageId }),
+        metadata: () => ({ privateCount: 1 }),
+      }),
+    )
     .output(
       z.object({
         comments: z.array(CommentSchema),
@@ -55,12 +63,14 @@ export const commentRouter = {
       tags: ["Comments"],
     })
     .input(z.object({ pageId: IdSchema, body: BodySchema, parentId: IdSchema.nullable().optional() }))
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ page: input.pageId }) }))
     .output(CommentRecordSchema)
     .handler(({ context, input }) => createComment(context.db, context.principal, input, context.meta)),
 
   update: writeProcedure
     .route({ method: "PATCH", path: "/comments/{id}", summary: "Edit your comment", tags: ["Comments"] })
     .input(z.object({ id: IdSchema, body: BodySchema }))
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ comment: input.id }) }))
     .output(CommentRecordSchema.optional())
     .handler(({ context, input }) =>
       updateComment(context.db, context.principal, input.id, { body: input.body }, context.meta),
@@ -69,6 +79,7 @@ export const commentRouter = {
   delete: writeProcedure
     .route({ method: "DELETE", path: "/comments/{id}", summary: "Delete a comment", tags: ["Comments"] })
     .input(z.object({ id: IdSchema }))
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ comment: input.id }) }))
     .handler(({ context, input }) => deleteComment(context.db, context.principal, input.id, context.meta)),
 
   setResolved: writeProcedure
@@ -79,6 +90,7 @@ export const commentRouter = {
       tags: ["Comments"],
     })
     .input(z.object({ id: IdSchema, resolved: z.boolean() }))
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ comment: input.id }) }))
     .output(CommentRecordSchema.optional())
     .handler(({ context, input }) =>
       setCommentResolved(context.db, context.principal, input.id, input.resolved, context.meta),

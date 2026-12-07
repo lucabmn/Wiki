@@ -1,4 +1,4 @@
-import type { SpaceColor } from "@octavo/db/schema";
+import type { AccessLevel, DefaultAccess, SpaceAiAccess, SpaceColor } from "@octavo/db/schema";
 
 export type SeedUser = {
   key: "mara" | "jonas" | "ines" | "theo";
@@ -23,11 +23,30 @@ export type SeedSpace = {
   description: string;
   icon: string;
   color: SpaceColor;
-  visibility: "workspace" | "private";
+  /** What every member may do; default `edit`. */
+  defaultAccess?: DefaultAccess;
+  aiAccess?: SpaceAiAccess;
   creator: SeedUser["key"];
-  /** Explicit members besides the creator (who manages the space). */
-  members?: { user: SeedUser["key"]; role: "viewer" | "editor" | "manager" }[];
+  /** Grants besides the creator (who manages the space). */
+  grants?: Array<{ user: SeedUser["key"]; level: AccessLevel } | { group: string; level: AccessLevel }>;
 };
+
+export type SeedGroup = { key: string; name: string; description: string; members: SeedUser["key"][] };
+
+export const GROUPS: SeedGroup[] = [
+  {
+    key: "leadership",
+    name: "Leadership",
+    description: "The founders and team leads.",
+    members: ["mara", "jonas"],
+  },
+  { key: "people-team", name: "People team", description: "Hiring, onboarding and pay.", members: ["ines"] },
+];
+
+/** Pages only some people may see; set by `by` after the pages exist. */
+export const RESTRICTED_PAGES: Array<{ page: string; view: string[]; by: SeedUser["key"] }> = [
+  { page: "people-salary-bands", view: ["people-team"], by: "ines" },
+];
 
 export const SPACES: SeedSpace[] = [
   {
@@ -36,7 +55,6 @@ export const SPACES: SeedSpace[] = [
     description: "How we build, ship and run the Fern platform.",
     icon: "Cpu",
     color: "sky",
-    visibility: "workspace",
     creator: "jonas",
   },
   {
@@ -45,7 +63,6 @@ export const SPACES: SeedSpace[] = [
     description: "Joining, growing and taking time off at Fernhill.",
     icon: "Heart",
     color: "rose",
-    visibility: "workspace",
     creator: "ines",
   },
   {
@@ -54,7 +71,6 @@ export const SPACES: SeedSpace[] = [
     description: "Helping growers keep their robots picking.",
     icon: "Lifebuoy",
     color: "moss",
-    visibility: "workspace",
     creator: "ines",
   },
   {
@@ -63,8 +79,10 @@ export const SPACES: SeedSpace[] = [
     description: "Pitch, pricing and the questions we hear most.",
     icon: "Target",
     color: "amber",
-    visibility: "workspace",
+    // Everyone reads the playbook; leadership keeps it current.
+    defaultAccess: "read",
     creator: "mara",
+    grants: [{ group: "leadership", level: "edit" }],
   },
   {
     key: "it",
@@ -72,11 +90,12 @@ export const SPACES: SeedSpace[] = [
     description: "Accounts, devices and what to do when something goes wrong.",
     icon: "ShieldCheck",
     color: "iris",
-    visibility: "private",
+    defaultAccess: "none",
+    aiAccess: "off",
     creator: "jonas",
-    members: [
-      { user: "mara", role: "manager" },
-      { user: "ines", role: "viewer" },
+    grants: [
+      { user: "mara", level: "manage" },
+      { user: "ines", level: "read" },
     ],
   },
 ];

@@ -36,6 +36,48 @@
       "when": 1796282799251,
       "tag": "0004_search_chunk_language",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796337500860,
+      "tag": "0005_ai_proposals_changes_webhooks",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796340019286,
+      "tag": "0006_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796340031805,
+      "tag": "0007_permissions_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796631195403,
+      "tag": "0008_memory_kind_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796633791546,
+      "tag": "0009_memory_timeline_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796634743480,
+      "tag": "0010_memory_privacy",
+      "breakpoints": true
     }
   ]
 }

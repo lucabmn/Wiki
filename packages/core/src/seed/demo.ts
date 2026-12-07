@@ -10,8 +10,10 @@ import {
   page,
   recentPage,
   space,
-  spaceMember,
+  spaceGrant,
   user,
+  userGroup,
+  userGroupMember,
   workspaceSettings,
 } from "@octavo/db/schema";
 import { createId } from "@paralleldrive/cuid2";
@@ -22,12 +24,14 @@ import { syncPageLinks } from "../links.ts";
 import { excerptOf, markdownToTiptap, tiptapToMarkdown } from "../markdown.ts";
 import { createPage, setFavorite } from "../pages.ts";
 import { principalFromSession, type Principal } from "../principal.ts";
+import { getPageRestrictions, setPageRestrictions } from "../restrictions.ts";
 import { createSpace } from "../spaces.ts";
+import { seedProposals } from "./proposals.ts";
 import { seedImages } from "./images.ts";
 import { MORE_PAGES } from "./more-pages.ts";
 import { PAGES } from "./pages.ts";
 import { seedPrivateNotes } from "./private.ts";
-import { SEED_DOMAIN, SEED_PASSWORD, SPACES, USERS, WORKSPACE } from "./spaces.ts";
+import { GROUPS, RESTRICTED_PAGES, SEED_DOMAIN, SEED_PASSWORD, SPACES, USERS, WORKSPACE } from "./spaces.ts";
 
 const DAY = 86_400_000;
 
@@ -60,7 +64,8 @@ async function ensureWorkspace(db: Database): Promise<string> {
   await db
     .insert(organization)
     .values({ id, name: WORKSPACE.name, slug: WORKSPACE.slug, createdAt: new Date() });
-  await db.insert(workspaceSettings).values({ organizationId: id });
+  // AI may write, with approval: the demo Inbox shows what that looks like.
+  await db.insert(workspaceSettings).values({ organizationId: id, aiWriteEnabled: true });
   return id;
 }
 
@@ -103,6 +108,29 @@ export async function seedDemo(db: Database, storage: StorageDriver) {
     return p;
   };
 
+  const groupIds = new Map<string, string>();
+  for (const g of GROUPS) {
+    const [existing] = await db
+      .select({ id: userGroup.id })
+      .from(userGroup)
+      .where(and(eq(userGroup.organizationId, organizationId), eq(userGroup.name, g.name)))
+      .limit(1);
+    const id =
+      existing?.id ??
+      (
+        await db
+          .insert(userGroup)
+          .values({ organizationId, name: g.name, description: g.description })
+          .returning({ id: userGroup.id })
+      )[0]?.id ??
+      "";
+    groupIds.set(g.key, id);
+    await db
+      .insert(userGroupMember)
+      .values(g.members.map((m) => ({ groupId: id, userId: userIds.get(m) ?? "" })))
+      .onConflictDoNothing();
+  }
+
   const spaceIds = new Map<string, string>();
   for (const s of SPACES) {
     const [existing] = await db
@@ -118,14 +146,19 @@ export async function seedDemo(db: Database, storage: StorageDriver) {
           description: s.description,
           icon: s.icon,
           color: s.color,
-          visibility: s.visibility,
+          ...(s.defaultAccess ? { defaultAccess: s.defaultAccess } : {}),
+          ...(s.aiAccess ? { aiAccess: s.aiAccess } : {}),
         })
       ).id;
     spaceIds.set(s.key, id);
-    for (const m of s.members ?? []) {
+    for (const g of s.grants ?? []) {
+      const subject =
+        "user" in g
+          ? { subjectType: "user" as const, subjectId: userIds.get(g.user) ?? "" }
+          : { subjectType: "group" as const, subjectId: groupIds.get(g.group) ?? "" };
       await db
-        .insert(spaceMember)
-        .values({ spaceId: id, userId: userIds.get(m.user) ?? "", role: m.role })
+        .insert(spaceGrant)
+        .values({ spaceId: id, ...subject, level: g.level })
         .onConflictDoNothing();
     }
   }
@@ -177,6 +210,18 @@ export async function seedDemo(db: Database, storage: StorageDriver) {
 
   const images = await seedImages(db, storage, pageIds, as);
 
+  // Restricted pages: set once, while the page has no restrictions yet.
+  for (const r of RESTRICTED_PAGES) {
+    const pageId = pageIds.get(r.page);
+    if (!pageId) continue;
+    const current = await getPageRestrictions(db, as(r.by), pageId);
+    if (current.view.length || current.edit.length) continue;
+    await setPageRestrictions(db, as(r.by), pageId, {
+      view: r.view.map((key) => ({ type: "group" as const, id: groupIds.get(key) ?? "" })),
+      edit: [],
+    });
+  }
+
   // Content was written directly above, so the link table is filled from the final documents.
   for (const key of created) {
     const id = pageIds.get(key) ?? "";
@@ -185,6 +230,7 @@ export async function seedDemo(db: Database, storage: StorageDriver) {
   }
 
   const privateNotes = await seedPrivateNotes(db, as("mara"), as("jonas"));
+  const proposals = await seedProposals(db, as("mara"));
 
   // A little personal state for Mara, so Home has something to continue.
   if (created.size) {
@@ -206,10 +252,12 @@ export async function seedDemo(db: Database, storage: StorageDriver) {
 
   return {
     users: userIds.size,
+    groups: groupIds.size,
     spaces: spaceIds.size,
     pages: pageIds.size,
     createdPages: created.size,
     images,
     privateNotes,
+    proposals,
   };
 }

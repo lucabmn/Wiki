@@ -102,6 +102,13 @@ const schema = z
     SEARCH_RERANK: z.enum(["local", "off"]).default("off"),
     SEARCH_RERANK_MODEL: z.string().default("cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"),
 
+    /** base64 of 32 random bytes; encrypts stored secrets (webhook signing keys). Derived from BETTER_AUTH_SECRET when unset. */
+    ENCRYPTION_KEY: optionalString,
+    /** Bearer token for /api/cron (Vercel Cron sends it); the route is off without it. */
+    CRON_SECRET: optionalString,
+    /** Origins on a private network that webhooks may still call, e.g. a self-hosted AI platform. */
+    WEBHOOK_TRUSTED_ORIGINS: z.string().default(""),
+
     SMTP_URL: optionalString,
     MAIL_FROM: z.string().default("Octavo <no-reply@octavo.localhost>"),
     TRUST_PROXY: bool.default(false),
@@ -131,6 +138,10 @@ const schema = z
     if (prod && e.ENTRA_CLIENT_SECRET && PLACEHOLDER.test(e.ENTRA_CLIENT_SECRET))
       issue("ENTRA_CLIENT_SECRET", "looks like a placeholder");
 
+    for (const origin of splitList(e.WEBHOOK_TRUSTED_ORIGINS)) {
+      if (!isOrigin(origin))
+        issue("WEBHOOK_TRUSTED_ORIGINS", `"${origin}" is not an origin like https://ai.internal.example`);
+    }
     for (const origin of splitList(e.AUTH_TRUSTED_IDP_ORIGINS)) {
       if (!isOrigin(origin))
         issue("AUTH_TRUSTED_IDP_ORIGINS", `"${origin}" is not an origin like https://sso.example.com`);
@@ -153,6 +164,11 @@ const schema = z
       issue("SEARCH_RERANK", "local models cannot run on Vercel; leave it off");
     if (e.STORAGE_DRIVER === "vercel-blob" && !e.BLOB_READ_WRITE_TOKEN)
       issue("BLOB_READ_WRITE_TOKEN", "is required when STORAGE_DRIVER=vercel-blob (connect a Blob store)");
+
+    if (e.ENCRYPTION_KEY && Buffer.from(e.ENCRYPTION_KEY, "base64").length !== 32)
+      issue("ENCRYPTION_KEY", "must be 32 random bytes in base64 (`openssl rand -base64 32`)");
+    if (prod && e.CRON_SECRET && (e.CRON_SECRET.length < 16 || PLACEHOLDER.test(e.CRON_SECRET)))
+      issue("CRON_SECRET", "looks like a placeholder or is shorter than 16 characters");
 
     if (e.STORAGE_DRIVER === "s3") {
       for (const key of ["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"] as const)
@@ -187,6 +203,7 @@ const schema = z
       AUTH_BREACHED_PASSWORD_CHECK: e.AUTH_BREACHED_PASSWORD_CHECK ?? e.DEPLOYMENT_MODE === "cloud",
       AUTH_SSO_DOMAIN_VERIFICATION: e.AUTH_SSO_DOMAIN_VERIFICATION ?? e.DEPLOYMENT_MODE === "cloud",
       AUTH_TRUSTED_IDP_ORIGINS: splitList(e.AUTH_TRUSTED_IDP_ORIGINS).map((o) => new URL(o).origin),
+      WEBHOOK_TRUSTED_ORIGINS: splitList(e.WEBHOOK_TRUSTED_ORIGINS).map((o) => new URL(o).origin),
     };
   });
 

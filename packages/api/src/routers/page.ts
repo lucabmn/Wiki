@@ -20,8 +20,14 @@ import {
   trashPage,
   updatePage,
 } from "@octavo/core/pages";
+import {
+  getPageRestrictions,
+  MAX_RESTRICTION_SUBJECTS,
+  setPageRestrictions,
+} from "@octavo/core/restrictions";
 import { z } from "zod";
-import { authedProcedure, contentWriteProcedure } from "../procedures.ts";
+import { countPrivate, privateAccess } from "../private-access.ts";
+import { authedProcedure, contentWriteProcedure, sessionProcedure } from "../procedures.ts";
 import {
   IdSchema,
   PageLinksSchema,
@@ -32,10 +38,20 @@ import {
   PageWriteSchema,
   QueryBooleanSchema,
   SearchAreaSchema,
+  SubjectRefSchema,
+  SubjectSchema,
   TiptapNodeSchema,
 } from "../schemas.ts";
 
 const Id = z.object({ id: IdSchema });
+
+const RestrictionListsSchema = z.object({ view: z.array(SubjectSchema), edit: z.array(SubjectSchema) });
+const PageRestrictionsSchema = RestrictionListsSchema.extend({
+  pageId: z.string(),
+  /** Restrictions of pages above, root first; they apply to this page too. */
+  inherited: z.array(RestrictionListsSchema.extend({ pageId: z.string(), title: z.string() })),
+  canChange: z.boolean(),
+});
 
 export const pageRouter = {
   tree: authedProcedure
@@ -50,6 +66,13 @@ export const pageRouter = {
         spaceId: IdSchema,
         /** `false` leaves out AI memory entries (private space). */
         memories: QueryBooleanSchema.optional(),
+      }),
+    )
+    .use(
+      privateAccess({
+        action: "ai.list_pages",
+        target: (input) => ({ space: input.spaceId }),
+        metadata: (_input, output) => ({ resultCount: Array.isArray(output) ? output.length : 0 }),
       }),
     )
     .output(z.array(PageSummarySchema))
@@ -67,6 +90,13 @@ export const pageRouter = {
       tags: ["Pages"],
     })
     .input(Id)
+    .use(
+      privateAccess({
+        action: "ai.fetch",
+        target: (input) => ({ page: input.id }),
+        metadata: () => ({ privateCount: 1 }),
+      }),
+    )
     .output(PageSchema)
     .handler(({ context, input }) => getPage(context.db, context.principal, input.id)),
 
@@ -89,6 +119,7 @@ export const pageRouter = {
         status: z.enum(["draft", "published"]).optional(),
       }),
     )
+    .use(privateAccess({ action: "ai.page_create", target: (input) => ({ space: input.spaceId }) }))
     .output(PageWriteSchema)
     .handler(({ context, input }) => createPage(context.db, context.principal, input, context.meta)),
 
@@ -108,6 +139,7 @@ export const pageRouter = {
         markdown: z.string().max(500_000).optional(),
       }),
     )
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ page: input.id }) }))
     .output(PageWriteSchema)
     .handler(({ context, input: { id, ...rest } }) =>
       updatePage(context.db, context.principal, id, rest, context.meta),
@@ -132,6 +164,7 @@ export const pageRouter = {
         version: z.number().int().positive().optional(),
       }),
     )
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ page: input.id }) }))
     .output(PageWriteSchema)
     .handler(async ({ context, input: { id, ...rest } }) => {
       const { space: _, ...page } = await editPage(context.db, context.principal, id, rest, context.meta);
@@ -146,6 +179,13 @@ export const pageRouter = {
       tags: ["Pages"],
     })
     .input(Id)
+    .use(
+      privateAccess({
+        action: "ai.fetch",
+        target: (input) => ({ page: input.id }),
+        metadata: () => ({ privateCount: 1 }),
+      }),
+    )
     .output(PageLinksSchema)
     .handler(({ context, input }) => pageLinks(context.db, context.principal, input.id)),
 
@@ -163,6 +203,13 @@ export const pageRouter = {
         limit: z.coerce.number().int().min(1).max(100).default(50),
       }),
     )
+    .use(
+      privateAccess({
+        action: "ai.recent_changes",
+        privateCount: countPrivate,
+        metadata: (_input, output) => ({ resultCount: Array.isArray(output) ? output.length : 0 }),
+      }),
+    )
     .output(z.array(PageListItemSchema))
     .handler(({ context, input }) =>
       changedSince(context.db, context.principal, input.since, input.limit, input.scope),
@@ -178,6 +225,7 @@ export const pageRouter = {
         beforeId: IdSchema.nullable().optional(),
       }),
     )
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ page: input.id }) }))
     .output(PageRecordSchema.optional())
     .handler(({ context, input: { id, ...rest } }) =>
       movePage(context.db, context.principal, id, rest, context.meta),
@@ -186,6 +234,7 @@ export const pageRouter = {
   publish: contentWriteProcedure
     .route({ method: "POST", path: "/pages/{id}/publish", summary: "Publish a draft", tags: ["Pages"] })
     .input(Id)
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ page: input.id }) }))
     .output(PageRecordSchema.optional())
     .handler(({ context, input }) => publishPage(context.db, context.principal, input.id, context.meta)),
 
@@ -197,6 +246,7 @@ export const pageRouter = {
       tags: ["Pages"],
     })
     .input(Id)
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ page: input.id }) }))
     .handler(({ context, input }) => trashPage(context.db, context.principal, input.id, context.meta)),
 
   restore: contentWriteProcedure
@@ -207,6 +257,7 @@ export const pageRouter = {
       tags: ["Trash"],
     })
     .input(Id)
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ page: input.id }) }))
     .handler(({ context, input }) => restorePage(context.db, context.principal, input.id, context.meta)),
 
   deletePermanently: contentWriteProcedure
@@ -217,16 +268,31 @@ export const pageRouter = {
       tags: ["Trash"],
     })
     .input(Id)
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ page: input.id }) }))
     .handler(({ context, input }) => deletePage(context.db, context.principal, input.id, context.meta)),
 
   trashList: authedProcedure
     .route({ method: "GET", path: "/trash", summary: "Pages in the trash", tags: ["Trash"] })
+    .use(
+      privateAccess({
+        action: "ai.list_pages",
+        privateCount: countPrivate,
+        metadata: (_input, output) => ({ resultCount: Array.isArray(output) ? output.length : 0 }),
+      }),
+    )
     .output(z.array(PageListItemSchema))
     .handler(({ context }) => listTrash(context.db, context.principal)),
 
   recentlyUpdated: authedProcedure
     .route({ method: "GET", path: "/recently-updated", summary: "Recently updated pages", tags: ["Pages"] })
     .input(z.object({ limit: z.coerce.number().int().min(1).max(50).default(10) }).optional())
+    .use(
+      privateAccess({
+        action: "ai.list_pages",
+        privateCount: countPrivate,
+        metadata: (_input, output) => ({ resultCount: Array.isArray(output) ? output.length : 0 }),
+      }),
+    )
     .output(z.array(PageListItemSchema))
     .handler(({ context, input }) => recentlyUpdated(context.db, context.principal, input?.limit)),
 
@@ -258,6 +324,13 @@ export const pageRouter = {
       tags: ["Pages"],
     })
     .input(Id)
+    .use(
+      privateAccess({
+        action: "ai.fetch",
+        target: (input) => ({ page: input.id }),
+        metadata: () => ({ privateCount: 1 }),
+      }),
+    )
     .output(
       z.array(
         z.object({
@@ -281,6 +354,13 @@ export const pageRouter = {
       tags: ["Pages"],
     })
     .input(Id.extend({ versionId: IdSchema }))
+    .use(
+      privateAccess({
+        action: "ai.fetch",
+        target: (input) => ({ page: input.id }),
+        metadata: () => ({ privateCount: 1 }),
+      }),
+    )
     .output(
       z.object({
         id: z.string(),
@@ -293,6 +373,38 @@ export const pageRouter = {
     )
     .handler(({ context, input }) => getVersion(context.db, context.principal, input.id, input.versionId)),
 
+  restrictions: authedProcedure
+    .route({
+      method: "GET",
+      path: "/pages/{id}/restrictions",
+      summary: "Who may view and edit a page (its own and inherited restrictions)",
+      tags: ["Pages"],
+    })
+    .input(Id)
+    .output(PageRestrictionsSchema)
+    .handler(({ context, input }) => getPageRestrictions(context.db, context.principal, input.id)),
+
+  setRestrictions: sessionProcedure
+    .route({
+      method: "PUT",
+      path: "/pages/{id}/restrictions",
+      summary: "Replace a page's view and edit restrictions (empty list = no restriction)",
+      description:
+        "Restrictions apply to the page and all its subpages and only narrow what the space allows. You are " +
+        "added to a non-empty list automatically unless you are on it already (directly or through a group).",
+      tags: ["Pages"],
+    })
+    .input(
+      Id.extend({
+        view: z.array(SubjectRefSchema).max(MAX_RESTRICTION_SUBJECTS),
+        edit: z.array(SubjectRefSchema).max(MAX_RESTRICTION_SUBJECTS),
+      }),
+    )
+    .output(PageRestrictionsSchema)
+    .handler(({ context, input: { id, ...lists } }) =>
+      setPageRestrictions(context.db, context.principal, id, lists, context.meta),
+    ),
+
   restoreVersion: contentWriteProcedure
     .route({
       method: "POST",
@@ -301,6 +413,7 @@ export const pageRouter = {
       tags: ["Pages"],
     })
     .input(Id.extend({ versionId: IdSchema }))
+    .use(privateAccess({ action: "ai.page_update", target: (input) => ({ page: input.id }) }))
     .output(PageRecordSchema)
     .handler(({ context, input }) =>
       restoreVersion(context.db, context.principal, input.id, input.versionId, context.meta),

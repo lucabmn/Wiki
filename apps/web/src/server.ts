@@ -29,7 +29,7 @@ function waitUntilOf(request: Request): WaitUntil | undefined {
 
 export default createServerEntry({
   async fetch(incoming) {
-    const { search } = await getServerContext();
+    const { search, jobs } = await getServerContext();
     const path = new URL(incoming.url).pathname;
     if (originRejected(incoming)) {
       return applySecurityHeaders(new Response("Cross-origin request rejected.", { status: 403 }), "", path);
@@ -44,6 +44,8 @@ export default createServerEntry({
     if (env.isServerless && incoming.method !== "GET" && incoming.method !== "HEAD") {
       waitUntilOf(incoming)?.(search.drain());
     }
+    // Same for jobs this request queued (e.g. webhook deliveries); /api/cron picks up the rest.
+    if (env.isServerless) waitUntilOf(incoming)?.(jobs.drainIfQueued());
     return applySecurityHeaders(response, nonce, path);
   },
 });

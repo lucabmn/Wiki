@@ -1,0 +1,1 @@
+CREATE INDEX "page_memory_created_idx" ON "page" USING btree ("space_id","created_at","id") WHERE "page"."is_memory";

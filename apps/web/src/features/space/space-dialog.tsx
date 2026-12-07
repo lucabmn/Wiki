@@ -13,9 +13,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { createElement, type FormEvent, type KeyboardEvent, type ReactNode, useId, useState } from "react";
 import { errorMessage } from "#/components/shell/network-status.tsx";
+import { SpaceAccessDialog } from "#/features/access/space-access-dialog.tsx";
 import { client, orpc } from "#/lib/orpc.ts";
 import { SpaceDanger } from "./space-danger.tsx";
-import { SpaceMembers } from "./space-members.tsx";
 
 type Space = AppOutputs["space"]["get"];
 
@@ -76,7 +76,9 @@ function useRoving<T extends string>(values: ReadonlyArray<T>, value: T, onChang
 }
 
 const ICON_NAMES = Object.keys(SPACE_ICONS);
-const VISIBILITIES = ["workspace", "private"] as const;
+/** What everyone in the workspace may do in a new space. */
+const STARTING_ACCESS = ["edit", "none"] as const;
+type StartingAccess = (typeof STARTING_ACCESS)[number];
 
 export function SpaceDialog({
   space,
@@ -96,12 +98,13 @@ export function SpaceDialog({
   const [description, setDescription] = useState(space?.description ?? "");
   const [icon, setIcon] = useState(space?.icon ?? "BookOpen");
   const [color, setColor] = useState<SpaceColor>(space?.color ?? "sky");
-  const [visibility, setVisibility] = useState<"workspace" | "private">(space?.visibility ?? "workspace");
+  const [startingAccess, setStartingAccess] = useState<StartingAccess>("edit");
+  const [accessOpen, setAccessOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const iconProps = useRoving(ICON_NAMES, icon, setIcon);
   const colorProps = useRoving(SPACE_COLORS, color, setColor);
-  const visibilityProps = useRoving(VISIBILITIES, visibility, setVisibility);
+  const accessProps = useRoving(STARTING_ACCESS, startingAccess, setStartingAccess);
   const effectiveSlug = slugEdited ? slugify(slug) : slugify(name);
 
   const save = useMutation({
@@ -111,11 +114,14 @@ export function SpaceDialog({
         description: description.trim() || null,
         icon,
         color,
-        visibility,
       };
       return space
         ? client.space.update({ id: space.id, ...values })
-        : client.space.create({ ...values, ...(effectiveSlug ? { slug: effectiveSlug } : {}) });
+        : client.space.create({
+            ...values,
+            defaultAccess: startingAccess,
+            ...(effectiveSlug ? { slug: effectiveSlug } : {}),
+          });
     },
     onSuccess: async (saved) => {
       await queryClient.invalidateQueries({ queryKey: orpc.space.key() });
@@ -243,35 +249,44 @@ export function SpaceDialog({
           </div>
         </ChoiceGroup>
 
-        <ChoiceGroup label="Who can see it">
-          <div className="grid gap-2 sm:grid-cols-2">
-            {VISIBILITIES.map((v) => (
-              <button
-                key={v}
-                type="button"
-                {...visibilityProps(v)}
-                className={cx(
-                  "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors",
-                  v === visibility ? "border-line-strong bg-hover" : "border-line hover:bg-hover",
-                )}
-              >
-                <span className="mt-0.5 text-muted">
-                  {v === "workspace" ? <Globe size={18} /> : <LockSimple size={18} />}
-                </span>
-                <span>
-                  <span className="block text-sm font-medium text-fg">
-                    {v === "workspace" ? "Everyone in the workspace" : "Private"}
-                  </span>
-                  <span className="block text-xs text-muted">
-                    {v === "workspace"
-                      ? "Access follows workspace roles."
-                      : "Only people you add, plus owners."}
-                  </span>
-                </span>
-              </button>
-            ))}
+        {space ? (
+          <div className="flex items-center justify-between gap-4 border-t border-line pt-5">
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-fg">Access</span>
+              <span className="block text-xs text-muted">
+                {space.defaultAccess === "none"
+                  ? "Only invited people"
+                  : `Everyone can ${space.defaultAccess}`}
+              </span>
+            </span>
+            <Button size="sm" onClick={() => setAccessOpen(true)}>
+              Manage access
+            </Button>
           </div>
-        </ChoiceGroup>
+        ) : (
+          <ChoiceGroup label="Access">
+            <div className="grid gap-2 sm:grid-cols-2">
+              {STARTING_ACCESS.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  {...accessProps(v)}
+                  className={cx(
+                    "flex items-center gap-3 rounded-lg border p-3 text-left transition-colors",
+                    v === startingAccess ? "border-line-strong bg-hover" : "border-line hover:bg-hover",
+                  )}
+                >
+                  <span className="text-muted">
+                    {v === "edit" ? <Globe size={18} /> : <LockSimple size={18} />}
+                  </span>
+                  <span className="text-sm font-medium text-fg">
+                    {v === "edit" ? "Everyone can edit" : "Only invited people"}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </ChoiceGroup>
+        )}
 
         {error && name.trim() ? (
           <p role="alert" className="text-sm text-danger">
@@ -280,8 +295,8 @@ export function SpaceDialog({
         ) : null}
       </form>
 
-      {space && space.visibility === "private" ? <SpaceMembers space={space} /> : null}
       {space ? <SpaceDanger space={space} onArchived={() => onOpenChange(false)} /> : null}
+      {space && accessOpen ? <SpaceAccessDialog space={space} open onOpenChange={setAccessOpen} /> : null}
     </Dialog>
   );
 }

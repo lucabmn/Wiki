@@ -21,14 +21,14 @@ Tools answer as the person behind the credential and return only what they can r
 | `search`, `fetch`, `list_spaces`, `list_pages`, `recent_changes` | **AI access** on |
 | `create_page`, `update_page` in a shared space | Scope `wiki:write`, **Allow AI to write** on, edit rights in the space |
 | `recall` | Scope `notes` |
-| `remember`, `forget`, and writing private notes | Scope `notes`, plus **AI memory** on for the workspace and for the person |
+| `remember`, `forget`, and writing private notes | Scope `notes`, plus **AI memory** on for the workspace and turned on by the person (or on by the workspace default) |
 
 Without the `notes` scope the server lists seven tools: `recall`, `remember` and `forget` are missing, and the person's [private notes](/docs/writing/private-notes/) do not exist for that connection. With it, the read tools get a `scope` argument and `create_page` accepts the space `"private"`.
 
 | Tool | `readOnlyHint` | `destructiveHint` | Does |
 | --- | --- | --- | --- |
 | `search` | true | | Find pages by meaning and keywords |
-| `fetch` | true | | Read one page as Markdown, with its links |
+| `fetch` | true | | Read one page (or up to 10) as Markdown, with its links |
 | `list_spaces` | true | | Spaces the person can see |
 | `list_pages` | true | | Page tree of one space |
 | `recent_changes` | true | | Pages created or edited recently |
@@ -43,7 +43,10 @@ Without the `notes` scope the server lists seven tools: `recall`, `remember` and
 The server's instructions describe two areas: the shared wiki, and with `notes` a private space only the person can see, where colleagues and admins cannot look. They ask the model to:
 
 - search before answering, fetch a page before relying on details, cite page URLs, say when the wiki does not cover something instead of guessing, and use `recent_changes` for "what changed" questions;
-- with `notes`, call `recall` without a query at the start of a conversation, and `remember` stable facts, preferences, decisions and ongoing work on its own initiative, one topic per memory, never secrets, one-off details or what the wiki already says;
+- with `notes`, call `recall` without a query at the start of a conversation, keep the entries the person pinned in mind and continue from the latest handoff, and `remember` stable facts, preferences, decisions and ongoing work on its own initiative: one topic per memory, with a kind and tags (reusing the tags in use), never secrets, one-off details or what the wiki already says;
+- never remember special categories of personal data (health, religion or beliefs, political opinions, trade union membership, sexual orientation, ethnic origin, biometric or genetic data, criminal records) or private life, and about other people only what the work needs; when the person asks to forget something, forget it right away;
+- at the end of a longer conversation with real progress, write a handoff (kind `handoff`): what was done, what it learned, the open next steps;
+- while the person has not turned AI memory on, not store anything, and ask them once whether they want it, with the link to turn it on;
 - write to the shared wiki only when asked, edit narrowly by section, and link pages as `[[Page title]]`.
 
 Every change shows in the page history as made by the person "via" the client.
@@ -99,7 +102,8 @@ The text begins: *Nothing in the shared wiki and the private notes clearly match
 
 | Argument | Type | Required | |
 | --- | --- | --- | --- |
-| `id` | string | yes | Page id from another tool, or the page URL |
+| `id` | string | one of `id`, `ids` | Page id from another tool, or the page URL |
+| `ids` | 1 to 10 strings | one of `id`, `ids` | Several pages in one call, each checked like a single `fetch` |
 
 ```json
 {
@@ -114,6 +118,9 @@ The text begins: *Nothing in the shared wiki and the private notes clearly match
     "updatedAt": "2026-12-03T07:52:00.000Z",
     "updatedBy": "Mara Lindqvist",
     "updatedVia": "Claude",
+    "createdVia": null,
+    "aiEditedVia": "Claude",
+    "aiEditedAt": "2026-12-03T07:52:00.000Z",
     "truncated": false
   },
   "links": {
@@ -123,7 +130,11 @@ The text begins: *Nothing in the shared wiki and the private notes clearly match
 }
 ```
 
+`createdVia` and `aiEditedVia` say which client created the page and which AI client last wrote it (`aiEditedAt`: when). The AI fields stay when people edit the page afterwards; then the text also says *AI-written: last by Claude on …*. For a memory entry the header also shows its kind, tags and expiry.
+
 `links` lists the pages this page links to and the pages linking to it, only those the person can read. Tables, task lists, code and callouts (`> [!NOTE]`) come through as Markdown. Pages over 60,000 characters are cut, with `truncated: true`.
+
+With `ids`, the result has `pages` (each in the shape above, in the order asked for) and `missing` (`ref`, `error`) instead of the top-level fields; the 60,000 characters are shared between the pages. A page the person may not read is listed as missing with the same message as one that does not exist. When an assistant reads one of its memory entries this way, Octavo notes when and how often it was read; the entry itself does not change.
 
 ## list_spaces
 
@@ -193,15 +204,22 @@ Only the addressed range is rebuilt; everything else keeps its exact formatting,
 
 ## recall
 
-Needs `notes`. Without a query: an index of up to 100 memories, most recently updated first. With a query: search over memory and private notes only.
+Needs `notes`. Without a query: an index of up to 100 memories, one line each with kind, title, tags, id, age, client, approximate size in tokens, expiry and first line. The tags in use come first, then the latest handoff of the last 14 days (without filters), then the entries the person pinned, then the rest, most recently updated first. While the person has not turned AI memory on, it says so, with the link to turn it on, and lists nothing. While memory is off for the person or the workspace, it says that and lists nothing; a query then searches only the other private notes. With `around`: the entries created just before and after one entry, oldest first. With a query: search over memory and private notes only.
 
 | Argument | Type | Required | |
 | --- | --- | --- | --- |
 | `query` | string, 1 to 500 characters | no | What to look for |
 | `alternatives` | up to 3 strings | no | As in `search`, only with a query |
 | `limit` | number, 1 to 25 | no | Results with a query, default 8 |
+| `kind` | `preference`, `fact`, `decision`, `status`, `pitfall`, `howto` or `handoff` | no | Index or timeline: only this kind |
+| `tag` | string | no | Index: only entries with this tag |
+| `since`, `until` | ISO date | no | Index: last updated in this range (`until` includes the whole day) |
+| `around` | string | no | A memory id or URL to centre a timeline on |
+| `before`, `after` | number, 0 to 10 | no | With `around`: entries before and after, default 3 each |
 
-Without a query: `memories` (`id`, `title`, `firstLine`, `updatedAt`, `updatedVia`, `url`) and `total`. With a query: `results` (`id`, `title`, `url`, `memory`, `updatedAt`, `strength`, `passages`) with `mode` and `best` as in `search`, and the same summary line. A memory saved a moment ago is found at once.
+A query cannot be combined with `around`, `kind`, `tag`, `since` or `until`, and `around` not with `since`, `until` or `tag`; such calls fail with a message saying what to leave out.
+
+Without a query: `memories` (`id`, `title`, `kind`, `firstLine`, `tokens`, `createdAt`, `updatedAt`, `updatedVia`, `url`, `anchor`, `pinned`, `tags`, `expiresAt`), `total`, `handoff` (an entry in the same shape, or `null`), `tagsInUse` (`tag`, `count`) and `memoryEnabled`; with `around` also `around`, the entry's id, which is marked `anchor: true`. With a query: `results` (`id`, `title`, `url`, `memory`, `updatedAt`, `strength`, `passages`) with `mode` and `best` as in `search`, and the same summary line. A memory saved a moment ago is found at once. Entries the person hid from AI, and entries past their expiry or retention period, do not exist for any tool: `recall`, `search`, `fetch`, `recent_changes`, the same-title merge of `remember` and every write answer as if they were missing.
 
 Right after `remember` stored "Q3 supplier", `{ "query": "Which supplier makes the gripper pads?", "limit": 3 }`:
 
@@ -231,8 +249,13 @@ Needs `notes` and AI memory on. Saves a memory: a page in the person's private s
 | `title` | string, 1 to 200 characters | yes | One topic, short and specific |
 | `content` | Markdown | yes | |
 | `id` | string | no | An existing memory: the content replaces its text |
+| `kind` | `preference`, `fact`, `decision`, `status`, `pitfall`, `howto` or `handoff` | no | What the memory is; left out on an update, the kind stays |
+| `tags` | up to 5 strings | no | Short topic tags, stored in lower case. A new entry gets them, an update by `id` replaces them, a merge adds them; left out, they stay |
+| `expires_in_days` | number, 1 to 3650, or `null` | no | After this many days the entry is hidden from AI and then deleted. A new handoff gets 90 days; `null` removes an expiry |
 
-Returns the page and `outcome`: `created`; `updated` (with `id`); or `merged`, when a memory with the same title existed and the content was added to it.
+Returns the page, its `kind`, `tags`, `expiresAt` and `outcome`: `created`; `updated` (with `id`); or `merged`, when a memory with the same title existed and the content was added to it.
+
+Before anything is stored, Octavo removes secrets from title and content: private keys, AWS, GitHub, Slack, OpenAI, Anthropic and Stripe keys, JSON Web Tokens, bearer tokens, IBANs (checked with their check digits), payment card numbers (checked with the Luhn digit; written without spaces they must match a card network or follow a word like "card", and numbers after words like "customer number" or "ID" are kept) and values after `password:`, `token=` and the like become `[redacted]`, and text inside `<private>…</private>` is dropped. `redacted` counts them, and the result tells the assistant they were not stored. If nothing would be left, the call fails instead. The audit log records only whether it updated an entry, the length of the content and the outcome, never kind, tags or text. A new memory also returns `similar`: up to three existing memories whose titles share most of their words, so the assistant can merge instead of keeping duplicates.
 
 ## forget
 
@@ -240,6 +263,6 @@ Needs `notes` and AI memory on. `id` (memory id or URL) moves that memory to the
 
 ## Errors
 
-Tool errors come back as an error result with a message written for the model, for example: AI access off, AI writing off, read-only connection, AI memory off for the workspace or the person, private notes not granted, invalid input, or not found. A page the person may not read is reported as not found, so the error never confirms it exists.
+Tool errors come back as an error result with a message written for the model, for example: AI access off, AI writing off, read-only connection, AI memory off for the workspace or the person, AI memory not turned on yet (with the link where the person turns it on), private notes not granted, invalid input, or not found. A page the person may not read is reported as not found, so the error never confirms it exists.
 
 A missing, expired or revoked credential gets HTTP 401 before any tool runs, with a `WWW-Authenticate` header pointing OAuth clients to discovery.

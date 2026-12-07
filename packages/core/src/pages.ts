@@ -1,33 +1,49 @@
 import type { Database } from "@octavo/db";
 import {
+  changeEvent,
   comment,
   favorite,
   page,
   pageVersion,
   recentPage,
+  pageRestriction,
   searchJob,
+  type MemoryKind,
   type SpaceKind,
   space,
-  spaceMember,
   user,
   type TiptapNode,
 } from "@octavo/db/schema";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, type SQL, sql } from "drizzle-orm";
 import {
+  aiHiddenError,
+  aiMemoryVisibleCondition,
+  asPerson,
   assert,
   assertAiMayWrite,
+  blockedPagesSql,
+  canEditPage,
   canEditPages,
-  canReadSpace,
-  effectiveSpaceRole,
-  readableSpaceCondition,
-  type SpaceRole,
-  spaceRoleFor,
+  viewRestrictedIds,
+  legacyVisibility,
+  mayChangeRestrictions,
+  type PageAccess,
+  pageAccessFor,
+  pageVisibleCondition,
+  readablePageCondition,
+  spaceAccessFor,
+  spaceCapabilities,
 } from "./access.ts";
 import { appendAudit, type AuditEntry, type RequestMeta } from "./audit.ts";
+import { changeTypeOf, recordChange } from "./changes.ts";
 import { conflict, invalid, notFound } from "./errors.ts";
+import { queueBlobDeletion, storageKeysOf } from "./files/cleanup.ts";
+import { normalizeTags } from "./memory-options.ts";
+import { type MemoryActivity, noteMemoryActivity } from "./notices.ts";
 import { type PageLinks, linksOf, syncPageLinks } from "./links.ts";
 import { emptyDoc, excerptOf, markdownToTiptap, tiptapToMarkdown } from "./markdown.ts";
 import { positionBetween } from "./ordering.ts";
+import { redactMemoryWrite, redactSecrets } from "./secrets.ts";
 import { applyContentEdit, type EditMode } from "./page-edit.ts";
 import type { Principal } from "./principal.ts";
 import { slugify } from "./slug.ts";
@@ -53,6 +69,7 @@ const summaryColumns = {
   status: page.status,
   isMemory: page.isMemory,
   updatedAt: page.updatedAt,
+  restricted: sql<boolean>`exists (select 1 from ${pageRestriction} where ${pageRestriction.pageId} = ${page.id})`,
 };
 
 export type PageSummary = {
@@ -66,9 +83,23 @@ export type PageSummary = {
   /** An AI memory entry (only in a private space). */
   isMemory: boolean;
   updatedAt: Date;
+  /** The page has view or edit restrictions of its own (its subpages inherit them). */
+  restricted: boolean;
 };
 
 const isPersonal = (s: { kind: SpaceKind }) => s.kind === "personal";
+
+/** Whether a write carries content an AI client wrote: its own call, or a proposal the person approved. */
+const writtenByAi = (principal: Principal) => principal.via !== "session" || principal.aiDrafted === true;
+
+/** Durable AI provenance for a write; empty for the person's own changes, which keep the earlier one. */
+const aiProvenance = (principal: Principal, at = new Date()) =>
+  writtenByAi(principal) ? { aiEditedVia: principal.client ?? "AI", aiEditedAt: at } : {};
+
+/** Inbox notice for the person when an AI client changed one of their memory entries. */
+async function noteAiMemoryWrite(db: Database, principal: Principal, row: Page, activity: MemoryActivity) {
+  if (row.isMemory && principal.via !== "session") await noteMemoryActivity(db, principal, activity);
+}
 
 /**
  * The audit log is read by admins. Changes inside a private space are the person's own business, so they
@@ -77,46 +108,77 @@ const isPersonal = (s: { kind: SpaceKind }) => s.kind === "personal";
 async function auditPage(
   db: Database,
   principal: Principal,
-  where: { kind: SpaceKind },
+  where: { id: string; kind: SpaceKind },
   entry: AuditEntry,
   meta?: RequestMeta,
+  /** Every page the change affected (subpages too); default the audited page. */
+  pageIds?: string[],
 ) {
   if (isPersonal(where)) return;
   await appendAudit(db, principal, entry, meta);
+  // The same changes feed the change log for connected AI platforms (and their webhooks).
+  const type = changeTypeOf(entry.action);
+  // An explicitly empty list: nothing the change feed may mention.
+  if (type && entry.target && (!pageIds || pageIds.length)) {
+    await recordChange(db, principal, { type, space: where, pageIds: pageIds ?? [entry.target.id] });
+  }
 }
 
-/** One query: the page, its space and the caller's membership there. Invisible pages are "not found". */
-async function loadPage(db: Database, principal: Principal, id: string, opts: { trashed?: boolean } = {}) {
-  const [row] = await db
-    .select({ page, space, membership: spaceMember.role })
-    .from(page)
-    .innerJoin(space, eq(space.id, page.spaceId))
-    .leftJoin(spaceMember, and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, principal.userId)))
-    .where(
-      and(
-        eq(page.id, id),
-        eq(page.organizationId, principal.organizationId),
-        opts.trashed ? isNotNull(page.deletedAt) : isNull(page.deletedAt),
-      ),
-    )
-    .limit(1);
-  if (!row) throw notFound("Page");
-  const role = effectiveSpaceRole(principal, row.space, row.membership ?? null);
-  if (!canReadSpace(role, principal, row.space.kind)) throw notFound("Page");
-  return { page: row.page, role: role as SpaceRole, space: row.space };
-}
-
-/** Edit rights on a loaded page, including the AI switches for its area. */
-async function assertCanEdit(
+/**
+ * A page the caller can read, with its space and their level there (see `pageAccessFor`). Invisible pages
+ * are "not found"; an AI caller learns when the person could open it but AI may not.
+ */
+export async function loadPage(
   db: Database,
   principal: Principal,
-  role: SpaceRole,
-  sp: SpaceRow,
-  message: string,
+  id: string,
+  opts: { trashed?: boolean | "any"; columns?: Record<string, SQL> } = {},
 ) {
+  const access = await pageAccessFor(db, principal, id, opts);
+  if (access) return access;
+  if (principal.via !== "session") {
+    const asThem = await pageAccessFor(db, asPerson(principal), id, { trashed: opts.trashed });
+    if (asThem?.space.kind === "standard") throw aiHiddenError(asThem.space);
+  }
+  throw notFound("Page");
+}
+
+/** Edit rights on a loaded page (space level, scopes, edit restrictions), including the AI switches. */
+async function assertCanEdit(db: Database, principal: Principal, access: PageAccess, message: string) {
   // The AI switches first: their message says what to turn on, which is more useful than "cannot edit".
-  await assertAiMayWrite(db, principal, sp.kind);
-  assert(canEditPages(role, principal, sp.kind), message);
+  await assertAiMayWrite(db, principal, access.space);
+  assert(canEditPage(access, principal), message);
+}
+
+/**
+ * Trashing or deleting a page takes its subpages along, so the caller must be able to see and edit all of
+ * them: a restricted subpage is never removed by someone it is hidden from, and an AI caller never takes
+ * along memory entries that do not exist for it (hidden, expired, memory off). Refusing, rather than leaving
+ * those behind, changes nothing the person did not ask for; the message is the one for restricted subpages.
+ */
+async function assertSubtreeEditable(
+  db: Database,
+  principal: Principal,
+  ids: string[],
+  message: string,
+  { restrictions = true }: { restrictions?: boolean } = {},
+) {
+  if (!ids.length) return;
+  const restricted =
+    restrictions && principal.role !== "owner"
+      ? sql`(${page.id} in ${blockedPagesSql(principal, "view")} or ${page.id} in ${blockedPagesSql(principal, "edit")})`
+      : undefined;
+  const aiVisible = aiMemoryVisibleCondition(principal);
+  const blockedWhere = [restricted, aiVisible ? sql`not (${aiVisible})` : undefined].filter(
+    (c): c is SQL => c !== undefined,
+  );
+  if (!blockedWhere.length) return;
+  const [blocked] = await db
+    .select({ id: page.id })
+    .from(page)
+    .where(and(inArray(page.id, ids), sql`(${sql.join(blockedWhere, sql` or `)})`))
+    .limit(1);
+  assert(!blocked, message);
 }
 
 async function enqueueIndex(db: Database, pageIds: string[], reason: string) {
@@ -170,7 +232,19 @@ async function positionFor(
   return positionBetween(list[index - 1]?.position ?? null, list[index]?.position ?? null);
 }
 
-async function assertParent(db: Database, spaceId: string, parentId: string | null, movingId?: string) {
+async function assertParent(
+  db: Database,
+  principal: Principal,
+  spaceId: string,
+  parentId: string | null,
+  movingId?: string,
+) {
+  if (parentId) {
+    // The parent must be visible and editable: its restrictions become the new page's.
+    const parent = await pageAccessFor(db, principal, parentId);
+    if (!parent || parent.page.spaceId !== spaceId) throw invalid("The parent page is not in this space.");
+    assert(!parent.editBlocked, "You cannot add pages below this page.");
+  }
   let current = parentId;
   while (current) {
     if (current === movingId) throw invalid("A page cannot be moved inside itself.");
@@ -195,8 +269,14 @@ export async function pageTree(
   spaceId: string,
   options: { memories?: boolean } = {},
 ): Promise<PageSummary[]> {
-  const access = await spaceRoleFor(db, principal, spaceId);
-  if (!access || !canReadSpace(access.role, principal, access.space.kind)) throw notFound("Space");
+  const access = await spaceAccessFor(db, principal, spaceId);
+  if (!access?.level) {
+    if (access?.space.kind === "standard" && principal.via !== "session") {
+      const asThem = await spaceAccessFor(db, asPerson(principal), spaceId);
+      if (asThem?.level) throw aiHiddenError(asThem.space);
+    }
+    throw notFound("Space");
+  }
   return db
     .select(summaryColumns)
     .from(page)
@@ -205,6 +285,7 @@ export async function pageTree(
         eq(page.spaceId, spaceId),
         isNull(page.deletedAt),
         options.memories === false ? eq(page.isMemory, false) : undefined,
+        pageVisibleCondition(principal),
       ),
     )
     .orderBy(byPosition);
@@ -216,58 +297,82 @@ export async function getPage(db: Database, principal: Principal, id: string) {
     sql<{ id: string; name: string; image: string | null } | null>`(
       select json_build_object('id', u.id, 'name', u.name, 'image', u.image) from ${user} u where u.id = ${column}
     )`;
-  const [row] = await db
-    .select({
-      page,
-      space,
-      membership: spaceMember.role,
+  const access = await loadPage(db, principal, id, {
+    columns: {
       isFavorite: sql<boolean>`exists (select 1 from ${favorite} where ${favorite.pageId} = ${page.id} and ${favorite.userId} = ${principal.userId})`,
       createdByUser: author(page.createdBy),
       updatedByUser: author(page.updatedBy),
-    })
-    .from(page)
-    .innerJoin(space, eq(space.id, page.spaceId))
-    .leftJoin(spaceMember, and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, principal.userId)))
-    .where(and(eq(page.id, id), eq(page.organizationId, principal.organizationId), isNull(page.deletedAt)))
-    .limit(1);
-  if (!row) throw notFound("Page");
-  const role = effectiveSpaceRole(principal, row.space, row.membership ?? null);
-  if (!role || !canReadSpace(role, principal, row.space.kind)) throw notFound("Page");
-  const sp = row.space;
-  const breadcrumb = row.page.parentId ? await ancestors(db, row.page.parentId) : [];
+      restrictedHere: summaryColumns.restricted,
+      editRestrictedHere: sql<boolean>`exists (select 1 from ${pageRestriction} where ${pageRestriction.pageId} = ${page.id} and ${pageRestriction.kind} = 'edit')`,
+    },
+  });
+  const { page: row, space: sp, level, extra } = access;
+  const chain = row.parentId ? await ancestors(db, principal, row.parentId) : [];
+  const caps = spaceCapabilities(level, principal, sp.kind);
   return {
-    ...row.page,
+    ...row,
     space: {
       id: sp.id,
       name: sp.name,
       slug: sp.slug,
       icon: sp.icon,
       color: sp.color,
-      visibility: sp.visibility,
+      visibility: legacyVisibility(sp.defaultAccess),
+      defaultAccess: sp.defaultAccess,
+      aiAccess: sp.aiAccess,
       kind: sp.kind,
     },
     isPrivate: isPersonal(sp),
-    breadcrumb,
-    role,
-    canEdit: canEditPages(role, principal, sp.kind),
-    isFavorite: Boolean(row.isFavorite),
-    createdByUser: row.createdByUser,
-    updatedByUser: row.updatedByUser,
+    breadcrumb: chain.map(({ restricted: _r, editRestricted: _e, ...b }) => b),
+    ...caps,
+    canEdit: canEditPage(access, principal),
+    /** Whether the caller may change the page's restrictions (see `setPageRestrictions`). */
+    canRestrict: mayChangeRestrictions(
+      access,
+      principal,
+      Boolean(extra.editRestrictedHere) || chain.some((b) => b.editRestricted),
+    ),
+    /** View or edit restrictions on this page or one above it. */
+    restricted: Boolean(extra.restrictedHere) || chain.some((b) => b.restricted),
+    isFavorite: Boolean(extra.isFavorite),
+    createdByUser: extra.createdByUser as { id: string; name: string; image: string | null } | null,
+    updatedByUser: extra.updatedByUser as { id: string; name: string; image: string | null } | null,
   };
 }
 
-/** Parent chain of a page, root first, in one recursive query. */
-async function ancestors(db: Database, parentId: string): Promise<{ id: string; title: string }[]> {
-  const result = await db.execute<{ id: string; title: string }>(sql`
+type Crumb = { id: string; title: string; hidden: boolean; restricted: boolean; editRestricted: boolean };
+
+/**
+ * Parent chain of a page, root first, in one recursive query. A parent the caller may not see (which the
+ * inherited restrictions rule out, but the breadcrumb never relies on that) keeps its id but not its title.
+ * For AI callers that includes memory entries that do not exist for them and parents in the trash.
+ */
+async function ancestors(db: Database, principal: Principal, parentId: string): Promise<Crumb[]> {
+  const restricted =
+    principal.role === "owner" ? undefined : sql`chain.id in ${blockedPagesSql(principal, "view")}`;
+  const aiVisible = aiMemoryVisibleCondition(principal);
+  const column = (name: string) => sql`${page}.${sql.identifier(name)}`;
+  const aiGone = aiVisible
+    ? sql`not exists (select 1 from ${page} where ${column("id")} = chain.id and ${column("deleted_at")} is null and ${aiVisible})`
+    : undefined;
+  const hiddenParts = [restricted, aiGone].filter((c): c is SQL => c !== undefined);
+  const hidden = hiddenParts.length ? sql`(${sql.join(hiddenParts, sql` or `)})` : sql`false`;
+  const result = await db.execute<Crumb>(sql`
     with recursive chain(id, title, parent_id, depth) as (
       select id, title, parent_id, 0 from ${page} where id = ${parentId}
       union all
       select p.id, p.title, p.parent_id, c.depth + 1 from ${page} p join chain c on p.id = c.parent_id where c.depth < 64
     )
-    select id, title from chain order by depth desc`);
-  return (result as unknown as { rows: { id: string; title: string }[] }).rows.map((r) => ({
+    select chain.id, chain.title, ${hidden} as hidden,
+      exists (select 1 from ${pageRestriction} r where r.page_id = chain.id) as restricted,
+      exists (select 1 from ${pageRestriction} r where r.page_id = chain.id and r.kind = 'edit') as "editRestricted"
+    from chain order by depth desc`);
+  return (result as unknown as { rows: Crumb[] }).rows.map((r) => ({
     id: r.id,
-    title: r.title,
+    title: r.hidden ? "" : r.title,
+    hidden: Boolean(r.hidden),
+    restricted: Boolean(r.restricted),
+    editRestricted: Boolean(r.editRestricted),
   }));
 }
 
@@ -289,9 +394,19 @@ export type CreatePageInput = {
   status?: "draft" | "published";
   /** An AI memory entry; only allowed in the caller's private space. */
   isMemory?: boolean;
+  /** Memory entries only. */
+  memoryKind?: MemoryKind | null;
+  /** Memory entries only; normalised (see `normalizeTags`). */
+  memoryTags?: string[];
+  /** Memory entries only. */
+  expiresAt?: Date | null;
 };
 
-export type WrittenPage = Page & { wikiLinks: ResolvedWikiLink[] };
+export type WrittenPage = Page & {
+  wikiLinks: ResolvedWikiLink[];
+  /** Secrets removed from an AI client's write to a memory entry (see `redactAiMemoryWrite`). */
+  redacted?: number;
+};
 
 async function contentFromMarkdown(db: Database, principal: Principal, markdown: string, spaceId: string) {
   const resolved = await resolveWikiLinks(db, principal, markdown, { spaceId });
@@ -304,13 +419,19 @@ export async function createPage(
   input: CreatePageInput,
   meta?: RequestMeta,
 ): Promise<WrittenPage> {
-  const access = await spaceRoleFor(db, principal, input.spaceId);
-  if (!access?.role) throw notFound("Space");
-  await assertAiMayWrite(db, principal, access.space.kind);
-  assert(canEditPages(access.role, principal, access.space.kind), "You cannot create pages in this space.");
+  const access = await spaceAccessFor(db, principal, input.spaceId);
+  if (!access?.level) {
+    if (access?.space.kind === "standard" && principal.via !== "session") {
+      const asThem = await spaceAccessFor(db, asPerson(principal), input.spaceId);
+      if (asThem?.level) throw aiHiddenError(asThem.space);
+    }
+    throw notFound("Space");
+  }
+  await assertAiMayWrite(db, principal, access.space);
+  assert(canEditPages(access.level, principal, access.space.kind), "You cannot create pages in this space.");
   if (input.isMemory && !isPersonal(access.space)) throw invalid("Memories live in your private space.");
   const parentId = input.parentId ?? null;
-  await assertParent(db, input.spaceId, parentId);
+  await assertParent(db, principal, input.spaceId, parentId);
   const title = (input.title ?? "").trim();
   const fromMarkdown =
     !input.content && input.markdown !== undefined
@@ -332,8 +453,12 @@ export async function createPage(
       position: await positionFor(db, input.spaceId, parentId, { afterId: input.afterId }),
       status,
       isMemory: Boolean(input.isMemory),
+      memoryKind: input.isMemory ? (input.memoryKind ?? null) : null,
+      memoryTags: input.isMemory ? normalizeTags(input.memoryTags) : [],
+      expiresAt: input.isMemory ? (input.expiresAt ?? null) : null,
       createdVia: via,
       updatedVia: via,
+      ...aiProvenance(principal),
       createdBy: principal.userId,
       updatedBy: principal.userId,
       publishedAt: status === "published" ? new Date() : null,
@@ -342,6 +467,7 @@ export async function createPage(
   if (!created) throw new Error("Page insert returned no row");
   await syncPageLinks(db, created, content);
   await enqueueIndex(db, [created.id], "created");
+  await noteAiMemoryWrite(db, principal, created, "created");
   await auditPage(
     db,
     principal,
@@ -369,16 +495,21 @@ export async function updatePage(
   input: UpdatePageInput,
   meta?: RequestMeta,
 ): Promise<WrittenPage> {
-  const { page: current, role, space: sp } = await loadPage(db, principal, id);
-  await assertCanEdit(db, principal, role, sp, "You cannot edit this page.");
+  const access = await loadPage(db, principal, id);
+  const { page: current, space: sp } = access;
+  await assertCanEdit(db, principal, access, "You cannot edit this page.");
+  const clean = redactAiMemoryWrite(principal, current, input);
   const fromMarkdown =
-    !input.content && input.markdown !== undefined
-      ? await contentFromMarkdown(db, principal, input.markdown, current.spaceId)
+    !clean.content && clean.markdown !== undefined
+      ? await contentFromMarkdown(db, principal, clean.markdown, current.spaceId)
       : null;
   const updated = await writeUpdate(db, principal, current, {
-    ...input,
-    content: input.content ?? fromMarkdown?.content,
+    version: input.version,
+    ...(clean.title !== undefined ? { title: clean.title } : {}),
+    ...(input.icon !== undefined ? { icon: input.icon } : {}),
+    content: clean.content ?? fromMarkdown?.content,
   });
+  await noteAiMemoryWrite(db, principal, current, "updated");
   if (principal.via !== "session") {
     await auditPage(
       db,
@@ -388,7 +519,47 @@ export async function updatePage(
       meta,
     );
   }
-  return { ...updated, wikiLinks: fromMarkdown?.wikiLinks ?? [] };
+  return { ...updated, wikiLinks: fromMarkdown?.wikiLinks ?? [], redacted: clean.redacted };
+}
+
+/**
+ * What an AI client writes into a memory entry is redacted as `remember` does, so secrets never reach the
+ * database, the search index or the version history. Other pages, and the person in the app, are left alone.
+ */
+function redactAiMemoryWrite(
+  principal: Principal,
+  current: Page,
+  input: { title?: string | undefined; markdown?: string | undefined; content?: TiptapNode | undefined },
+) {
+  if (principal.via === "session" || !current.isMemory) return { ...input, redacted: 0 };
+  const { title, markdown, count } = redactMemoryWrite({ title: input.title, markdown: input.markdown });
+  const doc = input.content ? redactDoc(input.content) : null;
+  return { title, markdown, content: doc?.node, redacted: count + (doc?.count ?? 0) };
+}
+
+/** Redacts the text and link targets of a Tiptap document. */
+function redactDoc(doc: TiptapNode): { node: TiptapNode; count: number } {
+  let count = 0;
+  const redact = (value: string) => {
+    const result = redactSecrets(value);
+    count += result.count;
+    return result.text;
+  };
+  const visit = (node: TiptapNode): TiptapNode => ({
+    ...node,
+    ...(node.text !== undefined ? { text: redact(node.text) } : {}),
+    ...(node.marks
+      ? {
+          marks: node.marks.map((mark) =>
+            typeof mark.attrs?.href === "string"
+              ? { ...mark, attrs: { ...mark.attrs, href: redact(mark.attrs.href) } }
+              : mark,
+          ),
+        }
+      : {}),
+    ...(node.content ? { content: node.content.map(visit) } : {}),
+  });
+  return { node: visit(doc), count };
 }
 
 async function writeUpdate(
@@ -418,6 +589,7 @@ async function writeUpdate(
       updatedBy: principal.userId,
       updatedVia: principal.client ?? null,
       updatedAt: new Date(),
+      ...(contentChanged ? aiProvenance(principal) : {}),
     })
     .where(and(eq(page.id, current.id), eq(page.version, input.version)))
     .returning();
@@ -448,9 +620,13 @@ export async function editPage(
   input: EditPageInput,
   meta?: RequestMeta,
 ): Promise<WrittenPage & { space: SpaceRow }> {
-  const { page: current, role, space: sp } = await loadPage(db, principal, id);
-  await assertCanEdit(db, principal, role, sp, "You cannot edit this page.");
-  const resolved = await resolveWikiLinks(db, principal, input.markdown, { spaceId: current.spaceId });
+  const access = await loadPage(db, principal, id);
+  const { page: current, space: sp } = access;
+  await assertCanEdit(db, principal, access, "You cannot edit this page.");
+  const clean = redactAiMemoryWrite(principal, current, { title: input.title, markdown: input.markdown });
+  const resolved = await resolveWikiLinks(db, principal, clean.markdown ?? input.markdown, {
+    spaceId: current.spaceId,
+  });
   const content = applyContentEdit(current.content, {
     mode: input.mode,
     markdown: resolved.markdown,
@@ -459,8 +635,9 @@ export async function editPage(
   const updated = await writeUpdate(db, principal, current, {
     version: input.version ?? current.version,
     content,
-    ...(input.title !== undefined ? { title: input.title } : {}),
+    ...(clean.title !== undefined ? { title: clean.title } : {}),
   });
+  await noteAiMemoryWrite(db, principal, current, "updated");
   if (principal.via !== "session") {
     await auditPage(
       db,
@@ -474,7 +651,7 @@ export async function editPage(
       meta,
     );
   }
-  return { ...updated, wikiLinks: resolved.links, space: sp };
+  return { ...updated, wikiLinks: resolved.links, redacted: clean.redacted, space: sp };
 }
 
 async function maybeSnapshot(db: Database, principal: Principal, current: Page) {
@@ -525,21 +702,31 @@ export async function movePage(
   input: MovePageInput,
   meta?: RequestMeta,
 ) {
-  const { page: current, role, space: from } = await loadPage(db, principal, id);
-  await assertCanEdit(db, principal, role, from, "You cannot move this page.");
+  const access = await loadPage(db, principal, id);
+  const { page: current, space: from } = access;
+  await assertCanEdit(db, principal, access, "You cannot move this page.");
+  if (principal.via !== "session") {
+    // Subpages move along (and lose their memory flags when published): none may be hidden from the AI.
+    const subtree = [id, ...(await descendantIds(db, [id]))];
+    await assertSubtreeEditable(db, principal, subtree, SUBTREE_LOCKED_MOVE, { restrictions: false });
+  }
   const spaceId = input.spaceId ?? current.spaceId;
   let to = from;
   if (spaceId !== current.spaceId) {
-    const target = await spaceRoleFor(db, principal, spaceId);
-    if (!target?.role) throw notFound("Space");
+    const target = await spaceAccessFor(db, principal, spaceId);
+    if (!target?.level) throw notFound("Space");
     if (isPersonal(target.space) && !isPersonal(from)) {
       throw invalid("Shared pages cannot be moved into a private space. Copy what you need into a new note.");
     }
-    assert(canEditPages(target.role, principal, target.space.kind), "You cannot move pages into that space.");
-    if (target.space.kind !== from.kind) await assertAiMayWrite(db, principal, target.space.kind);
+    assert(
+      canEditPages(target.level, principal, target.space.kind),
+      "You cannot move pages into that space.",
+    );
+    await assertAiMayWrite(db, principal, target.space);
     to = target.space;
   }
-  await assertParent(db, spaceId, input.parentId, id);
+  // Its own restrictions move with the page; those of the new parents apply from now on.
+  await assertParent(db, principal, spaceId, input.parentId, id);
   const position = await positionFor(
     db,
     spaceId,
@@ -548,9 +735,20 @@ export async function movePage(
     id,
   );
   const publishing = isPersonal(from) && !isPersonal(to);
+  // Published notes are ordinary pages: no memory flag, kind or AI read counts.
+  const notMemory = {
+    isMemory: false,
+    memoryKind: null,
+    memoryReadAt: null,
+    memoryReadCount: 0,
+    memoryPinned: false,
+    hiddenFromAi: false,
+    memoryTags: [],
+    expiresAt: null,
+  };
   const [moved] = await db
     .update(page)
-    .set({ spaceId, parentId: input.parentId, position, ...(publishing ? { isMemory: false } : {}) })
+    .set({ spaceId, parentId: input.parentId, position, ...(publishing ? notMemory : {}) })
     .where(eq(page.id, id))
     .returning();
   if (spaceId !== current.spaceId) {
@@ -559,7 +757,7 @@ export async function movePage(
     if (ids.length) {
       await db
         .update(page)
-        .set({ spaceId, ...(publishing ? { isMemory: false } : {}) })
+        .set({ spaceId, ...(publishing ? notMemory : {}) })
         .where(inArray(page.id, ids));
     }
     const all = [id, ...ids];
@@ -578,14 +776,18 @@ export async function movePage(
         metadata: { from: publishing ? "private" : current.spaceId, to: spaceId, count: all.length },
       },
       meta,
+      all,
     );
+    // Readers of the old space learn that the pages left it.
+    if (!publishing) await recordChange(db, principal, { type: "page.moved", space: from, pageIds: all });
   }
   return moved;
 }
 
 export async function publishPage(db: Database, principal: Principal, id: string, meta?: RequestMeta) {
-  const { page: current, role, space: sp } = await loadPage(db, principal, id);
-  await assertCanEdit(db, principal, role, sp, "You cannot publish this page.");
+  const access = await loadPage(db, principal, id);
+  const { page: current, space: sp } = access;
+  await assertCanEdit(db, principal, access, "You cannot publish this page.");
   const [updated] = await db
     .update(page)
     .set({
@@ -594,6 +796,7 @@ export async function publishPage(db: Database, principal: Principal, id: string
       version: current.version + 1,
       updatedBy: principal.userId,
       updatedVia: principal.client ?? null,
+      ...aiProvenance(principal),
     })
     .where(eq(page.id, id))
     .returning();
@@ -622,14 +825,22 @@ async function descendantIds(db: Database, rootIds: string[], filter?: SQL): Pro
   return all;
 }
 
+const SUBTREE_LOCKED =
+  "Some subpages of this page are restricted, so you cannot delete it. Ask someone who can edit them, or move them first.";
+const SUBTREE_LOCKED_MOVE =
+  "Some subpages of this page are restricted, so you cannot move it. Ask someone who can edit them, or move them first.";
+
 /** Moves the page and its subtree to the trash; they share one `deleted_at` so they restore together. */
 export async function trashPage(db: Database, principal: Principal, id: string, meta?: RequestMeta) {
-  const { page: current, role, space: sp } = await loadPage(db, principal, id);
-  await assertCanEdit(db, principal, role, sp, "You cannot delete this page.");
+  const access = await loadPage(db, principal, id);
+  const { page: current, space: sp } = access;
+  await assertCanEdit(db, principal, access, "You cannot delete this page.");
   const deletedAt = new Date();
   const ids = [id, ...(await descendantIds(db, [id], isNull(page.deletedAt)))];
+  await assertSubtreeEditable(db, principal, ids, SUBTREE_LOCKED);
   await db.update(page).set({ deletedAt }).where(inArray(page.id, ids));
   await db.delete(searchJob).where(inArray(searchJob.pageId, ids));
+  await noteAiMemoryWrite(db, principal, current, "forgotten");
   await auditPage(
     db,
     principal,
@@ -640,13 +851,15 @@ export async function trashPage(db: Database, principal: Principal, id: string, 
       metadata: { count: ids.length },
     },
     meta,
+    ids,
   );
   return { page: current, count: ids.length };
 }
 
 export async function restorePage(db: Database, principal: Principal, id: string, meta?: RequestMeta) {
-  const { page: current, role, space: sp } = await loadPage(db, principal, id, { trashed: true });
-  await assertCanEdit(db, principal, role, sp, "You cannot restore this page.");
+  const access = await loadPage(db, principal, id, { trashed: true });
+  const { page: current, space: sp } = access;
+  await assertCanEdit(db, principal, access, "You cannot restore this page.");
   const ids = [id, ...(await descendantIds(db, [id], eq(page.deletedAt, current.deletedAt as Date)))];
   let parentId = current.parentId;
   if (parentId) {
@@ -660,7 +873,12 @@ export async function restorePage(db: Database, principal: Principal, id: string
   const position =
     parentId === current.parentId ? current.position : await positionFor(db, current.spaceId, parentId, {});
   await db.update(page).set({ deletedAt: null }).where(inArray(page.id, ids));
-  await db.update(page).set({ parentId, position }).where(eq(page.id, id));
+  // A memory entry that expired would only be hidden and trashed again: restoring it keeps it.
+  const expired = current.isMemory && current.expiresAt && current.expiresAt.getTime() <= Date.now();
+  await db
+    .update(page)
+    .set({ parentId, position, ...(expired ? { expiresAt: null } : {}) })
+    .where(eq(page.id, id));
   await enqueueIndex(db, ids, "restored");
   await auditPage(
     db,
@@ -668,20 +886,44 @@ export async function restorePage(db: Database, principal: Principal, id: string
     sp,
     { action: "page.restore", target: { type: "page", id, label: current.title } },
     meta,
+    ids,
   );
 }
 
 /** Permanent deletion; only pages already in the trash. Links, chunks and files go with the page. */
 export async function deletePage(db: Database, principal: Principal, id: string, meta?: RequestMeta) {
-  const { page: current, role, space: sp } = await loadPage(db, principal, id, { trashed: true });
-  await assertCanEdit(db, principal, role, sp, "You cannot delete this page.");
-  await db.delete(page).where(eq(page.id, id));
+  const access = await loadPage(db, principal, id, { trashed: true });
+  const { page: current, space: sp } = access;
+  await assertCanEdit(db, principal, access, "You cannot delete this page.");
+  // Subpages go with it (foreign key cascade); report them too.
+  const ids = [id, ...(await descendantIds(db, [id]))];
+  await assertSubtreeEditable(db, principal, ids, SUBTREE_LOCKED);
+  // The feed hides restricted pages by looking up their restrictions, which go with the rows. So their
+  // events go too, and the deletion is not announced for them: nobody learns these ids afterwards.
+  const restricted = await viewRestrictedIds(db, principal.organizationId, ids);
+  // File rows go with the pages; the stored bytes are removed by a job afterwards.
+  const blobs = await storageKeysOf(db, ids);
+  await db.transaction(async (tx) => {
+    if (restricted.size) {
+      await tx
+        .delete(changeEvent)
+        .where(
+          and(
+            eq(changeEvent.organizationId, principal.organizationId),
+            inArray(changeEvent.pageId, [...restricted]),
+          ),
+        );
+    }
+    await tx.delete(page).where(eq(page.id, id));
+  });
+  if (blobs.length) await queueBlobDeletion(db, principal.organizationId, blobs);
   await auditPage(
     db,
     principal,
     sp,
     { action: "page.delete", target: { type: "page", id, label: current.title } },
     meta,
+    ids.filter((pageId) => !restricted.has(pageId)),
   );
 }
 
@@ -696,6 +938,7 @@ const listingColumns = {
   isPrivate: sql<boolean>`${space.kind} = 'personal'`,
   createdVia: page.createdVia,
   updatedVia: page.updatedVia,
+  aiEditedVia: page.aiEditedVia,
   updatedByName: user.name,
 };
 
@@ -706,7 +949,7 @@ function pageListing(db: Database, principal: Principal, where: SQL | undefined,
     .from(page)
     .innerJoin(space, eq(space.id, page.spaceId))
     .leftJoin(user, eq(user.id, page.updatedBy))
-    .where(and(eq(page.organizationId, principal.organizationId), readableSpaceCondition(principal), where))
+    .where(and(readablePageCondition(principal), where))
     .orderBy(order)
     .limit(Math.min(limit, 100));
 }
@@ -730,7 +973,7 @@ export function recentlyUpdated(db: Database, principal: Principal, limit = 10) 
  */
 export async function listTrash(db: Database, principal: Principal, limit = 50) {
   const editable = (await listSpaces(db, principal))
-    .filter((s) => canEditPages(s.role, principal, s.kind))
+    .filter((s) => canEditPages(s.access, principal, s.kind))
     .map((s) => s.id);
   if (!editable.length) return [];
   const isTrashRoot = sql`not exists (select 1 from ${page} as trash_parent where trash_parent.id = ${page.parentId} and trash_parent.deleted_at = ${page.deletedAt})`;
@@ -759,12 +1002,7 @@ export async function recentPages(db: Database, principal: Principal, limit = 10
     .innerJoin(space, eq(space.id, page.spaceId))
     .leftJoin(user, eq(user.id, page.updatedBy))
     .where(
-      and(
-        eq(recentPage.userId, principal.userId),
-        eq(page.organizationId, principal.organizationId),
-        isNull(page.deletedAt),
-        readableSpaceCondition(principal),
-      ),
+      and(eq(recentPage.userId, principal.userId), isNull(page.deletedAt), readablePageCondition(principal)),
     )
     .orderBy(desc(recentPage.viewedAt))
     .limit(Math.min(limit, 50));
@@ -778,12 +1016,7 @@ export async function listFavorites(db: Database, principal: Principal) {
     .innerJoin(space, eq(space.id, page.spaceId))
     .leftJoin(user, eq(user.id, page.updatedBy))
     .where(
-      and(
-        eq(favorite.userId, principal.userId),
-        eq(page.organizationId, principal.organizationId),
-        isNull(page.deletedAt),
-        readableSpaceCondition(principal),
-      ),
+      and(eq(favorite.userId, principal.userId), isNull(page.deletedAt), readablePageCondition(principal)),
     )
     .orderBy(desc(favorite.createdAt))
     .limit(100);
@@ -900,8 +1133,9 @@ export async function restoreVersion(
   versionId: string,
   meta?: RequestMeta,
 ) {
-  const { page: current, role, space: sp } = await loadPage(db, principal, pageId);
-  await assertCanEdit(db, principal, role, sp, "You cannot edit this page.");
+  const access = await loadPage(db, principal, pageId);
+  const { page: current, space: sp } = access;
+  await assertCanEdit(db, principal, access, "You cannot edit this page.");
   const snapshot = await loadVersion(db, pageId, versionId);
   await db.insert(pageVersion).values({
     pageId,
@@ -921,6 +1155,7 @@ export async function restoreVersion(
       updatedBy: principal.userId,
       updatedVia: principal.client ?? null,
       updatedAt: new Date(),
+      ...aiProvenance(principal),
     })
     .where(and(eq(page.id, pageId), eq(page.version, current.version)))
     .returning();

@@ -1,14 +1,5 @@
 import { createDatabase, type DatabaseHandle, runMigrations } from "@octavo/db";
-import {
-  member,
-  organization,
-  page,
-  pageChunk,
-  searchJob,
-  space,
-  spaceMember,
-  user,
-} from "@octavo/db/schema";
+import { member, organization, page, pageChunk, searchJob, space, spaceGrant, user } from "@octavo/db/schema";
 import { and, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createPage, trashPage, updatePage } from "../pages.ts";
@@ -96,10 +87,12 @@ beforeAll(async () => {
   ]);
   await db.insert(space).values([
     { id: "s_eng", organizationId: ORG, name: "Engineering", slug: "engineering" },
-    { id: "s_it", organizationId: ORG, name: "IT & Security", slug: "it", visibility: "private" },
+    { id: "s_it", organizationId: ORG, name: "IT & Security", slug: "it", defaultAccess: "none" },
     { id: "s_rival", organizationId: OTHER_ORG, name: "Rival", slug: "rival" },
   ]);
-  await db.insert(spaceMember).values({ spaceId: "s_it", userId: "u_ines", role: "editor" });
+  await db
+    .insert(spaceGrant)
+    .values({ spaceId: "s_it", subjectType: "user", subjectId: "u_ines", level: "edit" });
 
   configureEmbeddings({ name: "fake", model: "fake-model", dimensions: DIMS }, () =>
     fakeEmbedder({ constant: true }),

@@ -18,6 +18,7 @@ import {
 } from "react";
 import type { Crumb } from "#/components/shell/top-bar.tsx";
 import { TopBar } from "#/components/shell/top-bar.tsx";
+import { RestrictionsButton } from "#/features/access/page-restrictions-dialog.tsx";
 import { PageComments } from "#/features/comments/page-comments.tsx";
 import { PageLinks } from "#/features/notes/page-links.tsx";
 import { PagePrivacy } from "#/features/notes/page-privacy.tsx";
@@ -270,10 +271,12 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
       leading: <SpaceTile color={page.space.color} icon={page.space.icon} size={18} />,
       link: { to: "/spaces/$spaceSlug", params: { spaceSlug: page.space.slug } },
     },
-    ...page.breadcrumb.map((b): Crumb => ({
-      label: b.title || "Untitled",
-      link: { to: "/pages/$pageId", params: { pageId: b.id } },
-    })),
+    // A parent the reader may not see shows as "…", without its title or a link.
+    ...page.breadcrumb.map((b): Crumb =>
+      b.hidden
+        ? { label: "…" }
+        : { label: b.title || "Untitled", link: { to: "/pages/$pageId", params: { pageId: b.id } } },
+    ),
     { label: (editing ? title : page.title) || "Untitled" },
   ];
 
@@ -300,6 +303,13 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
               </Button>
             ) : null}
             <PublishNoteButton pageId={page.id} />
+            {page.space.kind === "standard" ? (
+              <RestrictionsButton
+                pageId={page.id}
+                restricted={page.restricted}
+                canRestrict={page.canRestrict}
+              />
+            ) : null}
             <FavoriteButton id={page.id} on={page.isFavorite} />
             {page.canEdit ? (
               editing ? (
@@ -352,7 +362,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
             title={editing ? title : page.title}
             icon={editing ? icon : page.icon}
             status={page.status}
-            isPrivate={page.space.visibility === "private" && page.space.kind !== "personal"}
+            isPrivate={page.space.defaultAccess === "none" && page.space.kind !== "personal"}
             meta={<PagePrivacy pageId={id} />}
             author={author}
             updatedAt={page.updatedAt}

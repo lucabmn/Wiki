@@ -5,11 +5,14 @@ import {
   aiActivity,
   allowedKeyScopes,
   assertMayCreateApiKey,
+  checkCredentialSpaces,
   consentContext,
   listApiKeys,
   listConnections,
   revokeApiKey,
   revokeConnection,
+  setConnectionSpaces,
+  updateApiKey,
 } from "@octavo/core/integrations";
 import { workspacePolicy } from "@octavo/core/principal";
 import { z } from "zod";
@@ -17,6 +20,23 @@ import { authedProcedure } from "../procedures.ts";
 import { IdSchema, ScopeSchema } from "../schemas.ts";
 
 const DAY_SECONDS = 24 * 60 * 60;
+
+/** Shared spaces a credential may use; null or left out: every space its person can read. */
+const SpaceIdsSchema = z.array(IdSchema).max(200).nullable();
+
+const ApiKeySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  start: z.string().nullable(),
+  scopes: z.array(ScopeSchema),
+  spaceIds: z.array(z.string()).nullable(),
+  ownerId: z.string(),
+  ownerName: z.string(),
+  mine: z.boolean(),
+  createdAt: z.date(),
+  lastUsedAt: z.date().nullable(),
+  expiresAt: z.date().nullable(),
+});
 
 // Settings › Integrations and Settings › API keys. Core rejects API keys and AI clients for everything but status.
 const tags = ["Integrations"];
@@ -31,10 +51,13 @@ export const integrationRouter = {
         oauthAvailable: z.boolean(),
         aiAccessEnabled: z.boolean(),
         aiWriteEnabled: z.boolean(),
+        aiWriteReview: z.boolean(),
         /** Workspace switch: AI clients may keep memory in private spaces. */
         aiMemoryEnabled: z.boolean(),
         /** The caller's own memory switch. */
         personalMemoryEnabled: z.boolean(),
+        /** Whether the caller chose: "undecided" follows the workspace default. */
+        personalMemoryChoice: z.enum(["undecided", "on", "off"]),
         canManage: z.boolean(),
         keyScopes: z.array(ScopeSchema),
       }),
@@ -48,8 +71,10 @@ export const integrationRouter = {
         oauthAvailable: mcpOAuthEnabled(),
         aiAccessEnabled: workspace.aiAccessEnabled,
         aiWriteEnabled: workspace.aiWriteEnabled,
+        aiWriteReview: workspace.aiWriteReview,
         aiMemoryEnabled: workspace.aiMemoryEnabled,
         personalMemoryEnabled: workspace.personalMemoryEnabled,
+        personalMemoryChoice: workspace.personalMemoryChoice,
         canManage:
           (context.principal.role === "owner" || context.principal.role === "admin") &&
           context.principal.via === "session",
@@ -70,6 +95,8 @@ export const integrationRouter = {
           userName: z.string(),
           mine: z.boolean(),
           scopes: z.array(ScopeSchema),
+          /** Shared spaces the client may use; null = every space the person can read. */
+          spaceIds: z.array(z.string()).nullable(),
           connectedAt: z.date(),
           lastUsedAt: z.date().nullable(),
         }),
@@ -90,6 +117,17 @@ export const integrationRouter = {
       await revokeConnection(context.db, context.principal, input, context.meta);
       return { ok: true as const };
     }),
+
+  setConnectionSpaces: authedProcedure
+    .route({
+      method: "PUT",
+      path: "/integrations/connections/spaces",
+      summary: "Limit an AI client connection to some shared spaces (null: no limit)",
+      tags,
+    })
+    .input(z.object({ clientId: z.string().min(1).max(512), userId: IdSchema, spaceIds: SpaceIdsSchema }))
+    .output(z.object({ spaceIds: z.array(z.string()).nullable() }))
+    .handler(({ context, input }) => setConnectionSpaces(context.db, context.principal, input, context.meta)),
 
   activity: authedProcedure
     .route({ method: "GET", path: "/integrations/activity", summary: "Recent AI activity", tags })
@@ -152,22 +190,7 @@ export const integrationRouter = {
   apiKeys: {
     list: authedProcedure
       .route({ method: "GET", path: "/api-keys", summary: "API keys of this workspace", tags })
-      .output(
-        z.array(
-          z.object({
-            id: z.string(),
-            name: z.string(),
-            start: z.string().nullable(),
-            scopes: z.array(ScopeSchema),
-            ownerId: z.string(),
-            ownerName: z.string(),
-            mine: z.boolean(),
-            createdAt: z.date(),
-            lastUsedAt: z.date().nullable(),
-            expiresAt: z.date().nullable(),
-          }),
-        ),
-      )
+      .output(z.array(ApiKeySchema))
       .handler(({ context }) => listApiKeys(context.db, context.principal)),
 
     create: authedProcedure
@@ -177,19 +200,29 @@ export const integrationRouter = {
           name: z.string().trim().min(1).max(60),
           scopes: z.array(ScopeSchema).min(1),
           expiresInDays: z.union([z.literal(30), z.literal(90), z.literal(365)]).nullable(),
+          spaceIds: SpaceIdsSchema.optional(),
         }),
       )
-      .output(z.object({ id: z.string(), name: z.string(), key: z.string(), expiresAt: z.date().nullable() }))
+      .output(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          key: z.string(),
+          expiresAt: z.date().nullable(),
+          spaceIds: z.array(z.string()).nullable(),
+        }),
+      )
       .handler(async ({ context, input }) => {
         const { principal } = context;
         const scopes = [...new Set(input.scopes)];
         assertMayCreateApiKey(principal, scopes);
+        const spaceIds = await checkCredentialSpaces(context.db, principal, input.spaceIds);
         const created = await context.auth.api.createApiKey({
           body: {
             userId: principal.userId,
             name: input.name,
             expiresIn: input.expiresInDays ? input.expiresInDays * DAY_SECONDS : null,
-            metadata: { organizationId: principal.organizationId, scopes },
+            metadata: { organizationId: principal.organizationId, scopes, ...(spaceIds ? { spaceIds } : {}) },
           },
         });
         await appendAudit(
@@ -198,7 +231,7 @@ export const integrationRouter = {
           {
             action: "api_key.create",
             target: { type: "api_key", id: created.id, label: input.name },
-            metadata: { scopes, expiresInDays: input.expiresInDays },
+            metadata: { scopes, expiresInDays: input.expiresInDays, spaceIds },
           },
           context.meta,
         );
@@ -207,8 +240,28 @@ export const integrationRouter = {
           name: input.name,
           key: created.key,
           expiresAt: created.expiresAt ? new Date(created.expiresAt) : null,
+          spaceIds,
         };
       }),
+
+    update: authedProcedure
+      .route({
+        method: "PATCH",
+        path: "/api-keys/{id}",
+        summary: "Rename one of your API keys or change the spaces it may use",
+        tags,
+      })
+      .input(
+        z.object({
+          id: IdSchema,
+          name: z.string().trim().min(1).max(60).optional(),
+          spaceIds: SpaceIdsSchema.optional(),
+        }),
+      )
+      .output(ApiKeySchema)
+      .handler(({ context, input: { id, ...rest } }) =>
+        updateApiKey(context.db, context.principal, id, rest, context.meta),
+      ),
 
     revoke: authedProcedure
       .route({ method: "POST", path: "/api-keys/{id}/revoke", summary: "Revoke an API key", tags })

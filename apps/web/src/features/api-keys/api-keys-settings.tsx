@@ -10,6 +10,12 @@ import { Key, LockKey, WarningCircle } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { errorMessage } from "#/components/shell/network-status.tsx";
+import {
+  type SpaceIds,
+  SpaceScopeDialog,
+  SpaceScopeField,
+  useSpaceSummary,
+} from "#/features/access/space-scope.tsx";
 import { CopyField } from "#/features/integrations/copy.tsx";
 import { NotesScopeBadge } from "#/features/integrations/scope-badges.tsx";
 import { SettingsPage, SettingsSection } from "#/features/settings/settings-page.tsx";
@@ -37,6 +43,8 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
   const [access, setAccess] = useState<Access>("read");
   const [notes, setNotes] = useState(false);
   const [expiry, setExpiry] = useState<Expiry>("90");
+  const [spaceIds, setSpaceIds] = useState<SpaceIds>(null);
+  const [spacesError, setSpacesError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
 
@@ -50,6 +58,7 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
           ...(notes ? (["notes"] as const) : []),
         ],
         expiresInDays: expiry === "never" ? null : (Number(expiry) as 30 | 90 | 365),
+        spaceIds,
       }),
     onSuccess: (key) => {
       setCreated(key);
@@ -65,6 +74,8 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
       setAccess("read");
       setNotes(false);
       setExpiry("90");
+      setSpaceIds(null);
+      setSpacesError(null);
       setError(null);
       setCreated(null);
     }
@@ -74,6 +85,10 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
     event.preventDefault();
     if (!name.trim()) {
       setError("Give the key a name.");
+      return;
+    }
+    if (spaceIds?.length === 0) {
+      setSpacesError("Choose at least one space.");
       return;
     }
     setError(null);
@@ -141,6 +156,14 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
               Private notes and AI memory
             </label>
           ) : null}
+          <SpaceScopeField
+            value={spaceIds}
+            error={spacesError}
+            onChange={(next) => {
+              setSpacesError(null);
+              setSpaceIds(next);
+            }}
+          />
           <Field label="Expires">
             <Select<Expiry>
               aria-label="Expires"
@@ -201,8 +224,10 @@ function RevokeButton({ apiKey }: { apiKey: ApiKey }) {
 }
 
 function KeyRow({ apiKey, showOwner, now }: { apiKey: ApiKey; showOwner: boolean; now: number }) {
+  const queryClient = useQueryClient();
   const write = apiKey.scopes.includes("wiki:write");
   const expired = apiKey.expiresAt ? new Date(apiKey.expiresAt).getTime() < now : false;
+  const spaces = useSpaceSummary(apiKey.spaceIds);
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
       <div className="min-w-0 flex-1 basis-64">
@@ -210,6 +235,7 @@ function KeyRow({ apiKey, showOwner, now }: { apiKey: ApiKey; showOwner: boolean
           {apiKey.name}
           <Badge tone={write ? "mark" : "neutral"}>{write ? "Read and write" : "Read only"}</Badge>
           {apiKey.scopes.includes("notes") ? <NotesScopeBadge /> : null}
+          {apiKey.spaceIds ? <Badge>{spaces}</Badge> : null}
           {expired ? <Badge tone="danger">Expired</Badge> : null}
         </p>
         <p className="mt-0.5 text-sm text-muted">
@@ -223,7 +249,20 @@ function KeyRow({ apiKey, showOwner, now }: { apiKey: ApiKey; showOwner: boolean
             : "No expiry"}
         </p>
       </div>
-      <RevokeButton apiKey={apiKey} />
+      <div className="flex gap-2">
+        {apiKey.mine ? (
+          <SpaceScopeDialog
+            name={apiKey.name}
+            value={apiKey.spaceIds}
+            onSave={async (spaceIds) => {
+              await client.integration.apiKeys.update({ id: apiKey.id, spaceIds });
+              await queryClient.invalidateQueries({ queryKey: orpc.integration.apiKeys.list.key() });
+              toast.add({ title: "Spaces saved" });
+            }}
+          />
+        ) : null}
+        <RevokeButton apiKey={apiKey} />
+      </div>
     </li>
   );
 }

@@ -1,7 +1,7 @@
 import type { Database } from "@octavo/db";
 import { page, space } from "@octavo/db/schema";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { readableSpaceCondition } from "./access.ts";
+import { readablePageCondition } from "./access.ts";
 import type { Principal } from "./principal.ts";
 
 /** `[[Title]]` or `[[Title|label]]`; `![[…]]` (an embed in Obsidian) is left alone. */
@@ -70,7 +70,8 @@ export async function resolveWikiLinks(
   if (!links.length) return { markdown, links: [] };
   const keys = [...new Set(links.map((l) => titleKey(l.title)))];
   const titleExpr = sql`lower(trim(regexp_replace(${page.title}, '\\s+', ' ', 'g')))`;
-  const sameSpace = options.spaceId ? sql`${page.spaceId} = ${options.spaceId}` : sql`false`;
+  // A bare `false` is a positional ORDER BY constant to Postgres, so compare instead.
+  const sameSpace = sql`${page.spaceId} = ${options.spaceId ?? ""}`;
   const rows = await db
     .select({ id: page.id, key: titleExpr.mapWith(String) })
     .from(page)
@@ -81,9 +82,8 @@ export async function resolveWikiLinks(
           keys.map((k) => sql`${k}`),
           sql`, `,
         )}]::text[])`,
-        eq(page.organizationId, principal.organizationId),
         isNull(page.deletedAt),
-        readableSpaceCondition(principal),
+        readablePageCondition(principal),
       ),
     )
     .orderBy(desc(sameSpace), sql`${space.kind} = 'personal'`, desc(page.updatedAt));

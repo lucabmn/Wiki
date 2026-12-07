@@ -1,12 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { type AiWriteTarget, aiWriteNeedsReview } from "@octavo/core/access";
 import { DomainError } from "@octavo/core/errors";
 import { EDIT_MODES, needsSection } from "@octavo/core/page-edit";
-import { createPage, editPage } from "@octavo/core/pages";
-import { hasScope } from "@octavo/core/principal";
+import { createPage, editPage, getPage } from "@octavo/core/pages";
+import { hasScope, workspacePolicy } from "@octavo/core/principal";
+import { proposeChange } from "@octavo/core/proposals";
 import { z } from "zod";
-import { pageUrl, spaceUrl, type ToolContext } from "../context.ts";
-import { wikiLinkNote } from "../format.ts";
-import { runTool } from "../guard.ts";
+import { inboxUrl, pageUrl, spaceUrl, type ToolContext } from "../context.ts";
+import { redactionNote, wikiLinkNote } from "../format.ts";
+import { runTool, type ToolOutcome } from "../guard.ts";
 import { pageNotFound, parsePageRef, PRIVATE_SPACE_REF, resolveSpace } from "../resolve.ts";
 
 const MAX_MARKDOWN = 200_000;
@@ -23,16 +25,23 @@ export const markdownParam = (what: string) =>
     );
 
 const writeOutput = z.object({
-  id: z.string(),
+  /** "awaiting_approval": nothing changed yet; the person approves the proposal in Octavo. */
+  status: z.enum(["done", "awaiting_approval"]),
+  /** The page; null for a proposed page that does not exist yet. */
+  id: z.string().nullable(),
   title: z.string(),
-  url: z.string(),
+  url: z.string().nullable(),
   space: z.object({ id: z.string(), name: z.string(), url: z.string() }),
   private: z.boolean(),
-  version: z.number(),
+  /** Page version after the change (proposals: the version the edit is based on). */
+  version: z.number().nullable(),
+  proposal: z.object({ id: z.string(), url: z.string() }).nullable(),
   links: z
     .array(z.object({ title: z.string(), pageId: z.string().nullable() }))
     .describe("[[…]] links in the Markdown and the page each now points to (null: no such page)."),
 });
+
+type WriteResult = z.infer<typeof writeOutput>;
 
 const writeAnnotations = (title: string, destructive: boolean) => ({
   title,
@@ -41,6 +50,21 @@ const writeAnnotations = (title: string, destructive: boolean) => ({
   idempotentHint: false,
   openWorldHint: false,
 });
+
+/** The workspace (or this space) wants AI page changes in the shared wiki approved first. */
+async function needsReview(ctx: ToolContext, space: AiWriteTarget) {
+  return aiWriteNeedsReview(ctx.principal, await workspacePolicy(ctx.db, ctx.principal), space);
+}
+
+const awaiting = (ctx: ToolContext, what: string, proposalId: string) => {
+  const url = inboxUrl(ctx, proposalId);
+  return {
+    text:
+      `${what} This workspace has AI changes approved first, so nothing changed yet: the proposal waits in ` +
+      `the Octavo Inbox of ${ctx.principal.actorLabel}. Tell them, with this link: ${url}`,
+    proposal: { id: proposalId, url },
+  };
+};
 
 const MODE_HELP =
   '"append": add to the end. "prepend": add to the top. "append_to_section": add to the end of the section ' +
@@ -63,7 +87,9 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext) {
             "facts you want to keep for later conversations use remember instead."
           : "") +
         " Pick the space with list_spaces (and optionally a parent page with list_pages to nest it). Returns " +
-        "the new page's id and URL; share the URL with the person.",
+        "the new page's id and URL; share the URL with the person. When the workspace has AI changes approved " +
+        'first, the result has status "awaiting_approval" and an Inbox link instead: the page exists only after ' +
+        "the person approves it.",
       inputSchema: z.object({
         space: z
           .string()
@@ -92,11 +118,38 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext) {
         {
           action: "ai.page_create",
           access: "content",
-          request: { space: spaceRef, parent: parent ?? null, chars: markdown.length },
+          request: { chars: markdown.length },
+          // Free text that may name the private space or a private page: only for calls that stay public.
+          publicRequest: { space: spaceRef, parent: parent ?? null },
         },
-        async () => {
+        async (): Promise<ToolOutcome<WriteResult>> => {
           const space = await resolveSpace(ctx, spaceRef);
           const parentId = parent ? parsePageRef(parent) : null;
+          if (await needsReview(ctx, space)) {
+            const proposal = await proposeChange(
+              ctx.db,
+              ctx.principal,
+              { kind: "page.create", payload: { spaceId: space.id, parentId, title, markdown } },
+              ctx.meta,
+            );
+            const done = awaiting(ctx, `Proposed a new page "${title}" in ${space.name}.`, proposal.id);
+            return {
+              text: done.text,
+              structured: {
+                status: "awaiting_approval" as const,
+                id: null,
+                title,
+                url: null,
+                space: { id: space.id, name: space.name, url: spaceUrl(ctx, space.slug) },
+                private: false,
+                version: null,
+                proposal: done.proposal,
+                links: [],
+              },
+              target: { type: "proposal", id: proposal.id, label: proposal.title },
+              metadata: { spaceId: space.id, proposal: true },
+            };
+          }
           const created = await createPage(
             ctx.db,
             ctx.principal,
@@ -110,12 +163,14 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext) {
               `Created "${created.title}" ${isPrivate ? "as a private note" : `in ${space.name}`}.\nid: ${created.id}\nurl: ${url}` +
               wikiLinkNote(created.wikiLinks),
             structured: {
+              status: "done" as const,
               id: created.id,
               title: created.title,
               url,
               space: { id: space.id, name: space.name, url: spaceUrl(ctx, space.slug) },
               private: isPrivate,
               version: created.version,
+              proposal: null,
               links: created.wikiLinks,
             },
             target: { type: "page", id: created.id, label: created.title },
@@ -136,7 +191,9 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext) {
         "its exact formatting (images, tables, colours). Fetch the page first so you know its headings. In the " +
         "shared wiki only edit when the person asks you to" +
         (notes ? "; private notes and memory entries you may keep up to date on your own" : "") +
-        ". Earlier versions stay in the page history. Optionally renames the page.",
+        ". Earlier versions stay in the page history. Optionally renames the page. When the workspace has AI " +
+        'changes approved first, the result has status "awaiting_approval": the edit applies once the person ' +
+        "approves it in their Inbox.",
       inputSchema: z.object({
         id: z
           .string()
@@ -166,9 +223,10 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext) {
         {
           action: "ai.page_update",
           access: "content",
-          request: { ref, mode, rename: title !== undefined, chars: markdown.length },
+          request: { mode, rename: title !== undefined, chars: markdown.length },
+          publicRequest: { ref },
         },
-        async () => {
+        async (): Promise<ToolOutcome<WriteResult>> => {
           const id = parsePageRef(ref);
           if (needsSection(mode) && !section) {
             throw new DomainError(
@@ -176,11 +234,47 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext) {
               `Mode "${mode}" needs \`section\`: the heading of the section to change.`,
             );
           }
+          const edit = { mode, markdown, ...(section ? { section } : {}) };
+          const current = await getPage(ctx.db, ctx.principal, id).catch((error: unknown) => {
+            throw error instanceof DomainError && error.code === "NOT_FOUND" ? pageNotFound(ref) : error;
+          });
+          if (await needsReview(ctx, current.space)) {
+            const proposal = await proposeChange(
+              ctx.db,
+              ctx.principal,
+              {
+                kind: "page.edit",
+                payload: { pageId: id, baseVersion: current.version, edit, ...(title ? { title } : {}) },
+              },
+              ctx.meta,
+            );
+            const done = awaiting(ctx, `Proposed an edit to "${current.title}".`, proposal.id);
+            return {
+              text: done.text,
+              structured: {
+                status: "awaiting_approval" as const,
+                id: current.id,
+                title: current.title,
+                url: pageUrl(ctx, current.id),
+                space: {
+                  id: current.space.id,
+                  name: current.space.name,
+                  url: spaceUrl(ctx, current.space.slug),
+                },
+                private: false,
+                version: current.version,
+                proposal: done.proposal,
+                links: [],
+              },
+              target: { type: "proposal", id: proposal.id, label: proposal.title },
+              metadata: { proposal: true },
+            };
+          }
           const updated = await editPage(
             ctx.db,
             ctx.principal,
             id,
-            { mode, markdown, ...(section ? { section } : {}), ...(title ? { title } : {}) },
+            { ...edit, ...(title ? { title } : {}) },
             ctx.meta,
           ).catch((error: unknown) => {
             throw error instanceof DomainError && error.code === "NOT_FOUND" ? pageNotFound(ref) : error;
@@ -196,8 +290,11 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext) {
             append_to_section: `Added to the section "${section}" in`,
           };
           return {
-            text: `${verb[mode]} "${updated.title}".\nid: ${updated.id}\nurl: ${url}${wikiLinkNote(updated.wikiLinks)}`,
+            text:
+              `${verb[mode]} "${updated.title}".\nid: ${updated.id}\nurl: ${url}${wikiLinkNote(updated.wikiLinks)}` +
+              (updated.redacted ? `\n${redactionNote(updated.redacted)}` : ""),
             structured: {
+              status: "done" as const,
               id: updated.id,
               title: updated.title,
               url,
@@ -208,9 +305,11 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext) {
               },
               private: isPrivate,
               version: updated.version,
+              proposal: null,
               links: updated.wikiLinks,
             },
             target: { type: "page", id: updated.id, label: updated.title },
+            ...(updated.redacted ? { metadata: { redacted: updated.redacted } } : {}),
             private: isPrivate,
           };
         },

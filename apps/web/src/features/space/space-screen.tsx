@@ -2,7 +2,7 @@ import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { EmptyState } from "@octavo/ui/empty-state";
 import { SpaceTile } from "@octavo/ui/space-tile";
-import { FileText, GearSix, LockSimple, Plus } from "@phosphor-icons/react";
+import { FileText, GearSix, LockSimple, Plus, UsersThree } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -10,13 +10,15 @@ import { TimeAgo } from "#/components/shell/time-ago.tsx";
 import { usePageActions } from "#/components/shell/page-actions.ts";
 import { buildTree, type TreeNode } from "#/components/shell/page-tree.ts";
 import { TopBar } from "#/components/shell/top-bar.tsx";
+import { SpaceAccessDialog } from "#/features/access/space-access-dialog.tsx";
 import { orpc } from "#/lib/orpc.ts";
 import { SpaceDialog } from "./space-dialog.tsx";
 
-const ROLE_LABEL = {
-  viewer: "You can view",
-  editor: "You can edit",
-  manager: "You manage this space",
+const ACCESS_LABEL = {
+  read: "You can read",
+  comment: "You can comment",
+  edit: "You can edit",
+  manage: "You manage this space",
 } as const;
 
 function Rows({ nodes, depth }: { nodes: TreeNode[]; depth: number }) {
@@ -34,7 +36,11 @@ function Rows({ nodes, depth }: { nodes: TreeNode[]; depth: number }) {
             ) : (
               <FileText size={16} className="shrink-0 text-subtle group-hover:text-muted" />
             )}
-            <span className="min-w-0 flex-1 truncate text-fg">{node.title || "Untitled"}</span>
+            <span className="min-w-0 truncate text-fg">{node.title || "Untitled"}</span>
+            {node.restricted ? (
+              <LockSimple size={13} weight="bold" aria-label="Restricted" className="shrink-0 text-subtle" />
+            ) : null}
+            <span className="flex-1" />
             {node.status === "draft" ? <Badge>Draft</Badge> : null}
             <TimeAgo date={node.updatedAt} className="shrink-0 text-xs text-subtle" />
           </Link>
@@ -50,10 +56,10 @@ export function SpaceScreen({ slug }: { slug: string }) {
   const { data: pages } = useSuspenseQuery(orpc.page.tree.queryOptions({ input: { spaceId: space.id } }));
   const { createChild } = usePageActions(space.id);
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const tree = buildTree(pages);
-  const canEdit = space.role !== "viewer";
 
-  const newPage = canEdit ? (
+  const newPage = space.canEdit ? (
     <Button variant="primary" disabled={createChild.isPending} onClick={() => createChild.mutate(null)}>
       <Plus size={16} />
       New page
@@ -68,11 +74,17 @@ export function SpaceScreen({ slug }: { slug: string }) {
           { label: space.name, leading: <SpaceTile color={space.color} icon={space.icon} size={18} /> },
         ]}
         actions={
-          space.role === "manager" ? (
-            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-              <GearSix size={16} />
-              Space settings
-            </Button>
+          space.canManage ? (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setSharing(true)}>
+                <UsersThree size={16} />
+                Access
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+                <GearSix size={16} />
+                Space settings
+              </Button>
+            </>
           ) : null
         }
       />
@@ -85,15 +97,15 @@ export function SpaceScreen({ slug }: { slug: string }) {
               <p className="mt-3 max-w-prose text-md text-muted">{space.description}</p>
             ) : null}
             <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
-              {space.visibility === "private" ? (
+              {space.defaultAccess === "none" ? (
                 <span className="inline-flex items-center gap-1">
-                  <LockSimple size={13} /> Private
+                  <LockSimple size={13} /> Invited only
                 </span>
               ) : null}
               <span>
                 {space.pageCount} {space.pageCount === 1 ? "page" : "pages"}
               </span>
-              <span>{ROLE_LABEL[space.role]}</span>
+              <span>{ACCESS_LABEL[space.access]}</span>
             </p>
           </div>
           {tree.length ? <div className="shrink-0">{newPage}</div> : null}
@@ -113,6 +125,7 @@ export function SpaceScreen({ slug }: { slug: string }) {
         </section>
       </div>
       {editing ? <SpaceDialog space={space} open onOpenChange={setEditing} /> : null}
+      {sharing ? <SpaceAccessDialog space={space} open onOpenChange={setSharing} /> : null}
     </>
   );
 }

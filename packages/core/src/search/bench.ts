@@ -21,14 +21,14 @@ import {
   page,
   pageChunk,
   space,
-  spaceMember,
+  spaceGrant,
   user,
   workspaceSettings,
 } from "@octavo/db/schema";
 import { env } from "@octavo/env";
 import { resolveFromRoot } from "@octavo/env/paths";
 import { createId } from "@paralleldrive/cuid2";
-import { and, count, eq, isNotNull, sql } from "drizzle-orm";
+import { and, count, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { excerptOf, markdownToTiptap } from "../markdown.ts";
 import { type Principal, principalFromSession } from "../principal.ts";
 import { MORE_PAGES } from "../seed/more-pages.ts";
@@ -158,28 +158,29 @@ async function buildWorkspace(): Promise<string> {
     organizationId: orgId,
     name: `${pick(TEAMS)} ${pick(SITES)} ${i}`,
     slug: `space-${i}`,
-    visibility: (i % 3 === 0 ? "private" : "workspace") as "private" | "workspace",
+    defaultAccess: (i % 3 === 0 ? "none" : "edit") as "none" | "edit",
   }));
   await db.insert(space).values(shared);
   const memberships = shared
-    .filter((s) => s.visibility === "private")
+    .filter((s) => s.defaultAccess === "none")
     .flatMap((s) =>
       [...new Set(Array.from({ length: 5 + Math.floor(random() * 25) }, () => pick(users).id))].map(
         (userId) => ({
           spaceId: s.id,
-          userId,
-          role: "editor" as const,
+          subjectType: "user" as const,
+          subjectId: userId,
+          level: "edit" as const,
         }),
       ),
     );
-  await db.insert(spaceMember).values(memberships);
+  await db.insert(spaceGrant).values(memberships);
   const personal = users.map((u, i) => ({
     id: createId(),
     organizationId: orgId,
     name: "My notes",
     slug: `notes-${i}`,
     kind: "personal" as const,
-    visibility: "private" as const,
+    defaultAccess: "none" as const,
     ownerId: u.id,
   }));
   for (let i = 0; i < personal.length; i += 200) await db.insert(space).values(personal.slice(i, i + 200));
@@ -294,9 +295,9 @@ console.info(
 
 async function principal(role: string, privateSpaces: "most" | "few" | "none"): Promise<Principal> {
   const rows = await db
-    .select({ id: member.userId, spaces: sql<number>`count(${spaceMember.spaceId})`.mapWith(Number) })
+    .select({ id: member.userId, spaces: sql<number>`count(${spaceGrant.spaceId})`.mapWith(Number) })
     .from(member)
-    .leftJoin(spaceMember, eq(spaceMember.userId, member.userId))
+    .leftJoin(spaceGrant, and(eq(spaceGrant.subjectType, "user"), eq(spaceGrant.subjectId, member.userId)))
     .innerJoin(
       space,
       and(eq(space.organizationId, orgId), eq(space.kind, "personal"), eq(space.ownerId, member.userId)),
@@ -323,7 +324,7 @@ const [bigSpace] = await db
   .select({ id: page.spaceId, pages: count() })
   .from(page)
   .innerJoin(space, eq(space.id, page.spaceId))
-  .where(and(eq(page.organizationId, orgId), eq(space.visibility, "workspace"), eq(space.kind, "standard")))
+  .where(and(eq(page.organizationId, orgId), ne(space.defaultAccess, "none"), eq(space.kind, "standard")))
   .groupBy(page.spaceId)
   .orderBy(sql`count(*) desc`)
   .limit(1);

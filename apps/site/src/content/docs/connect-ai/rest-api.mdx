@@ -34,7 +34,7 @@ Send it as `Authorization: Bearer oct_…` (or `X-API-Key`). A key acts as its c
 | --- | --- | --- |
 | Read only | `wiki:read` | List spaces and pages; read pages, versions and comments; search |
 | Read and write | `wiki:read`, `wiki:write` | Also create, edit, move, publish and trash pages, and comment. Needs **Allow AI to write** and edit rights in the space. |
-| Private notes and AI memory | adds `notes` | Read and search your private notes and memory. Writing there needs **AI memory** on for the workspace and for you, not `wiki:write`. |
+| Private notes and AI memory | adds `notes` | Read and search your private notes, and your memory while **AI memory** is on. Writing there needs **AI memory** on for the workspace and for you, not `wiki:write`. |
 
 Keys made before the `notes` scope existed do not have it; create a new key.
 
@@ -174,4 +174,4 @@ Turning your own AI memory on or off works only from the browser, not with a key
 | 409 | `CONFLICT` | Changed since you read it |
 | 429 | | Too many requests: back off, increasing the wait on each 429; pause between requests in long jobs |
 
-Searches and every change to shared pages made with a key are in the [audit log](/docs/security/audit-log/) with the key's name and owner. Changes to private notes are not logged, and searches that reach them leave out the search words. Plain reads are not logged one by one.
+Searches and every change to shared pages made with a key are in the [audit log](/docs/security/audit-log/) with the key's name and owner. Calls that read or change your private notes or memory are logged like MCP tool calls, with action, client, outcome and counts but no ids, titles or words, and appear in your **AI activity**; searches that reach them leave out the search words. Other plain reads are not logged one by one.

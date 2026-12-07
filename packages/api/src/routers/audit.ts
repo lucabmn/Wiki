@@ -11,11 +11,11 @@ const ACTOR_TYPES = ["user", "api_key", "oauth_client", "system"] as const;
 export const AUDIT_GROUPS = {
   sign_in: ["auth."],
   security: ["security."],
-  members: ["member."],
+  members: ["member.", "group."],
   sso: ["sso."],
   content: ["page.", "space.", "comment.", "file."],
-  ai: ["ai."],
-  api: ["api_key.", "integration.", "oauth."],
+  ai: ["ai.", "proposal."],
+  api: ["api_key.", "integration.", "oauth.", "webhook."],
   workspace: ["workspace.", "settings.", "search.", "audit."],
 } as const;
 type AuditGroup = keyof typeof AUDIT_GROUPS;

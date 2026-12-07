@@ -6,7 +6,7 @@ description: What your assistant remembers about you, stored as pages only you c
 AI memory is what a connected assistant keeps about you between conversations: your role, how you like answers, decisions and where ongoing work stands. Each entry is a page in your [private notes](/docs/writing/private-notes/), visible only to you. Nobody else in the workspace can open it, workspace owners and admins included.
 
 <Figure caption="My notes › AI memory: every entry, with the client that wrote it.">
-  <Shot name="21-ai-memory" alt="The AI memory page in Octavo, marked Only you with 8 entries and an On switch. A search field, a sort menu set to Last changed and a client filter set to All clients sit above a list of entries such as Line health board, Ongoing: orchard tier pricing change and Decision: release cadence stays weekly for now, each with its first line, via Claude and a time." />
+  <Shot name="21-ai-memory" alt="The AI memory page in Octavo, marked Only you with its number of entries and an On switch, with Import, What your AI sees and Privacy & data at the top. A Last conversation card with the latest handoff sits above a search field, the menus Newest, All clients and Filter, and kind chips such as Preference, Fact and Handoff. Below, a timeline starts with the Pinned entries; each entry shows its title, kind, Written by Claude, the time, its first line and its tags." />
 </Figure>
 
 ## How an assistant uses it
@@ -15,8 +15,8 @@ Through three [MCP tools](/docs/connect-ai/mcp-tools/), available only to a conn
 
 | Tool | Does |
 | --- | --- |
-| `recall` | Without a query: an index of your memories, newest first. With a query: searches memory and private notes |
-| `remember` | Saves one topic per entry. With an entry's id it replaces that entry's text; with a title that already exists it adds to that entry |
+| `recall` | Without a query: an index of your memories, newest first, with each entry's kind and size. With `around`: the entries written just before and after one. With a query: searches memory and private notes |
+| `remember` | Saves one topic per entry, with a kind (preference, fact, decision, status, pitfall, how-to, handoff) and up to five tags. With an entry's id it replaces that entry's text; with a title that already exists it adds to that entry. Secrets are removed before anything is saved |
 | `forget` | Moves an entry to your trash |
 
 Octavo's instructions ask the assistant to call `recall` at the start of a conversation and to remember stable facts, preferences, decisions and ongoing work on its own, never passwords, keys or other secrets, one-off details, or what the wiki already says. It may also keep your private notes up to date without being asked; in the shared wiki it writes only when you ask.
@@ -31,31 +31,40 @@ The tools and instructions were tested with the MCP SDK. When Claude or Langdock
 | --- | --- |
 | No `notes` scope | Nothing in your private notes. They do not exist for it |
 | `notes`, AI memory on | Read and search your notes and memory, save and change memories, write private notes |
-| `notes`, AI memory off | Read and search your notes and memory, but not write there |
+| `notes`, AI memory off | Read and search your other private notes, but not write there. Memory entries do not exist for it |
+| `notes`, AI memory not turned on yet | Read and search your other private notes. `recall` lists nothing and `remember` stores nothing; both tell the assistant how you turn memory on |
 
 You choose the scope when connecting: the consent screen lists **Read and add to your private notes and AI memory** with its own **Allow this** box ([Claude](/docs/connect-ai/claude/#the-consent-screen)), and the API key dialog has a **Private notes and AI memory** box ([REST API](/docs/connect-ai/rest-api/#create-a-key)). Connections and keys made before this existed do not have it: reconnect or create a new key. **Settings › Integrations** marks connections that have it with **My notes**.
 
 ## See, edit and delete
 
-Open **AI memory** at the top of **My notes**. Search entries, sort by **Last changed**, **Newest** or **Title**, and filter by the client that wrote them. Each entry shows its first line, the client ("via Claude") and when.
+Open **AI memory** at the top of **My notes**. Search entries, sort by **Newest**, **Last changed** or **Title**, filter by the client that wrote them, or by kind with the chips below. **Filter** shows only **Pinned** entries or those **Hidden from AI**, or the entries with one tag. Each entry shows its kind, who wrote it ("Written by Claude", "Written by Claude · edited by you", or "via Import"), when, and for entries that expire "Expires in 12 days" or "Expired".
 
-- Open an entry to read it; the pencil opens it in the [editor](/docs/writing/editor/).
-- The trash icon deletes it. **Undo** in the message brings it back; otherwise restore it from **Trash**.
-- **Publish** turns an entry into a normal page in a shared space; it then stops being a memory.
+- Pinned entries come first, under **Pinned**. The pin next to an entry pins or unpins it.
+- The **⋯** menu of an entry has **Edit** (opens the [editor](/docs/writing/editor/)), **Pin**, **Hide from AI** / **Show to AI**, **Add tags** / **Edit tags** (up to five), **Keep, no expiry** for entries that expire, and **Delete**. **Undo** in the message brings a deleted entry back; otherwise restore it from **Trash**.
+- Clicking a tag shows the entries with that tag.
+- **Last conversation** above the list opens the newest handoff of the last 14 days: where your last longer conversation with an assistant left off.
+- Entries an assistant saves while the page is open appear without reloading, briefly highlighted.
+- **What your AI sees** shows the index an assistant gets from `recall`: hidden and expired entries are not in it.
+- **Import** takes what ChatGPT or Claude remember about you (pasted, or a .txt, .md or .json file). You review every entry before anything is saved; duplicates and empty entries are left out unless you check them.
+- **Privacy & data** has the download, auto-delete, notices, the AI activity log and **Delete all memory** ([details](/docs/connect-ai/memory-privacy/#the-controls)).
+- **Publish** on an entry's page turns it into a normal page in a shared space; it then stops being a memory.
 
 Memories stay out of **Recently updated** on Home and out of **Activity**.
 
-## Switch it off
+## Turn it on or off
 
 | Switch | Where | Who | Effect |
 | --- | --- | --- | --- |
-| Your own | The switch on the AI memory page, or **Settings › Profile › AI memory › Let AI remember** | Each person | Assistants can no longer write to your private notes |
-| Workspace | **Settings › Integrations › Permissions › AI memory** | Owners and admins | Nobody's assistant can write to private notes, and nobody can turn their own switch back on |
+| Your own | The switch on the AI memory page, or **Settings › Profile › AI memory › Let AI remember** | Each person | Assistants no longer see your memory entries and can no longer write to your private notes |
+| Workspace | **Settings › Integrations › Permissions › AI memory** | Owners and admins | The same for everyone, and nobody can turn their own switch back on |
 
-Both are on by default. Off stops writing only: entries already saved stay until you delete them, and a connection with `notes` can still read them. To stop reading too, disconnect the client or revoke the key, or reconnect without the scope.
+The workspace switch is on by default. Your own starts undecided: until you turn it on, assistants store nothing and are asked to check with you first. The AI memory page then asks once, with **Turn on** and **Not now** (which turns it off). Owners and admins can make memory start on for people who have not decided, with **Memory for new people** (**Ask each person** or **On**) under **Settings › Integrations › Permissions**; a choice you made always wins.
+
+Off means off on every path, MCP and REST: entries already saved stay for you until you delete them, but no assistant or key can list, search, read, change or move them, and `recall` says memory is off. Your other private notes stay readable for a connection with `notes`; to stop that too, disconnect the client or revoke the key, or reconnect without the scope.
 
 <Figure caption="Your own switch in Settings › Profile.">
-  <Shot name="23-profile-memory" alt="Octavo's Profile settings with name and email fields and an AI memory section below, holding a switch labelled Let AI remember, Connected AI clients can save notes for you, and an Open link." />
+  <Shot name="23-profile-memory" alt="Octavo's Profile settings with name and email fields and an AI memory section below, holding a switch labelled Let AI remember, Connected AI clients can read and add to your memory, and an Open link." />
 </Figure>
 
 ## What admins can and cannot see
@@ -66,4 +75,6 @@ Both are on by default. Off stops writing only: entries already saved stay until
 | Who turned their own AI memory off | Search words that reached private notes |
 | Which connections have the `notes` scope | Any private note or memory, in the app or through their own assistant |
 
-Memories are stored like every other page: whoever can read the database or its backups can read them.
+Memories are stored like every other page: whoever can read the database or its backups can read them. With an external [embedding provider](/docs/connect-ai/memory-privacy/#embedding-provider) (`EMBEDDING_PROVIDER=openai`), their text and the words of `recall` queries are also sent to that provider.
+
+What pinning, hiding from AI, tags, expiry, the download, auto-delete, the AI activity log and **Delete all memory** do is described in [Privacy and compliance of AI memory](/docs/connect-ai/memory-privacy/).

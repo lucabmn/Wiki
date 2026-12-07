@@ -109,6 +109,23 @@ Referrer-Policy, Permissions-Policy, COOP. Cookies are HttpOnly, SameSite=Lax an
 cookie requests must come from `APP_URL`'s origin. API keys carry the `oct_` prefix and are stored hashed. The audit log
 is append-only. No telemetry; fonts are self-hosted.
 
+## Connecting an AI platform
+
+Octavo hosts no models. AI platforms (Claude, Langdock, your own) connect with the person's rights:
+
+- **MCP** at `/mcp` (OAuth) and the **REST API** at `/api/v1` (API keys `oct_…`, OpenAPI at `/api/v1/openapi.json`).
+- **Approvals.** With "Approve AI changes" on (Settings → Integrations, default), AI page changes in the shared wiki
+  become proposals that the person approves in their Inbox. MCP `create_page`/`update_page` do this on their own;
+  REST clients send `POST /api/v1/proposals`. Private notes and AI memory are written directly.
+- **Change feed.** `GET /api/v1/events?after=<cursor>` lists what changed (ids and types, no content), filtered to
+  what the caller can read (of other spaces only an anonymous `space.access_changed`, so an index knows to re-check);
+  `GET /api/v1/events/latest` returns the current cursor. Events are kept 90 days.
+- **Webhooks.** Admins add HTTPS endpoints under Settings → Integrations. A webhook receives what the admin who
+  created it can read, filtered like the feed. Each change is POSTed as JSON with
+  `Octavo-Signature: t=<unix>,v1=<hex>`, the HMAC-SHA256 of `<t>.<body>` with the webhook's secret. Failed
+  deliveries are retried for about an hour and a half (6 attempts); after 15 failed deliveries in a row the webhook turns
+  itself off.
+
 ## Self-hosting
 
 Production runs as three containers from `deploy/docker-compose.yml`: `app` (Octavo), `db` (PostgreSQL 17 with
@@ -192,6 +209,11 @@ What differs from a server, because a function has no disk and no long-running p
   `EMBEDDING_PROVIDER=openai` with `EMBEDDING_BASE_URL`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` and
   `EMBEDDING_API_KEY`; existing pages are embedded in the background afterwards.
 - Pages are indexed right after the request that saved them instead of by a background worker.
+- Background jobs run in `/api/cron`: set `CRON_SECRET` (16+ characters). The build adds a daily Vercel Cron Job
+  for it (03:15 UTC), which runs the AI memory retention (expired entries to the trash, entries 30 days in the trash
+  deleted) and retries failed webhooks; Vercel sends the secret on its own. Without `CRON_SECRET` retention only runs
+  when someone opens their memory or an AI client recalls it (once a day per function instance).
+- Webhooks are sent right after the change. On a paid plan you can run the cron job every minute for faster retries.
 - Rate limits are counted per function instance.
 
 ## Website and docs

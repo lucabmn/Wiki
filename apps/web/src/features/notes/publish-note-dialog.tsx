@@ -34,7 +34,7 @@ export function PublishNoteDialog({ note, open, onOpenChange }: PublishNoteDialo
   const navigate = useNavigate();
   const spaces = useQuery({ ...orpc.space.list.queryOptions(), enabled: open });
   const targets = useMemo(
-    () => (spaces.data ?? []).filter((s) => s.kind === "standard" && s.role !== "viewer" && !s.archivedAt),
+    () => (spaces.data ?? []).filter((s) => s.kind === "standard" && s.canEdit && !s.archivedAt),
     [spaces.data],
   );
   const [chosenSpace, setSpaceId] = useState<string | null>(null);

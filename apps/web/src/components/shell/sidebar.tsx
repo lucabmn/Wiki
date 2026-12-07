@@ -14,9 +14,10 @@ import {
   SidebarSimple,
   Star,
   Trash,
+  Tray,
   X,
 } from "@phosphor-icons/react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { openCommandPalette } from "#/features/command/command-palette.tsx";
@@ -81,6 +82,24 @@ function RailSpaces() {
   );
 }
 
+/** Inbox with proposals waiting and unread notices; loads after the shell, never blocks it. */
+function InboxItem({ compact }: { compact: boolean }) {
+  const { data } = useQuery({
+    ...orpc.proposals.count.queryOptions(),
+    refetchInterval: 60_000,
+  });
+  const { data: notices } = useQuery({ ...orpc.inbox.unreadCount.queryOptions(), refetchInterval: 60_000 });
+  return (
+    <NavItem
+      icon={Tray}
+      label="Inbox"
+      link={{ to: "/inbox" }}
+      compact={compact}
+      count={(data?.pending ?? 0) + (notices?.count ?? 0)}
+    />
+  );
+}
+
 export function Sidebar({ variant, className }: { variant: SidebarVariant; className?: string }) {
   const { data: workspace } = useSuspenseQuery(orpc.workspace.get.queryOptions());
   const { data: session } = useSuspenseQuery(sessionQuery);
@@ -122,6 +141,7 @@ export function Sidebar({ variant, className }: { variant: SidebarVariant; class
 
       <nav aria-label="Main" className="flex flex-col gap-px">
         <NavItem icon={House} label="Home" link={{ to: "/home" }} exact compact={compact} />
+        <InboxItem compact={compact} />
         <NavItem icon={Star} label="Favorites" link={{ to: "/favorites" }} compact={compact} />
         <NavItem icon={Pulse} label="Activity" link={{ to: "/activity" }} compact={compact} />
       </nav>

@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Database } from "@octavo/db";
-import { file, page } from "@octavo/db/schema";
+import { type AccessLevel, file } from "@octavo/db/schema";
 import { and, eq } from "drizzle-orm";
-import { canEditPages, canReadSpace, type SpaceRole, spaceRoleFor } from "../access.ts";
+import { atLeast, canEditPages, pageAccessFor } from "../access.ts";
 import { appendAudit, type RequestMeta } from "../audit.ts";
 import { forbidden, notFound } from "../errors.ts";
 import type { Principal } from "../principal.ts";
@@ -37,37 +37,41 @@ export const toUploaded = (f: FileRecord): UploadedFile => ({
 
 /**
  * Read access to one file. Same workspace and the read scope always; a file attached to a page
- * additionally needs read access to that page's space (`pageRole` is the caller's role there,
- * null when the space is invisible to them).
+ * additionally needs read access to that page (`pageLevel` is the caller's level in its space, null when
+ * the page is invisible to them, restrictions included).
  */
 export function canReadFile(
   principal: Principal,
   target: { organizationId: string; pageId: string | null },
-  pageRole: SpaceRole | null,
+  pageLevel: AccessLevel | null,
 ): boolean {
   if (target.organizationId !== principal.organizationId) return false;
   if (!principal.scopes.includes("wiki:read")) return false;
-  return target.pageId === null || canReadSpace(pageRole, principal);
+  return target.pageId === null || atLeast(pageLevel, "read");
 }
 
-/** Uploading into a page needs edit rights there; loose uploads need a non-viewer workspace role. */
-export function canUploadFile(principal: Principal, pageRole: SpaceRole | null, hasPage: boolean): boolean {
+/**
+ * Uploading into a page needs edit rights there (and no edit restriction keeping the caller out); loose
+ * uploads need a non-viewer workspace role.
+ */
+export function canUploadFile(
+  principal: Principal,
+  pageLevel: AccessLevel | null,
+  hasPage: boolean,
+  editBlocked = false,
+): boolean {
   if (!principal.scopes.includes("wiki:write")) return false;
-  return hasPage ? canEditPages(pageRole, principal) : principal.role !== "viewer";
+  return hasPage ? canEditPages(pageLevel, principal) && !editBlocked : principal.role !== "viewer";
 }
 
-type PageAccess = { role: SpaceRole | null; isPrivate: boolean };
+type PageAccess = { level: AccessLevel; editBlocked: boolean; isPrivate: boolean };
 
-/** The caller's role in the space of a page of their workspace, or null when the page is missing. */
+/** The caller's access to a page of their workspace (trashed too), or null when it is missing or invisible. */
 async function pageAccess(db: Database, principal: Principal, pageId: string): Promise<PageAccess | null> {
-  const [row] = await db
-    .select({ spaceId: page.spaceId })
-    .from(page)
-    .where(and(eq(page.id, pageId), eq(page.organizationId, principal.organizationId)))
-    .limit(1);
-  if (!row) return null;
-  const access = await spaceRoleFor(db, principal, row.spaceId);
-  return access ? { role: access.role, isPrivate: access.space.kind === "personal" } : null;
+  const access = await pageAccessFor(db, principal, pageId, { trashed: "any" });
+  return access
+    ? { level: access.level, editBlocked: access.editBlocked, isPrivate: access.space.kind === "personal" }
+    : null;
 }
 
 export type UploadInput = { name: string; bytes: Uint8Array; pageId?: string | null };
@@ -82,9 +86,11 @@ export async function uploadFile(
 ): Promise<UploadedFile> {
   const pageId = input.pageId || null;
   const access = pageId ? await pageAccess(db, principal, pageId) : null;
-  const role = access?.role ?? null;
-  if (pageId && role === null) throw notFound("Page");
-  if (!canUploadFile(principal, role, Boolean(pageId))) throw forbidden("You cannot upload files here.");
+  const level = access?.level ?? null;
+  if (pageId && level === null) throw notFound("Page");
+  if (!canUploadFile(principal, level, Boolean(pageId), access?.editBlocked)) {
+    throw forbidden("You cannot upload files here.");
+  }
   if (input.bytes.byteLength > options.maxBytes) {
     throw new UploadRejected(413, `Files can be at most ${Math.floor(options.maxBytes / 1_048_576)} MB.`);
   }
@@ -138,7 +144,7 @@ export async function getFile(db: Database, principal: Principal, id: string): P
     .where(and(eq(file.id, id), eq(file.organizationId, principal.organizationId)))
     .limit(1);
   if (!row) throw notFound("File");
-  const role = row.pageId ? ((await pageAccess(db, principal, row.pageId))?.role ?? null) : null;
-  if (!canReadFile(principal, row, role)) throw notFound("File");
+  const level = row.pageId ? ((await pageAccess(db, principal, row.pageId))?.level ?? null) : null;
+  if (!canReadFile(principal, row, level)) throw notFound("File");
   return row;
 }

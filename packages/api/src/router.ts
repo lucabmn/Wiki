@@ -1,19 +1,25 @@
 import type { InferRouterInputs, InferRouterOutputs, RouterClient } from "@orpc/server";
 import { auditRouter } from "./routers/audit.ts";
 import { commentRouter } from "./routers/comment.ts";
+import { eventsRouter } from "./routers/events.ts";
 import { fileRouter } from "./routers/file.ts";
+import { groupsRouter } from "./routers/groups.ts";
+import { inboxRouter } from "./routers/inbox.ts";
 import { integrationRouter } from "./routers/integration.ts";
 import { meRouter } from "./routers/me.ts";
 import { notesRouter } from "./routers/notes.ts";
 import { pageRouter } from "./routers/page.ts";
+import { proposalsRouter } from "./routers/proposals.ts";
 import { searchRouter } from "./routers/search.ts";
 import { spaceRouter } from "./routers/space.ts";
 import { ssoRouter } from "./routers/sso.ts";
+import { webhooksRouter } from "./routers/webhooks.ts";
 import { workspaceRouter } from "./routers/workspace.ts";
 
 export const router = {
   workspace: workspaceRouter,
   space: spaceRouter,
+  groups: groupsRouter,
   page: pageRouter,
   notes: notesRouter,
   me: meRouter,
@@ -23,6 +29,10 @@ export const router = {
   comment: commentRouter,
   integration: integrationRouter,
   sso: ssoRouter,
+  proposals: proposalsRouter,
+  inbox: inboxRouter,
+  events: eventsRouter,
+  webhooks: webhooksRouter,
 };
 
 export type AppRouter = typeof router;

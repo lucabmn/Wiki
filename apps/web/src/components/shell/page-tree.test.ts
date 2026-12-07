@@ -18,6 +18,7 @@ const page = (id: string, parentId: string | null = null): TreePage => ({
   position: id,
   status: "published",
   isMemory: false,
+  restricted: false,
   updatedAt: new Date(0),
 });
 

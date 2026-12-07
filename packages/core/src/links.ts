@@ -2,7 +2,7 @@ import type { Database } from "@octavo/db";
 import { page, pageLink, type SpaceColor, space, type TiptapNode } from "@octavo/db/schema";
 import { env } from "@octavo/env";
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
-import { readableSpaceCondition } from "./access.ts";
+import { readablePageCondition } from "./access.ts";
 import type { Principal } from "./principal.ts";
 
 const PAGE_PATH = /^\/pages\/([A-Za-z0-9_-]{1,64})(?:[/?#]|$)/;
@@ -111,7 +111,7 @@ export async function linksOf(db: Database, principal: Principal, pageId: string
         or(outgoing, eq(pageLink.targetPageId, pageId)),
         eq(pageLink.organizationId, principal.organizationId),
         isNull(page.deletedAt),
-        readableSpaceCondition(principal),
+        readablePageCondition(principal),
       ),
     )
     .orderBy(asc(page.title))

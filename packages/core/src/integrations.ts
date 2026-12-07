@@ -7,16 +7,18 @@ import {
   auditLog,
   oauthAccessToken,
   oauthClient,
+  oauthConnectionSettings,
   oauthConsent,
   oauthRefreshToken,
+  space,
   user,
   workspaceSettings,
 } from "@octavo/db/schema";
-import { and, desc, eq, isNull, like, sql } from "drizzle-orm";
-import { assert, canManageWorkspace } from "./access.ts";
+import { and, desc, eq, inArray, isNull, like, sql } from "drizzle-orm";
+import { assert, canManageWorkspace, readableSpaceCondition } from "./access.ts";
 import { appendAudit, type RequestMeta } from "./audit.ts";
-import { forbidden, notFound } from "./errors.ts";
-import { parseScopes, type Principal, type Scope } from "./principal.ts";
+import { forbidden, invalid, notFound } from "./errors.ts";
+import { parseScopes, parseSpaceIds, type Principal, principalFromSession, type Scope } from "./principal.ts";
 
 /** Settings screens are for people in a browser, never for API keys or AI clients. */
 function assertSession(principal: Principal) {
@@ -24,6 +26,28 @@ function assertSession(principal: Principal) {
 }
 
 const mayManageOthers = (principal: Principal) => canManageWorkspace(principal);
+
+/**
+ * A credential's space list as given (null: no limit), checked against what the person can read: only shared
+ * spaces they can open in Octavo. A credential can never reach more than its person.
+ */
+export async function checkCredentialSpaces(
+  db: Database,
+  person: Principal,
+  spaceIds: string[] | null | undefined,
+): Promise<string[] | null> {
+  if (spaceIds === null || spaceIds === undefined) return null;
+  const ids = [...new Set(spaceIds)];
+  if (ids.length > 200) throw invalid("Choose at most 200 spaces.");
+  if (!ids.length) return [];
+  const asPerson: Principal = { ...person, via: "session", spaceIds: null };
+  const rows = await db
+    .select({ id: space.id })
+    .from(space)
+    .where(and(inArray(space.id, ids), eq(space.kind, "standard"), readableSpaceCondition(asPerson)));
+  if (rows.length !== ids.length) throw invalid("Choose only shared spaces the person can open in Octavo.");
+  return ids;
+}
 
 // ---------------------------------------------------------------------------
 // OAuth connections (MCP clients such as Claude or Langdock)
@@ -62,6 +86,8 @@ export type Connection = {
   userName: string;
   mine: boolean;
   scopes: Scope[];
+  /** Shared spaces the client may use; null = every space the person can read. */
+  spaceIds: string[] | null;
   connectedAt: Date;
   lastUsedAt: Date | null;
 };
@@ -93,12 +119,21 @@ export async function listConnections(db: Database, principal: Principal): Promi
       userId: user.id,
       userName: user.name,
       scopes: oauthConsent.scopes,
+      spaceIds: oauthConnectionSettings.spaceIds,
       connectedAt: oauthConsent.createdAt,
       lastUsedAt: lastUsed,
     })
     .from(oauthConsent)
     .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
     .innerJoin(user, eq(user.id, oauthConsent.userId))
+    .leftJoin(
+      oauthConnectionSettings,
+      and(
+        eq(oauthConnectionSettings.organizationId, oauthConsent.referenceId),
+        eq(oauthConnectionSettings.userId, oauthConsent.userId),
+        eq(oauthConnectionSettings.clientId, oauthConsent.clientId),
+      ),
+    )
     .where(
       and(
         eq(oauthConsent.referenceId, principal.organizationId),
@@ -115,6 +150,7 @@ export async function listConnections(db: Database, principal: Principal): Promi
     userName: r.userName,
     mine: r.userId === principal.userId,
     scopes: parseScopes(r.scopes),
+    spaceIds: r.spaceIds ?? null,
     connectedAt: r.connectedAt,
     lastUsedAt: r.lastUsedAt ? new Date(r.lastUsedAt) : null,
   }));
@@ -145,6 +181,15 @@ export async function revokeConnection(
   if (!client) throw notFound("Connection");
   const now = new Date();
   await db.delete(oauthConsent).where(grant);
+  await db
+    .delete(oauthConnectionSettings)
+    .where(
+      and(
+        eq(oauthConnectionSettings.organizationId, principal.organizationId),
+        eq(oauthConnectionSettings.userId, input.userId),
+        eq(oauthConnectionSettings.clientId, input.clientId),
+      ),
+    );
   await db
     .update(oauthRefreshToken)
     .set({ revoked: now })
@@ -179,11 +224,75 @@ export async function revokeConnection(
   );
 }
 
+/**
+ * Limits one of your OAuth connections to some shared spaces (null: every space you can read). Admins may
+ * narrow other people's connections too, but only to spaces that person can read.
+ */
+export async function setConnectionSpaces(
+  db: Database,
+  principal: Principal,
+  input: { clientId: string; userId: string; spaceIds: string[] | null },
+  meta?: RequestMeta,
+) {
+  assertSession(principal);
+  if (input.userId !== principal.userId) {
+    assert(mayManageOthers(principal), "Only workspace admins can change other people's connections.");
+  }
+  const [consent] = await db
+    .select({ name: oauthClient.name })
+    .from(oauthConsent)
+    .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
+    .where(
+      and(
+        eq(oauthConsent.clientId, input.clientId),
+        eq(oauthConsent.userId, input.userId),
+        eq(oauthConsent.referenceId, principal.organizationId),
+      ),
+    )
+    .limit(1);
+  if (!consent) throw notFound("Connection");
+  const person =
+    input.userId === principal.userId
+      ? principal
+      : await principalFromSession(db, {
+          userId: input.userId,
+          activeOrganizationId: principal.organizationId,
+        });
+  const spaceIds = await checkCredentialSpaces(db, person, input.spaceIds);
+  await db
+    .insert(oauthConnectionSettings)
+    .values({
+      organizationId: principal.organizationId,
+      userId: input.userId,
+      clientId: input.clientId,
+      spaceIds,
+    })
+    .onConflictDoUpdate({
+      target: [
+        oauthConnectionSettings.organizationId,
+        oauthConnectionSettings.userId,
+        oauthConnectionSettings.clientId,
+      ],
+      set: { spaceIds, updatedAt: new Date() },
+    });
+  await appendAudit(
+    db,
+    principal,
+    {
+      action: "oauth.spaces_set",
+      target: { type: "oauth_client", id: input.clientId, label: consent.name },
+      metadata: { userId: input.userId, spaceIds },
+    },
+    meta,
+  );
+  return { spaceIds };
+}
+
 // ---------------------------------------------------------------------------
 // API keys (created through Better Auth, which stores them hashed)
 // ---------------------------------------------------------------------------
 
-export type ApiKeyMetadata = { organizationId: string; scopes: Scope[] };
+export type ApiKeyMetadata = { organizationId: string; scopes: Scope[]; spaceIds?: string[] | null };
 
 /** Better Auth stores metadata as JSON text (older rows double-encoded). */
 export function parseKeyMetadata(raw: unknown): ApiKeyMetadata | null {
@@ -198,7 +307,11 @@ export function parseKeyMetadata(raw: unknown): ApiKeyMetadata | null {
   if (!value || typeof value !== "object") return null;
   const meta = value as { organizationId?: unknown; scopes?: unknown };
   if (typeof meta.organizationId !== "string") return null;
-  return { organizationId: meta.organizationId, scopes: parseScopes(meta.scopes ?? ["wiki:read"]) };
+  return {
+    organizationId: meta.organizationId,
+    scopes: parseScopes(meta.scopes ?? ["wiki:read"]),
+    spaceIds: parseSpaceIds((meta as { spaceIds?: unknown }).spaceIds),
+  };
 }
 
 /**
@@ -222,6 +335,8 @@ export type ApiKeyRow = {
   name: string;
   start: string | null;
   scopes: Scope[];
+  /** Shared spaces the key may use; null = every space its owner can read. */
+  spaceIds: string[] | null;
   ownerId: string;
   ownerName: string;
   mine: boolean;
@@ -259,6 +374,7 @@ export async function listApiKeys(db: Database, principal: Principal): Promise<A
         name: r.name ?? "Unnamed key",
         start: r.start,
         scopes: meta.scopes,
+        spaceIds: meta.spaceIds ?? null,
         ownerId: r.ownerId,
         ownerName: r.ownerName,
         mine: r.ownerId === principal.userId,
@@ -268,6 +384,46 @@ export async function listApiKeys(db: Database, principal: Principal): Promise<A
       },
     ];
   });
+}
+
+/** Renames one of your keys or changes the spaces it may use (null: no limit). */
+export async function updateApiKey(
+  db: Database,
+  principal: Principal,
+  id: string,
+  input: { name?: string; spaceIds?: string[] | null },
+  meta?: RequestMeta,
+) {
+  const key = (await listApiKeys(db, principal)).find((k) => k.id === id);
+  if (!key) throw notFound("API key");
+  assert(key.mine, "You can only change your own keys. Admins can revoke other people's keys.");
+  const [row] = await db.select({ metadata: apikey.metadata }).from(apikey).where(eq(apikey.id, id)).limit(1);
+  const current = parseKeyMetadata(row?.metadata);
+  if (!current) throw notFound("API key");
+  const spaceIds =
+    input.spaceIds === undefined
+      ? (current.spaceIds ?? null)
+      : await checkCredentialSpaces(db, principal, input.spaceIds);
+  const name = input.name?.trim();
+  await db
+    .update(apikey)
+    .set({
+      metadata: JSON.stringify({ ...current, spaceIds }),
+      ...(name ? { name } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(apikey.id, id));
+  await appendAudit(
+    db,
+    principal,
+    {
+      action: "api_key.update",
+      target: { type: "api_key", id, label: name ?? key.name },
+      metadata: { spaceIds, ...(name ? { renamed: true } : {}) },
+    },
+    meta,
+  );
+  return { ...key, name: name ?? key.name, spaceIds };
 }
 
 export async function revokeApiKey(db: Database, principal: Principal, id: string, meta?: RequestMeta) {
@@ -373,6 +529,7 @@ export async function consentContext(
       aiAccessEnabled: workspaceSettings.aiAccessEnabled,
       aiWriteEnabled: workspaceSettings.aiWriteEnabled,
       aiMemoryEnabled: workspaceSettings.aiMemoryEnabled,
+      aiMemoryDefault: workspaceSettings.aiMemoryDefault,
       personalMemoryEnabled: memberSettings.aiMemoryEnabled,
     })
     .from(member)
@@ -397,8 +554,9 @@ export async function consentContext(
       role: w.role,
       aiAccessEnabled: w.aiAccessEnabled ?? true,
       aiWriteEnabled: w.aiWriteEnabled ?? false,
-      /** Whether an AI client could write memory here: the workspace and the person both allow it. */
-      aiMemoryEnabled: (w.aiMemoryEnabled ?? true) && (w.personalMemoryEnabled ?? true),
+      /** Whether an AI client could write memory here: the workspace allows it and the person turned it on (or the workspace default is on). */
+      aiMemoryEnabled:
+        (w.aiMemoryEnabled ?? true) && (w.personalMemoryEnabled ?? (w.aiMemoryDefault ?? "ask") === "on"),
     })),
   };
 }
