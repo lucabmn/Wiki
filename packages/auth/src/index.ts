@@ -6,6 +6,7 @@ export {
   mcpResource,
   WORKSPACE_CLAIM,
   type Auth,
+  type AuthHooks,
   type AuthSession,
 } from "./server.ts";
 export { sendMail } from "./mail.ts";

@@ -7,11 +7,13 @@ import { Input } from "@octavo/ui/input";
 import { toast } from "@octavo/ui/toast";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { WorkspaceMark } from "#/components/shell/workspace-mark.tsx";
 import { authErrorMessage } from "#/features/auth/auth-call.ts";
 import { slugify } from "#/features/space/space-dialog.tsx";
 import { authClient } from "#/lib/auth-client.ts";
 import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
+import { PictureField } from "./picture-field.tsx";
 import { SettingsPage, SettingsSection } from "./settings-page.tsx";
 
 function DeleteWorkspace({ id, name }: { id: string; name: string }) {
@@ -116,6 +118,19 @@ export function WorkspaceSettings() {
     <SettingsPage title={m.settings_nav_general()}>
       <SettingsSection title={m.settings_workspace_section()}>
         <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
+          <Field label={m.settings_workspace_picture()}>
+            <PictureField
+              target="workspace"
+              preview={<WorkspaceMark name={workspace.name} logo={workspace.logo} size={56} />}
+              removable={Boolean(workspace.logo)}
+              onChanged={() =>
+                Promise.all([
+                  queryClient.invalidateQueries({ queryKey: orpc.workspace.key() }),
+                  queryClient.invalidateQueries({ queryKey: ["workspaces"] }),
+                ])
+              }
+            />
+          </Field>
           <Field label={m.settings_workspace_name()}>
             <Input value={name} maxLength={80} onChange={(e) => setName(e.currentTarget.value)} />
           </Field>

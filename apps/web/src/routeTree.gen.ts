@@ -50,6 +50,8 @@ import { Route as AppSettingsWorkspaceRouteImport } from './routes/_app/settings
 import { Route as AppSpacesIndexRouteImport } from './routes/_app/spaces/index'
 import { Route as AppSpacesSpaceSlugRouteImport } from './routes/_app/spaces/$spaceSlug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiAvatarsIndexRouteImport } from './routes/api/avatars/index'
+import { Route as ApiAvatarsIdRouteImport } from './routes/api/avatars/$id'
 import { Route as ApiFilesIndexRouteImport } from './routes/api/files/index'
 import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
 import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc/$'
@@ -260,6 +262,16 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAvatarsIndexRoute = ApiAvatarsIndexRouteImport.update({
+  id: '/api/avatars/',
+  path: '/api/avatars/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAvatarsIdRoute = ApiAvatarsIdRouteImport.update({
+  id: '/api/avatars/$id',
+  path: '/api/avatars/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFilesIndexRoute = ApiFilesIndexRouteImport.update({
   id: '/api/files/',
   path: '/api/files/',
@@ -325,12 +337,14 @@ export interface FileRoutesByFullPath {
   '/settings/workspace': typeof AppSettingsWorkspaceRoute
   '/spaces/$spaceSlug': typeof AppSpacesSpaceSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/avatars/$id': typeof ApiAvatarsIdRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/spaces/': typeof AppSpacesIndexRoute
+  '/api/avatars/': typeof ApiAvatarsIndexRoute
   '/api/files/': typeof ApiFilesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -371,12 +385,14 @@ export interface FileRoutesByTo {
   '/settings/workspace': typeof AppSettingsWorkspaceRoute
   '/spaces/$spaceSlug': typeof AppSpacesSpaceSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/avatars/$id': typeof ApiAvatarsIdRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
   '/settings': typeof AppSettingsIndexRoute
   '/spaces': typeof AppSpacesIndexRoute
+  '/api/avatars': typeof ApiAvatarsIndexRoute
   '/api/files': typeof ApiFilesIndexRoute
 }
 export interface FileRoutesById {
@@ -420,12 +436,14 @@ export interface FileRoutesById {
   '/_app/settings/workspace': typeof AppSettingsWorkspaceRoute
   '/_app/spaces/$spaceSlug': typeof AppSpacesSpaceSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/avatars/$id': typeof ApiAvatarsIdRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/spaces/': typeof AppSpacesIndexRoute
+  '/api/avatars/': typeof ApiAvatarsIndexRoute
   '/api/files/': typeof ApiFilesIndexRoute
 }
 export interface FileRouteTypes {
@@ -469,12 +487,14 @@ export interface FileRouteTypes {
     | '/settings/workspace'
     | '/spaces/$spaceSlug'
     | '/api/auth/$'
+    | '/api/avatars/$id'
     | '/api/files/$id'
     | '/api/rpc/$'
     | '/api/v1/$'
     | '/api/v1/openapi.json'
     | '/settings/'
     | '/spaces/'
+    | '/api/avatars/'
     | '/api/files/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -515,12 +535,14 @@ export interface FileRouteTypes {
     | '/settings/workspace'
     | '/spaces/$spaceSlug'
     | '/api/auth/$'
+    | '/api/avatars/$id'
     | '/api/files/$id'
     | '/api/rpc/$'
     | '/api/v1/$'
     | '/api/v1/openapi.json'
     | '/settings'
     | '/spaces'
+    | '/api/avatars'
     | '/api/files'
   id:
     | '__root__'
@@ -563,12 +585,14 @@ export interface FileRouteTypes {
     | '/_app/settings/workspace'
     | '/_app/spaces/$spaceSlug'
     | '/api/auth/$'
+    | '/api/avatars/$id'
     | '/api/files/$id'
     | '/api/rpc/$'
     | '/api/v1/$'
     | '/api/v1/openapi.json'
     | '/_app/settings/'
     | '/_app/spaces/'
+    | '/api/avatars/'
     | '/api/files/'
   fileRoutesById: FileRoutesById
 }
@@ -588,10 +612,12 @@ export interface RootRouteChildren {
   InviteInvitationIdRoute: typeof InviteInvitationIdRoute
   OauthConsentRoute: typeof OauthConsentRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiAvatarsIdRoute: typeof ApiAvatarsIdRoute
   ApiFilesIdRoute: typeof ApiFilesIdRoute
   ApiRpcSplatRoute: typeof ApiRpcSplatRoute
   ApiV1SplatRoute: typeof ApiV1SplatRoute
   ApiV1OpenapiDotjsonRoute: typeof ApiV1OpenapiDotjsonRoute
+  ApiAvatarsIndexRoute: typeof ApiAvatarsIndexRoute
   ApiFilesIndexRoute: typeof ApiFilesIndexRoute
 }
 
@@ -884,6 +910,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/avatars/': {
+      id: '/api/avatars/'
+      path: '/api/avatars'
+      fullPath: '/api/avatars/'
+      preLoaderRoute: typeof ApiAvatarsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/avatars/$id': {
+      id: '/api/avatars/$id'
+      path: '/api/avatars/$id'
+      fullPath: '/api/avatars/$id'
+      preLoaderRoute: typeof ApiAvatarsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/files/': {
       id: '/api/files/'
       path: '/api/files'
@@ -1007,10 +1047,12 @@ const rootRouteChildren: RootRouteChildren = {
   InviteInvitationIdRoute: InviteInvitationIdRoute,
   OauthConsentRoute: OauthConsentRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiAvatarsIdRoute: ApiAvatarsIdRoute,
   ApiFilesIdRoute: ApiFilesIdRoute,
   ApiRpcSplatRoute: ApiRpcSplatRoute,
   ApiV1SplatRoute: ApiV1SplatRoute,
   ApiV1OpenapiDotjsonRoute: ApiV1OpenapiDotjsonRoute,
+  ApiAvatarsIndexRoute: ApiAvatarsIndexRoute,
   ApiFilesIndexRoute: ApiFilesIndexRoute,
 }
 export const routeTree = rootRouteImport

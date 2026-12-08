@@ -59,6 +59,7 @@ export type UploadRejection =
   | { reason: "upload.too_large"; maxMb: number }
   | { reason: "upload.type_blocked"; ext: string }
   | { reason: "upload.type_unsupported" }
+  | { reason: "upload.not_an_image" }
   | { reason: "upload.svg_invalid" }
   | { reason: "upload.image_damaged" }
   | { reason: "upload.storage_unavailable" };

@@ -25,6 +25,11 @@
   "shell_workspace_switch_aria": "Workspace: {name}. Workspace wechseln",
   "shell_workspace_settings": "Workspace-Einstellungen",
   "shell_workspace_create": "Workspace erstellen",
+  "shell_workspace_create_title": "Neuer Workspace",
+  "shell_workspace_create_name": "Name",
+  "shell_workspace_create_submit": "Erstellen",
+  "shell_workspace_create_error_name": "Gib dem Workspace einen Namen.",
+  "shell_workspace_create_failed": "Workspace nicht erstellt",
   "shell_workspace_switch_failed": "Workspace konnte nicht gewechselt werden",
   "shell_workspaces_load_failed": "Deine Workspaces konnten nicht geladen werden.",
 

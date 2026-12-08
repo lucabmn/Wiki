@@ -101,6 +101,8 @@
   "errors_webhook_too_many": "Ein Workspace kann höchstens {max} Webhooks haben.",
 
   "errors_workspace_slug_taken": "Diesen URL-Namen verwendet bereits ein anderer Workspace.",
+  "errors_workspace_create_not_allowed": "Du kannst keinen weiteren Workspace erstellen.",
+  "errors_workspace_too_many": "Dir können höchstens {max} Workspaces gehören.",
 
   "errors_url_label_url": "URL",
   "errors_url_label_issuer": "Issuer-URL",
