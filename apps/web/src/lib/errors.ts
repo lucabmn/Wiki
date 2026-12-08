@@ -120,6 +120,8 @@ export const REASON_MESSAGES: { [R in UiErrorReason]: (details: UiErrorDetails[R
   "webhook.too_many": ({ max }) => m.errors_webhook_too_many({ max }),
 
   "workspace.slug_taken": () => m.errors_workspace_slug_taken(),
+  "workspace.create_not_allowed": () => m.errors_workspace_create_not_allowed(),
+  "workspace.too_many": ({ max }) => m.errors_workspace_too_many({ max }),
 
   "url.invalid": (details) => m.errors_url_invalid(named(details)),
   "url.not_https": (details) => m.errors_url_not_https(named(details)),

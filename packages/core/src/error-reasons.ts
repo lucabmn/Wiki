@@ -108,6 +108,8 @@ export type UiErrorDetails = {
   "webhook.too_many": { max: number };
 
   "workspace.slug_taken": undefined;
+  "workspace.create_not_allowed": undefined;
+  "workspace.too_many": { max: number };
 } & { [K in NotFoundKind as `not_found.${K}`]: undefined } & UrlErrorDetails &
   SsoErrorDetails;
 

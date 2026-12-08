@@ -1,8 +1,8 @@
 import { previewRetentionCap } from "@octavo/core/memory-privacy";
-import { getWorkspace, updateWorkspace } from "@octavo/core/workspace";
+import { createAnotherWorkspace, getWorkspace, updateWorkspace } from "@octavo/core/workspace";
 import { AI_MEMORY_DEFAULTS } from "@octavo/db/schema";
 import { z } from "zod";
-import { adminProcedure, authedProcedure } from "../procedures.ts";
+import { adminProcedure, authedProcedure, sessionProcedure } from "../procedures.ts";
 import { WorkspaceRoleSchema } from "../schemas.ts";
 
 const WorkspaceSchema = z.object({
@@ -11,6 +11,8 @@ const WorkspaceSchema = z.object({
   slug: z.string(),
   logo: z.string().nullable(),
   role: WorkspaceRoleSchema,
+  /** The caller may open a further workspace (always false for API keys and AI clients). */
+  canCreateWorkspace: z.boolean(),
   aiAccessEnabled: z.boolean(),
   aiWriteEnabled: z.boolean(),
   /** AI changes to shared pages wait in the Inbox for approval. */
@@ -28,6 +30,20 @@ export const workspaceRouter = {
     .route({ method: "GET", path: "/workspace", summary: "Current workspace", tags: ["Workspace"] })
     .output(WorkspaceSchema)
     .handler(({ context }) => getWorkspace(context.db, context.principal)),
+
+  create: sessionProcedure
+    .route({
+      method: "POST",
+      path: "/workspaces",
+      summary: "Create another workspace",
+      description: "Browser sessions only. The caller becomes its owner; the session stays in its workspace.",
+      tags: ["Workspace"],
+    })
+    .input(z.object({ name: z.string().trim().min(1).max(80) }))
+    .output(z.object({ id: z.string(), name: z.string(), slug: z.string() }))
+    .handler(({ context, input }) =>
+      createAnotherWorkspace(context.db, context.principal, input, context.meta),
+    ),
 
   update: adminProcedure
     .route({ method: "PATCH", path: "/workspace", summary: "Update workspace settings", tags: ["Workspace"] })

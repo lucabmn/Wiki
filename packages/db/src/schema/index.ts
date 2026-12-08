@@ -1,5 +1,6 @@
 export * from "./auth.ts";
 export * from "./audit.ts";
+export * from "./avatars.ts";
 export * from "./comments.ts";
 export * from "./files.ts";
 export * from "./groups.ts";

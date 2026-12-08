@@ -6,7 +6,7 @@ import { Field } from "@octavo/ui/field";
 import { Input } from "@octavo/ui/input";
 import { Select } from "@octavo/ui/select";
 import { toast } from "@octavo/ui/toast";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { authErrorMessage } from "#/features/auth/auth-call.ts";
@@ -16,6 +16,7 @@ import { authClient } from "#/lib/auth-client.ts";
 import { changeLocale } from "#/lib/locale.ts";
 import { orpc } from "#/lib/orpc.ts";
 import { sessionQuery } from "#/lib/session.ts";
+import { PictureField } from "./picture-field.tsx";
 import { SettingsPage, SettingsSection } from "./settings-page.tsx";
 
 const ROLE_LABEL = {
@@ -81,6 +82,15 @@ export function ProfileSettings() {
   const savedName = session?.user.name ?? "";
   const [name, setName] = useState(savedName);
   const [error, setError] = useState<string | null>(null);
+  // Only decides the wording next to the picture; the page does not wait for it.
+  const { data: avatar } = useQuery(orpc.me.avatar.queryOptions());
+  const image = session?.user.image ?? null;
+
+  async function pictureChanged() {
+    // The session cookie caches the user for a minute: read past it so the new picture shows at once.
+    await authClient.getSession({ query: { disableCookieCache: true } });
+    await queryClient.invalidateQueries();
+  }
 
   const save = useMutation({
     mutationFn: async (next: string) => {
@@ -109,15 +119,26 @@ export function ProfileSettings() {
     <SettingsPage title={m.settings_nav_profile()}>
       <SettingsSection title={m.settings_profile_details()}>
         <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
-          <div className="flex items-center gap-4">
-            <Avatar name={name || savedName} src={session?.user.image} size={56} />
-            <p className="text-sm text-muted">
-              {m.settings_profile_role_in_workspace({
-                role: ROLE_LABEL[workspace.role](),
-                workspace: workspace.name,
-              })}
-            </p>
-          </div>
+          <PictureField
+            target="me"
+            preview={<Avatar name={name || savedName} src={image} size={56} />}
+            // A Microsoft 365 photo is not the person's to remove here: it would come straight back.
+            removable={Boolean(image) && avatar?.source !== "microsoft"}
+            note={
+              avatar?.source === "microsoft"
+                ? m.settings_profile_picture_microsoft()
+                : avatar?.microsoftLinked
+                  ? m.settings_profile_picture_microsoft_hint()
+                  : undefined
+            }
+            onChanged={pictureChanged}
+          />
+          <p className="text-sm text-muted">
+            {m.settings_profile_role_in_workspace({
+              role: ROLE_LABEL[workspace.role](),
+              workspace: workspace.name,
+            })}
+          </p>
           <Field label={m.settings_profile_name()} error={error ?? undefined}>
             <Input
               value={name}

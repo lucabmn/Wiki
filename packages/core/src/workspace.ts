@@ -1,6 +1,8 @@
+import { createWorkspace } from "@octavo/auth/workspace";
 import type { Database } from "@octavo/db";
-import { type AiMemoryDefault, organization, workspaceSettings } from "@octavo/db/schema";
-import { and, eq, ne } from "drizzle-orm";
+import { type AiMemoryDefault, member, organization, workspaceSettings } from "@octavo/db/schema";
+import { env } from "@octavo/env";
+import { and, count, eq, ne } from "drizzle-orm";
 import { assert, canManageWorkspace } from "./access.ts";
 import { appendAudit, type RequestMeta } from "./audit.ts";
 import { conflict, invalid, notFound } from "./errors.ts";
@@ -42,6 +44,7 @@ export async function getWorkspace(db: Database, principal: Principal) {
     slug: org.slug,
     logo: org.logo ?? null,
     role: principal.role,
+    canCreateWorkspace: canCreateWorkspace(principal),
     aiAccessEnabled: settings.aiAccessEnabled,
     aiWriteEnabled: settings.aiWriteEnabled,
     aiWriteReview: settings.aiWriteReview,
@@ -49,6 +52,54 @@ export async function getWorkspace(db: Database, principal: Principal) {
     aiMemoryDefault: settings.aiMemoryDefault,
     memoryRetentionMaxMonths: settings.memoryRetentionMaxMonths,
   };
+}
+
+/** Workspaces one person may own; keeps a single account from filling an instance. */
+export const MAX_OWNED_WORKSPACES = 10;
+
+/**
+ * Cloud: every person may open further workspaces. Self-hosted: owners and admins only, because everyone
+ * else is on the instance by invitation.
+ */
+export function canCreateWorkspace(
+  principal: Principal,
+  mode: "self-hosted" | "cloud" = env.DEPLOYMENT_MODE,
+): boolean {
+  if (principal.via !== "session") return false;
+  return mode === "cloud" || principal.role === "owner" || principal.role === "admin";
+}
+
+/** A further workspace owned by the caller. The session keeps its workspace; the app switches afterwards. */
+export async function createAnotherWorkspace(
+  db: Database,
+  principal: Principal,
+  input: { name: string },
+  meta?: RequestMeta,
+) {
+  assert(
+    canCreateWorkspace(principal),
+    "workspace.create_not_allowed",
+    "You cannot create another workspace.",
+  );
+  const [owned] = await db
+    .select({ n: count() })
+    .from(member)
+    .where(and(eq(member.userId, principal.userId), eq(member.role, "owner")));
+  if ((owned?.n ?? 0) >= MAX_OWNED_WORKSPACES) {
+    throw conflict("workspace.too_many", `You can own at most ${MAX_OWNED_WORKSPACES} workspaces.`, {
+      max: MAX_OWNED_WORKSPACES,
+    });
+  }
+  const id = await createWorkspace(db, { name: input.name, ownerId: principal.userId });
+  const [org] = await db.select().from(organization).where(eq(organization.id, id)).limit(1);
+  if (!org) throw notFound("workspace");
+  await appendAudit(
+    db,
+    { ...principal, organizationId: id, role: "owner" },
+    { action: "workspace.create", target: { type: "workspace", id, label: org.name } },
+    meta,
+  );
+  return { id: org.id, name: org.name, slug: org.slug };
 }
 
 export async function updateWorkspace(

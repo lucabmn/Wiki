@@ -98,7 +98,15 @@ function assertWorkspaceRole(role: unknown) {
   }
 }
 
-export function createAuth(db: Database) {
+export type AuthHooks = {
+  /**
+   * After a sign-in through an identity provider (Microsoft, SSO), while its access token is fresh. May
+   * return a new picture for the person; it must not throw.
+   */
+  onProviderSignIn?: (userId: string) => Promise<{ image: string | null } | undefined>;
+};
+
+export function createAuth(db: Database, hooks: AuthHooks = {}) {
   const signUpPaths = ["/sign-up/email", "/callback/", "/oauth2/callback/", "/sso/callback/"];
   // Users whose first verified TOTP code switches 2FA on (seen before, recorded after the request).
   const enablingTwoFactor = new Set<string>();
@@ -192,6 +200,16 @@ export function createAuth(db: Database) {
             }
           }
         }
+        const signedIn = ctx.context.newSession;
+        if (hooks.onProviderSignIn && signedIn && /^\/(sso\/)?callback\//.test(ctx.path ?? "")) {
+          const changed = await hooks.onProviderSignIn(signedIn.user.id).catch(() => undefined);
+          if (changed) {
+            // The session cookie caches the user: it must carry the new picture.
+            const user = { ...signedIn.user, image: changed.image };
+            ctx.context.setNewSession({ session: signedIn.session, user });
+            await setSessionCookie(ctx, { session: signedIn.session, user });
+          }
+        }
         let hookCtx = ctx as unknown as HookContext;
         // Endpoints with their own session middleware (organization, passkey) leave the hook context without it.
         if (
@@ -253,6 +271,8 @@ export function createAuth(db: Database) {
             clientSecret: env.ENTRA_CLIENT_SECRET as string,
             tenantId: env.ENTRA_TENANT_ID as string,
             prompt: "select_account",
+            // Octavo fetches the photo itself after sign-in and stores it as a file, not as a data URL.
+            disableProfilePhoto: true,
           },
         }
       : {},

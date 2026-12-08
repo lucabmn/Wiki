@@ -1,9 +1,10 @@
 import { ACTIVITY_TYPES, listActivity } from "@octavo/core/activity";
+import { avatarState } from "@octavo/core/avatars";
 import { listFavorites, recentPages } from "@octavo/core/pages";
-import { user } from "@octavo/db/schema";
+import { AVATAR_SOURCES, user } from "@octavo/db/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { authedProcedure } from "../procedures.ts";
+import { authedProcedure, sessionProcedure } from "../procedures.ts";
 import { PageListItemSchema, SpaceColorSchema, WorkspaceRoleSchema } from "../schemas.ts";
 
 const ActivityEventSchema = z.object({
@@ -47,6 +48,19 @@ export const meRouter = {
         via: principal.via,
       };
     }),
+
+  avatar: sessionProcedure
+    .route({
+      method: "GET",
+      path: "/me/avatar",
+      summary: "Where your picture comes from",
+      description:
+        "`source`: uploaded in Octavo, taken from Microsoft 365, or null without a picture. Upload and remove " +
+        "with `POST` and `DELETE /api/avatars`.",
+      tags: ["Me"],
+    })
+    .output(z.object({ source: z.enum(AVATAR_SOURCES).nullable(), microsoftLinked: z.boolean() }))
+    .handler(({ context }) => avatarState(context.db, context.principal.userId)),
 
   recent: authedProcedure
     .route({ method: "GET", path: "/me/recent", summary: "Pages you opened recently", tags: ["Me"] })

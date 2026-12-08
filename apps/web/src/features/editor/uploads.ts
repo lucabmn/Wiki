@@ -49,10 +49,10 @@ class UploadError extends Error {
   }
 }
 
-type Refusal = { message?: string; data?: { reason?: unknown; maxMb?: unknown; ext?: unknown } };
+export type Refusal = { message?: string; data?: { reason?: unknown; maxMb?: unknown; ext?: unknown } };
 
 /** Our text for a refused upload, by its reason; the server's English text only for a reason without one. */
-function refusalMessage(status: number, body: Refusal | null): string {
+export function refusalMessage(status: number, body: Refusal | null): string {
   const data = body?.data;
   switch (data?.reason) {
     case "upload.empty":
