@@ -23,7 +23,7 @@
     "@paralleldrive/cuid2": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
-    "nodemailer": "^10.6.3",
+    "nodemailer": "^10.6.6",
     "zod": "catalog:"
   },
   "devDependencies": {
