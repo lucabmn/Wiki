@@ -8,10 +8,10 @@ catalogMode: prefer
 
 catalog:
   # Toolchain
-  vite-plus: 1.9.0
+  vite-plus: 1.10.0
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   typescript: ^7.0.2
-  "@types/node": ^26.6.11
+  "@types/node": ^26.6.12
   playwright-core: ^1.65.2
   # Shared runtime
   zod: ^4.6.7
@@ -28,13 +28,13 @@ catalog:
   pg: ^8.23.1
   "@types/pg": ^8.23.1
   # Auth (Better Auth moves as one set)
-  better-auth: 1.7.29
-  "@better-auth/api-key": 1.7.29
-  "@better-auth/cimd": 1.7.29
-  "@better-auth/mcp": 1.7.29
-  "@better-auth/oauth-provider": 1.7.29
-  "@better-auth/passkey": 1.7.29
-  "@better-auth/sso": 1.7.29
+  better-auth: 1.7.30
+  "@better-auth/api-key": 1.7.30
+  "@better-auth/cimd": 1.7.30
+  "@better-auth/mcp": 1.7.30
+  "@better-auth/oauth-provider": 1.7.30
+  "@better-auth/passkey": 1.7.30
+  "@better-auth/sso": 1.7.30
   # API
   "@orpc/client": ^1.17.3
   "@orpc/openapi": ^1.17.3
