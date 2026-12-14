@@ -58,7 +58,7 @@ services:
     #     limits: { cpus: "2", memory: 2g }
 
   db:
-    image: pgvector/pgvector:0.8.7-pg17-trixie
+    image: pgvector/pgvector:1.0.0-pg17-trixie
     <<: *hardening
     restart: unless-stopped
     # Run as the image's postgres user from the start, so the entrypoint needs no capabilities.
@@ -123,7 +123,7 @@ services:
   # Writes octavo-<date>.sql.gz (pg_dump) and files-<date>.tar.gz to the `backups` volume and keeps
   # BACKUP_KEEP_DAYS (default 14) days. Copy that volume off the host; a backup on the same disk is not one.
   backup:
-    image: pgvector/pgvector:0.8.7-pg17-trixie
+    image: pgvector/pgvector:1.0.0-pg17-trixie
     profiles: [backup]
     <<: *hardening
     # Runs as root without capabilities, except reading uploads whatever their file mode.
