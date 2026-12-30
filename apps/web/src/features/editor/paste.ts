@@ -4,6 +4,8 @@
  * Office markup go. Content copied inside Octavo passes through untouched.
  */
 
+import { dateHref, dayOfHref, personHref, personOfHref } from "@octavo/core/chips";
+
 /** Elements removed with their content; Office namespaced tags (o:p, w:sdt) are matched by their colon. */
 const DROP = new Set(["style", "script", "meta", "link", "title", "xml", "template", "colgroup", "col"]);
 const isDropped = (el: Element) => {
@@ -174,8 +176,13 @@ export function htmlHasText(html: string): boolean {
 /** People and dates copied from the read view: back to the links they are stored as. */
 function chipsAsLinks(root: Element) {
   for (const el of Array.from(root.querySelectorAll("span[data-chip]"))) {
+    // Rebuilt from the id or the day: pasted HTML may carry any address.
+    const raw = el.getAttribute("data-href");
+    const [person, day] = [personOfHref(raw), dayOfHref(raw)];
+    const href = person ? personHref(person) : day ? dateHref(day) : null;
+    if (!href) continue;
     const link = root.ownerDocument.createElement("a");
-    link.setAttribute("href", el.getAttribute("data-href") ?? "");
+    link.setAttribute("href", href);
     link.textContent = el.getAttribute("data-label") ?? el.textContent;
     el.replaceWith(link);
   }
