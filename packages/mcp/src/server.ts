@@ -9,6 +9,7 @@ import { MESSAGES } from "./guard.ts";
 import { registerCompanyTools } from "./tools/company.ts";
 import { registerMemoryTools } from "./tools/memory.ts";
 import { registerReadTools } from "./tools/read.ts";
+import { registerTaskTools } from "./tools/tasks.ts";
 import { registerWriteTools } from "./tools/write.ts";
 
 export const SERVER_NAME = "octavo";
@@ -105,7 +106,7 @@ export function serverInstructions(
           "- When the wiki should answer a question about the company but does not, report it once with report_gap, worded generally and without names.",
         ]
       : []),
-    '- For "what changed lately" use recent_changes; to browse use list_spaces and list_pages.',
+    '- For "what changed lately" use recent_changes; to browse use list_spaces and list_pages. For what is to do, by whom and until when, use list_tasks.',
   );
 
   if (notes) {
@@ -159,6 +160,7 @@ export function serverInstructions(
   lines.push(
     "- Edit narrowly: update_page can add to or replace one section by its heading, which keeps everything else exactly as it was. Rewrite a whole page only when asked to.",
     "- Content is Markdown (headings, lists, tables, code blocks, `> [!NOTE]` callouts). Link other pages with [[Page title]].",
+    "- A task is a checklist item that names a person or a day: `- [ ] Send the offer [@Name](/people/<person id>) [15 Jan 2027](/date/2027-01-15)`. The person finds it in their task list. Tick tasks with complete_task, only when they are really done.",
     `- Every change shows in the page history as made by ${person} via ${principal.client ?? "this connection"}.`,
   );
   return lines.join("\n");
@@ -193,6 +195,7 @@ export async function createOctavoMcpServer(ctx: ToolContext): Promise<McpServer
   );
   registerReadTools(server, ctx);
   registerWriteTools(server, ctx);
+  registerTaskTools(server, ctx);
   if (company) registerCompanyTools(server, ctx, company);
   // Without the notes scope the private space does not exist for this caller, so neither do these tools.
   if (hasScope(ctx.principal, "notes")) registerMemoryTools(server, ctx);

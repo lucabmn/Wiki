@@ -78,9 +78,16 @@ const ProposeInput = z.discriminatedUnion("kind", [
           section: z.string().trim().max(300).optional(),
         })
         .optional(),
+      /** One checklist item to tick or reopen, as `GET /tasks` returns it. */
+      task: z
+        .object({ index: z.number().int().min(0), text: z.string().max(100_000), done: z.boolean() })
+        .optional(),
       summary: Summary,
     })
-    .refine((v) => (v.markdown === undefined) !== (v.edit === undefined), "Give either markdown or edit."),
+    .refine(
+      (v) => [v.markdown, v.edit, v.task].filter((given) => given !== undefined).length === 1,
+      "Give either markdown, edit or task.",
+    ),
 ]);
 
 export const proposalsRouter = {

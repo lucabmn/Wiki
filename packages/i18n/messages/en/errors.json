@@ -20,6 +20,8 @@
   "errors_not_found_private_space": "Private space not found.",
   "errors_not_found_proposal": "Proposal not found.",
   "errors_not_found_space": "Space not found.",
+  "errors_not_found_template": "Template not found.",
+  "errors_not_found_read_request": "This page has no read confirmation any more.",
   "errors_not_found_version": "Version not found.",
   "errors_not_found_webhook": "Webhook not found.",
   "errors_not_found_workspace": "Workspace not found.",
@@ -34,6 +36,7 @@
   "errors_comment_resolve_not_allowed": "You cannot resolve this thread.",
 
   "errors_file_upload_not_allowed": "You cannot upload files here.",
+  "errors_file_copy_too_much": "There are too many or too large files here to copy at once.",
 
   "errors_group_name_missing": "A group needs a name.",
   "errors_group_name_too_long": "Group names can be at most {max} characters.",
@@ -85,12 +88,34 @@
   "errors_page_subtree_locked_move": "Some subpages of this page are restricted, so you cannot move it. Ask someone who can edit them, or move them first.",
   "errors_page_changed_elsewhere": "This page was changed by someone else. Reload to see the latest version.",
   "errors_page_shared_into_private": "Shared pages cannot be moved into a private space. Copy what you need into a new note.",
+  "errors_page_duplicate_memory": "Entries of the AI memory cannot be duplicated.",
+  "errors_page_duplicate_too_many": "At most {max} pages can be duplicated at once.",
 
   "errors_proposal_already_decided": "This proposal was already decided.",
 
   "errors_restriction_too_many_subjects": "A restriction can name at most {max} people and groups.",
   "errors_restriction_private_note": "Private notes are only visible to you already.",
   "errors_restriction_not_allowed": "Only space managers, or people allowed to edit this restricted page, can change its restrictions.",
+  "errors_read_request_not_allowed": "Only people who can edit this page can ask others to confirm that they read it.",
+  "errors_read_request_private_note": "Only you can see private notes.",
+  "errors_read_request_nobody": "None of these people can open this page.",
+  "errors_read_request_not_asked": "You no longer need to confirm this page.",
+  "errors_read_request_unchanged": "The page has not changed since people were last asked.",
+  "errors_read_request_outdated": "The page changed in the meantime. Read the new version, then confirm it.",
+  "errors_read_request_reminded_today": "Everyone still open was already notified in the last 24 hours.",
+  "errors_template_name_missing": "A template needs a name.",
+  "errors_template_name_too_long": "The name can be at most {max} characters long.",
+  "errors_template_not_allowed": "Only people who can edit this space can change its templates.",
+  "errors_template_shared_only": "Templates are made from pages in shared spaces, not from private notes.",
+  "errors_template_too_many": "A workspace can have at most {max} templates.",
+
+  "errors_not_found_share": "There is no public link for this page.",
+  "errors_share_private_note": "Private notes cannot be shared by a public link.",
+  "errors_share_not_allowed": "Only people who can edit this page can share it publicly.",
+  "errors_share_off": "Public links are turned off in this workspace.",
+  "errors_share_draft": "Publish the page before you share it.",
+  "errors_share_managers_only": "Only people who manage this space can share this page publicly.",
+  "errors_export_space_too_large": "This space is larger than {maxGb} GB with its files, too large for one ZIP.",
 
   "errors_space_create_not_allowed": "Only editors and admins can create spaces.",
   "errors_space_name_missing": "A space needs a name.",
@@ -184,5 +209,7 @@
   "errors_skill_description_too_long": "At most {max} characters.",
   "errors_skill_name_invalid": "Use lower-case letters, digits and single hyphens, at most {max} characters.",
   "errors_skill_name_taken": "Another skill is already called {name}.",
-  "errors_skill_too_many": "At most {max} skills."
+  "errors_skill_too_many": "At most {max} skills.",
+  "errors_task_changed": "The checklist changed in the meantime. Reload the page.",
+  "errors_task_not_allowed": "You can only tick your own tasks on this page."
 }

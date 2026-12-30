@@ -4,7 +4,7 @@
  * 401 challenge -> protected-resource metadata -> authorization-server metadata -> dynamic client
  * registration -> authorization code + PKCE through the real /login and /oauth/consent pages (Edge via
  * Playwright) -> token -> MCP tool calls, including the memory tools of the `notes` scope -> refresh ->
- * revoke in Settings › Integrations -> calls fail.
+ * revoke in Company AI › Access -> calls fail.
  *
  *   node packages/mcp/scripts/e2e-oauth.ts <base-url> [email] [password] [screenshot-dir]
  *
@@ -126,17 +126,14 @@ for (let attempt = 1; attempt <= 3; attempt++) {
   if (await signedIn) break;
 }
 const settled = (u: URL) => atClaude(u) || at("/oauth/consent")(u) || at("/home")(u);
-if (!settled(new URL(page.url())))
-  await page
-    .waitForURL((u) => atClaude(u) || at("/oauth/consent")(u) || at("/home")(u), {
-      timeout: 30_000,
-      waitUntil: "commit",
-    })
-    .catch(async () => {
-      if (settled(new URL(page.url()))) return; // got there; only the load event never came
-      if (shots) await page.screenshot({ path: `${shots}/oauth-login-stuck.png` });
-      console.error(`after sign-in the browser stayed on ${page.url()}`);
-    });
+// Polled: the page may start the navigation twice, and waitForURL gives up when the first one is aborted.
+for (let waited = 0; waited < 30_000 && !settled(new URL(page.url())); waited += 250) {
+  await page.waitForTimeout(250);
+}
+if (!settled(new URL(page.url()))) {
+  if (shots) await page.screenshot({ path: `${shots}/oauth-login-stuck.png` });
+  console.error(`after sign-in the browser stayed on ${page.url()}`);
+}
 const continued = at("/oauth/consent")(new URL(page.url()));
 check("sign-in continues to /oauth/consent", continued, new URL(page.url()).pathname);
 if (!continued) {
@@ -187,7 +184,7 @@ const session = await mcp(accessToken);
 const tools = await session.listTools();
 check(
   "tools/list with OAuth token (memory tools included)",
-  tools.tools.length === 13 && tools.tools.some((t) => t.name === "recall"),
+  tools.tools.length === 15 && tools.tools.some((t) => t.name === "recall"),
   tools.tools.map((t) => t.name).join(", "),
 );
 check(
@@ -261,8 +258,8 @@ const refreshed = await json(
 );
 check("refresh grant", typeof refreshed.access_token === "string");
 
-// 6. Revoke in Settings › Integrations, then the old tokens stop working.
-await page.goto(new URL("/settings/integrations", baseUrl).toString());
+// 6. Revoke in Company AI › Access, then the old tokens stop working.
+await page.goto(new URL("/ai/access", baseUrl).toString());
 const row = page
   .getByRole("listitem")
   .filter({ hasText: "Claude", has: page.getByRole("button", { name: /^Disconnect/ }) })
@@ -274,7 +271,7 @@ if (shots) {
 await row.getByRole("button", { name: /Disconnect/ }).click();
 await page.getByRole("dialog").getByRole("button", { name: "Disconnect" }).click();
 await row.waitFor({ state: "detached", timeout: 15_000 });
-check("disconnected in Settings › Integrations", true);
+check("disconnected in Company AI › Access", true);
 
 const after = await fetch(mcpUrl, {
   method: "POST",

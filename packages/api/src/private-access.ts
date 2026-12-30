@@ -22,7 +22,9 @@ export type PrivateAccessAction =
   | "ai.list_pages"
   | "ai.page_create"
   | "ai.page_update"
-  | "ai.recent_changes";
+  | "ai.recent_changes"
+  | "ai.list_tasks"
+  | "ai.complete_task";
 
 /** What a call touches: the private space itself, or a page, comment or space that may be the caller's. */
 type Target = { always?: boolean; page?: unknown; comment?: unknown; space?: unknown };

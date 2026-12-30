@@ -1,6 +1,6 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "api_keys_title": "API keys",
+  "api_keys_title": "API & webhooks",
   "api_keys_ai_access_off": "AI access is off. Keys work with the REST API only.",
   "api_keys_list_all": "All keys",
   "api_keys_list_yours": "Your keys",

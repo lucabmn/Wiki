@@ -3,6 +3,7 @@ import { inboxNotice, page, space } from "@octavo/db/schema";
 import { and, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
 import { assert, readablePageCondition } from "./access.ts";
 import { notFound } from "./errors.ts";
+import { queueNoticeMail } from "./notice-mail-queue.ts";
 import { type Principal, workspacePolicy } from "./principal.ts";
 
 /*
@@ -95,7 +96,13 @@ export async function noteMemoryActivity(
   }
 }
 
-export type PageNoticeData = { pageId: string; actor: string; dueOn?: string };
+export type PageNoticeData = {
+  pageId: string;
+  actor: string;
+  dueOn?: string;
+  /** A mention in a comment, not in the page. */
+  inComment?: boolean;
+};
 
 /**
  * One unread notice per person, page and kind: a second mention updates the first. The actor is never
@@ -110,6 +117,7 @@ export async function notifyAboutPage(
     actor: { id: string; name: string };
     userIds: string[];
     dueOn?: string;
+    inComment?: boolean;
   },
 ): Promise<void> {
   const userIds = [...new Set(input.userIds)].filter((id) => id !== input.actor.id);
@@ -119,9 +127,10 @@ export async function notifyAboutPage(
     pageId: input.pageId,
     actor: input.actor.name,
     ...(input.dueOn ? { dueOn: input.dueOn } : {}),
+    ...(input.inComment ? { inComment: true } : {}),
   };
   try {
-    await db
+    const written = await db
       .insert(inboxNotice)
       .values(
         userIds.map((userId) => ({
@@ -143,7 +152,14 @@ export async function notifyAboutPage(
           readAt: null,
           updatedAt: now,
         },
-      });
+      })
+      .returning({ id: inboxNotice.id, count: inboxNotice.count });
+    // Counting starts again once a notice was read, so an unread one is mailed at most once.
+    await queueNoticeMail(
+      db,
+      input.organizationId,
+      written.filter((row) => row.count === 1).map((row) => row.id),
+    );
   } catch (error) {
     console.warn("[octavo] notice skipped", error);
   }
@@ -203,15 +219,18 @@ const PAGE_WORDING: Record<PageNoticeKind, (actor: string, title: string) => str
 const isPageNotice = (kind: string): kind is PageNoticeKind =>
   (PAGE_NOTICE_KINDS as readonly string[]).includes(kind);
 
+export const pageNoticeLink = (kind: PageNoticeKind, { pageId, inComment }: PageNoticeData) =>
+  `/pages/${pageId}${kind === "comment.new" || inComment ? "#comments" : ""}`;
+
 const wordingOf = (
   row: typeof inboxNotice.$inferSelect,
   pageTitle: string | null,
 ): { title: string; link: string } => {
   if (isPageNotice(row.kind)) {
-    const { actor, pageId } = row.data as PageNoticeData;
+    const data = row.data as PageNoticeData;
     return {
-      title: PAGE_WORDING[row.kind](actor, pageTitle || "Untitled"),
-      link: `/pages/${pageId}${row.kind === "comment.new" ? "#comments" : ""}`,
+      title: PAGE_WORDING[row.kind](data.actor, pageTitle || "Untitled"),
+      link: pageNoticeLink(row.kind, data),
     };
   }
   if (row.kind === REVIEW_DUE_NOTICE)

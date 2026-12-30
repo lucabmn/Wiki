@@ -20,6 +20,8 @@ import {
   trashPage,
   updatePage,
 } from "@octavo/core/pages";
+import { duplicatePage, MAX_DUPLICATE_PAGES } from "@octavo/core/duplicate";
+import { defaultStorage } from "@octavo/core/files/copy";
 import {
   getPageRestrictions,
   MAX_RESTRICTION_SUBJECTS,
@@ -229,6 +231,23 @@ export const pageRouter = {
     .output(PageRecordSchema.optional())
     .handler(({ context, input: { id, ...rest } }) =>
       movePage(context.db, context.principal, id, rest, context.meta),
+    ),
+
+  duplicate: contentWriteProcedure
+    .route({
+      method: "POST",
+      path: "/pages/{id}/duplicate",
+      summary: "Copy a page right behind the original",
+      description:
+        "Copies title, icon, content, files and restrictions; with `withSubpages` also the subpages you can " +
+        `read (at most ${MAX_DUPLICATE_PAGES} pages). Nobody is notified.`,
+      tags: ["Pages"],
+    })
+    .input(Id.extend({ title: z.string().max(200).optional(), withSubpages: z.boolean().optional() }))
+    .use(privateAccess({ action: "ai.page_create", target: (input) => ({ page: input.id }) }))
+    .output(z.object({ page: PageWriteSchema, count: z.number().int() }))
+    .handler(({ context, input: { id, ...rest } }) =>
+      duplicatePage(context.db, defaultStorage(), context.principal, id, rest, context.meta),
     ),
 
   publish: contentWriteProcedure

@@ -1,5 +1,6 @@
 import { ACTIVITY_TYPES, listActivity } from "@octavo/core/activity";
 import { avatarState } from "@octavo/core/avatars";
+import { getNotificationSettings, setNotificationSettings } from "@octavo/core/notice-mail";
 import { listFavorites, recentPages } from "@octavo/core/pages";
 import { AVATAR_SOURCES, user } from "@octavo/db/schema";
 import { eq } from "drizzle-orm";
@@ -20,6 +21,11 @@ const ActivityEventSchema = z.object({
     icon: z.string(),
     color: SpaceColorSchema,
   }),
+});
+
+const NotificationSettingsSchema = z.object({
+  /** Mails about mentions, tasks, comments and read requests. */
+  emailNotices: z.boolean(),
 });
 
 export const meRouter = {
@@ -61,6 +67,22 @@ export const meRouter = {
     })
     .output(z.object({ source: z.enum(AVATAR_SOURCES).nullable(), microsoftLinked: z.boolean() }))
     .handler(({ context }) => avatarState(context.db, context.principal.userId)),
+
+  notifications: sessionProcedure
+    .route({ method: "GET", path: "/me/notifications", summary: "Your notification settings", tags: ["Me"] })
+    .output(NotificationSettingsSchema)
+    .handler(({ context }) => getNotificationSettings(context.db, context.principal)),
+
+  setNotifications: sessionProcedure
+    .route({
+      method: "PATCH",
+      path: "/me/notifications",
+      summary: "Change your notification settings",
+      tags: ["Me"],
+    })
+    .input(NotificationSettingsSchema)
+    .output(NotificationSettingsSchema)
+    .handler(({ context, input }) => setNotificationSettings(context.db, context.principal, input)),
 
   recent: authedProcedure
     .route({ method: "GET", path: "/me/recent", summary: "Pages you opened recently", tags: ["Me"] })

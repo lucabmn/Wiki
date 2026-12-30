@@ -865,6 +865,8 @@ const NOTE_TOOLS = [
   "ai.page_update",
   "ai.list_pages",
   "ai.recent_changes",
+  "ai.list_tasks",
+  "ai.complete_task",
 ];
 const PERSON_ACTIONS = ["memory.import", "memory.erase_all"];
 
@@ -903,7 +905,10 @@ function accessEntryOf(row: typeof auditLog.$inferSelect): MemoryAccessEntry {
     case "ai.page_create":
       return { ...base, action: "create", count: 1 };
     case "ai.page_update":
+    case "ai.complete_task":
       return { ...base, action: "update", count: 1 };
+    case "ai.list_tasks":
+      return { ...base, action: "list", count: num(m.privateCount) ?? num(m.resultCount) };
     case "ai.list_pages":
       return { ...base, action: "list", count: num(m.resultCount) };
     case "ai.recent_changes":

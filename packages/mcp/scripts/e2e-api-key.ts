@@ -57,8 +57,8 @@ check("protocol version negotiated", true, writer.client.getNegotiatedProtocolVe
 const { tools } = await writer.client.listTools();
 const hasNotes = tools.some((t) => t.name === "recall");
 check(
-  `lists ${hasNotes ? 13 : 10} tools`,
-  tools.length === (hasNotes ? 13 : 10),
+  `lists ${hasNotes ? 15 : 12} tools`,
+  tools.length === (hasNotes ? 15 : 12),
   tools.map((t) => t.name).join(", "),
 );
 check("instructions present", (writer.client.getInstructions() ?? "").includes("search"));
@@ -125,7 +125,7 @@ if (skillName) {
   const { prompts } = await writer.client.listPrompts();
   check("skills are prompts too", prompts.length === skills.length);
   const prompt = await writer.client.getPrompt({ name: skillName, arguments: { request: "Test" } });
-  check("prompt carries the skill", JSON.stringify(prompt.messages).includes(`name: \\\"${skillName}`));
+  check("prompt carries the skill", JSON.stringify(prompt.messages).includes(`name: \\"${skillName}`));
   const uri = `skill://octavo/${skillName}/SKILL.md`;
   const file = await writer.client.readResource({ uri });
   check("skill file over the extension", JSON.stringify(file.contents).includes(skillName), uri);

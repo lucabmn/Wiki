@@ -27,7 +27,14 @@ export const LOCALE_NAMES: Record<Locale, string> = { de: "Deutsch", en: "Englis
 
 // Last entry of the strategy in project.inlang/paraglide.config.ts. Outside a request (jobs, scripts, tests)
 // the server resolves through the client handlers, so both are registered.
-defineCustomClientStrategy("custom-default", { getLocale: () => DEFAULT_LOCALE, setLocale: () => {} });
+// Not every package that imports this knows the DOM types.
+const browser = globalThis as { document?: { documentElement: { lang: string } } };
+// In the browser the page's own language comes first: public pages follow the visitor's browser settings, which
+// only the server saw (apps/web/src/server/locale.ts).
+defineCustomClientStrategy("custom-default", {
+  getLocale: () => asLocale(browser.document?.documentElement.lang) ?? DEFAULT_LOCALE,
+  setLocale: () => {},
+});
 defineCustomServerStrategy("custom-default", { getLocale: () => DEFAULT_LOCALE });
 
 /** Narrows a stored value (user record, cookie) to a locale this build knows. */

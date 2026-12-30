@@ -3,8 +3,8 @@
   "ai_tab_connect": "Connect",
   "ai_tab_profile": "Company profile",
   "ai_tab_skills": "Skills",
-  "ai_tab_knowledge": "Checked pages",
-  "ai_tab_gaps": "Missing knowledge",
+  "ai_tab_knowledge": "Knowledge",
+  "ai_tab_gaps": "Unanswered questions",
   "ai_tabs_aria": "Company AI sections",
   "ai_tab_count_aria": "{label}, {count} to do",
   "ai_setup_title": "Setup",
@@ -14,12 +14,11 @@
   "ai_setup_skill": "Create the first skill",
   "ai_setup_connect": "Connect your AI",
   "ai_setup_team": "Invite your team",
-  "ai_setup_done_prefix": "Done:",
+
   "ai_setup_home": "Set up your company AI",
   "ai_setup_home_hide": "Hide",
   "ai_connect_title": "Which AI do you use?",
   "ai_connected_title": "Connected",
-  "ai_connect_settings": "AI settings",
   "ai_try_title": "Then ask your AI",
   "ai_try_company": "What do you know about our company?",
   "ai_try_skills": "Which skills does our wiki have?",
@@ -119,9 +118,6 @@
   "ai_knowledge_attention": "Check again",
   "ai_knowledge_unchecked": "Never checked",
   "ai_knowledge_all": "Checked",
-  "ai_knowledge_attention_empty": "Nothing to check again",
-  "ai_knowledge_unchecked_empty": "Every page you can edit is checked",
-  "ai_knowledge_all_empty": "No checked pages yet",
   "ai_knowledge_reads": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -146,7 +142,6 @@
   "ai_gaps_resolved": "Answered",
   "ai_gaps_dismissed": "Dismissed",
   "ai_gaps_filter_aria": "Show",
-  "ai_gaps_empty_open": "Nothing missing",
   "ai_gaps_empty_open_text": "Questions that the wiki cannot answer show up here, without names.",
   "ai_gaps_empty_other": "Nothing here",
   "ai_gaps_write": "Write page",
@@ -157,5 +152,8 @@
   "ai_gaps_more": "More for “{question}”",
   "ai_gaps_failed": "Not saved",
   "ai_gaps_report": "Report as missing",
-  "ai_gaps_reported": "Reported, without your name"
+  "ai_gaps_reported": "Reported, without your name",
+  "ai_tab_access": "Access",
+  "ai_knowledge_show_all": "Show all",
+  "ai_knowledge_show_less": "Show less"
 }

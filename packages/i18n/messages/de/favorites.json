@@ -6,5 +6,6 @@
   "favorites_toast_not_removed": "Nicht entfernt",
   "favorites_empty_title": "Noch keine Favoriten.",
   "favorites_empty_description": "Markier eine Seite mit dem Stern, dann findest du sie hier.",
-  "favorites_back_home": "Zurück zum Start"
+  "favorites_back_home": "Zurück zum Start",
+  "favorites_more": "{count} weitere"
 }

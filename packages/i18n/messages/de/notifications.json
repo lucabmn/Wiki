@@ -1,0 +1,20 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "notifications_untitled": "Ohne Titel",
+  "notifications_mail_mention": "{actor} hat dich in „{title}“ erwähnt",
+  "notifications_mail_task": "{actor} hat dir eine Aufgabe in „{title}“ gegeben",
+  "notifications_mail_comment": "{actor} hat „{title}“ kommentiert",
+  "notifications_mail_read": "{actor} bittet dich, „{title}“ zu lesen",
+  "notifications_mail_due": "Fällig am {date}.",
+  "notifications_mail_open": "In Octavo öffnen",
+  "notifications_setting_email": "E-Mail-Benachrichtigungen",
+  "notifications_setting_email_hint": "Bei Erwähnungen, Aufgaben, Kommentaren und Lesebitten",
+  "notifications_setting_toast_not_saved": "Nicht gespeichert",
+  "notifications_notice_mention": "{actor} hat dich in „{title}“ erwähnt",
+  "notifications_notice_mention_comment": "{actor} hat dich in einem Kommentar zu „{title}“ erwähnt",
+  "notifications_notice_task": "{actor} hat dir eine Aufgabe in „{title}“ gegeben",
+  "notifications_notice_comment": "{actor} hat „{title}“ kommentiert",
+  "notifications_notice_read": "{actor} bittet dich, „{title}“ zu lesen",
+  "notifications_notice_due": "Fällig am {date}",
+  "notifications_setting_title": "Benachrichtigungen"
+}

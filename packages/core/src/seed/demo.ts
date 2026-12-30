@@ -25,7 +25,10 @@ import { excerptOf, markdownToTiptap, tiptapToMarkdown } from "../markdown.ts";
 import { createPage, setFavorite } from "../pages.ts";
 import { principalFromSession, type Principal } from "../principal.ts";
 import { getPageRestrictions, setPageRestrictions } from "../restrictions.ts";
+import { createShare } from "../share.ts";
 import { createSpace } from "../spaces.ts";
+import { syncPageTasks } from "../task-index.ts";
+import { getSettings } from "../workspace.ts";
 import { seedCompanyAi } from "./company-ai.ts";
 import { seedProposals } from "./proposals.ts";
 import { seedImages } from "./images.ts";
@@ -33,6 +36,8 @@ import { MORE_PAGES } from "./more-pages.ts";
 import { PAGES } from "./pages.ts";
 import { seedPrivateNotes } from "./private.ts";
 import { GROUPS, RESTRICTED_PAGES, SEED_DOMAIN, SEED_PASSWORD, SPACES, USERS, WORKSPACE } from "./spaces.ts";
+import { seedMentionNotice, withChecklist } from "./tasks.ts";
+import { seedTemplatesAndReads } from "./templates.ts";
 
 const DAY = 86_400_000;
 
@@ -66,7 +71,9 @@ async function ensureWorkspace(db: Database): Promise<string> {
     .insert(organization)
     .values({ id, name: WORKSPACE.name, slug: WORKSPACE.slug, createdAt: new Date() });
   // AI may write, with approval: the demo Inbox shows what that looks like.
-  await db.insert(workspaceSettings).values({ organizationId: id, aiWriteEnabled: true });
+  await db
+    .insert(workspaceSettings)
+    .values({ organizationId: id, aiWriteEnabled: true, publicLinksEnabled: true });
   return id;
 }
 
@@ -194,7 +201,7 @@ export async function seedDemo(db: Database, storage: StorageDriver) {
   for (const p of ALL_PAGES) {
     const id = pageIds.get(p.key);
     if (!id || !created.has(p.key)) continue;
-    const content = markdownToTiptap(resolveLinks(p.body, pageIds));
+    const content = markdownToTiptap(withChecklist(p.key, resolveLinks(p.body, pageIds), userIds, now));
     const at = new Date(now - p.daysAgo * DAY - Math.round(Math.random() * 6 * 3_600_000));
     await db
       .update(page)
@@ -226,13 +233,27 @@ export async function seedDemo(db: Database, storage: StorageDriver) {
   // Content was written directly above, so the link table is filled from the final documents.
   for (const key of created) {
     const id = pageIds.get(key) ?? "";
-    const [row] = await db.select({ content: page.content }).from(page).where(eq(page.id, id)).limit(1);
-    if (row) await syncPageLinks(db, { id, organizationId }, row.content);
+    const [row] = await db
+      .select({ content: page.content, version: page.version })
+      .from(page)
+      .where(eq(page.id, id))
+      .limit(1);
+    if (!row) continue;
+    await syncPageLinks(db, { id, organizationId }, row.content);
+    await syncPageTasks(db, { id, organizationId, version: row.version }, row.content);
+  }
+  if (created.has("people-hiring")) await seedMentionNotice(db, organizationId, pageIds, userIds, now);
+
+  // One page customers get by link.
+  const guide = created.has("support-dashboard") ? pageIds.get("support-dashboard") : undefined;
+  if (guide && (await getSettings(db, organizationId)).publicLinksEnabled) {
+    await createShare(db, as("mara"), guide, { days: null });
   }
 
   const privateNotes = await seedPrivateNotes(db, as("mara"), as("jonas"));
   const proposals = await seedProposals(db, as("mara"));
   await seedCompanyAi(db, as("mara"), pageIds);
+  await seedTemplatesAndReads(db, as, spaceIds);
 
   // A little personal state for Mara, so Home has something to continue.
   if (created.size) {

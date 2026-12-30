@@ -1,13 +1,9 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "integrations_title": "Integrations",
-  "integrations_section_connect": "Connect an AI client",
   "integrations_section_clients_all": "Connected clients",
-  "integrations_section_clients_mine": "Your connected clients",
   "integrations_section_permissions": "Permissions",
   "integrations_section_change_feed": "Change feed",
   "integrations_section_activity_all": "Recent AI activity",
-  "integrations_section_activity_mine": "Your recent AI activity",
   "integrations_audit_log_link": "Audit log",
   "integrations_access_off_manage": "AI access is off. Turn it on below.",
   "integrations_access_off_ask": "AI access is off. Ask an admin to turn it on.",
@@ -73,7 +69,7 @@
   "integrations_consent_access_off": "AI access is off in {workspace}. {client} cannot read anything until an admin turns it on.",
   "integrations_consent_allow": "Allow",
   "integrations_consent_deny": "Deny",
-  "integrations_consent_footer": "Disconnect any time in Settings › Integrations.",
+  "integrations_consent_footer": "Disconnect any time in Company AI.",
 
   "integrations_connections_empty": "Nothing connected yet",
   "integrations_connection_read_write": "Read and write",

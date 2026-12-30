@@ -1,11 +1,14 @@
 import type { Database } from "@octavo/db";
 import { type AccessLevel, comment, user } from "@octavo/db/schema";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, or } from "drizzle-orm";
 import { assert, canComment, canEditPage, canManageWorkspace } from "./access.ts";
 import { type AuditEntry, appendAudit, type RequestMeta } from "./audit.ts";
+import { peopleInText } from "./chips.ts";
 import { invalid, notFound } from "./errors.ts";
+import { notifyAboutPage } from "./notices.ts";
 import { loadPage } from "./pages.ts";
-import type { Principal } from "./principal.ts";
+import { pageReaders } from "./people.ts";
+import { type Principal, workspacePolicy } from "./principal.ts";
 
 export const COMMENT_MAX_LENGTH = 5000;
 
@@ -40,7 +43,7 @@ async function pageAccess(db: Database, principal: Principal, pageId: string) {
   const access = await loadPage(db, principal, pageId);
   const { page: p, space: s } = access;
   return {
-    page: { id: p.id, title: p.title, spaceId: p.spaceId, kind: s.kind },
+    page: { id: p.id, title: p.title, spaceId: p.spaceId, kind: s.kind, authors: [p.createdBy, p.updatedBy] },
     role: access.level,
     canEditPage: canEditPage(access, principal),
   };
@@ -56,6 +59,45 @@ async function auditComment(
 ) {
   if (target.kind === "personal") return;
   await appendAudit(db, principal, entry, meta);
+}
+
+type CommentTarget = Awaited<ReturnType<typeof pageAccess>>["page"];
+
+/**
+ * Tells the people a comment names, and (for a new one) whoever wrote the page or in the thread. Only people
+ * who can read the page, each with one notice. Never throws, a notice must not fail the comment.
+ */
+async function notifyAboutComment(
+  db: Database,
+  principal: Principal,
+  target: CommentTarget,
+  input: { mentioned: string[]; threadId?: string | null; isNew: boolean },
+) {
+  if (target.kind === "personal") return;
+  try {
+    const { threadId } = input;
+    const thread = threadId
+      ? await db
+          .selectDistinct({ id: comment.authorId })
+          .from(comment)
+          .where(or(eq(comment.id, threadId), eq(comment.parentId, threadId)))
+      : [];
+    const involved = input.isNew ? [...target.authors, ...thread.map((row) => row.id)] : [];
+    const ids = [...new Set([...input.mentioned, ...involved])].filter(
+      (id): id is string => id !== null && id !== principal.userId,
+    );
+    const readers = await pageReaders(db, principal.organizationId, target.id, { ids });
+    if (!readers.length) return;
+    const actor = { id: principal.userId, name: (await workspacePolicy(db, principal)).personName };
+    const base = { organizationId: principal.organizationId, pageId: target.id, actor };
+    const named = new Set(input.mentioned);
+    const userIds = (mentioned: boolean) =>
+      readers.filter((person) => named.has(person.id) === mentioned).map((person) => person.id);
+    await notifyAboutPage(db, { ...base, kind: "page.mention", userIds: userIds(true), inComment: true });
+    await notifyAboutPage(db, { ...base, kind: "comment.new", userIds: userIds(false) });
+  } catch (error) {
+    console.warn("[octavo] notice skipped", error);
+  }
 }
 
 async function loadComment(db: Database, principal: Principal, id: string) {
@@ -160,6 +202,11 @@ export async function createComment(
     },
     meta,
   );
+  await notifyAboutComment(db, principal, target, {
+    mentioned: peopleInText(body),
+    threadId: parentId,
+    isNew: true,
+  });
   return created;
 }
 
@@ -193,6 +240,11 @@ export async function updateComment(
     },
     meta,
   );
+  const before = new Set(peopleInText(current.body));
+  await notifyAboutComment(db, principal, target, {
+    mentioned: peopleInText(body).filter((person) => !before.has(person)),
+    isNew: false,
+  });
   return updated;
 }
 

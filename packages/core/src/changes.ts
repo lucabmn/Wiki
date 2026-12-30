@@ -35,8 +35,11 @@ export type ChangeType = (typeof CHANGE_TYPES)[number];
 /** Audit actions that are changes, and the event each becomes. */
 const FROM_AUDIT: Record<string, ChangeType> = {
   "page.create": "page.created",
+  "page.duplicate": "page.created",
   "page.publish_note": "page.created",
   "page.update": "page.updated",
+  "task.complete": "page.updated",
+  "task.reopen": "page.updated",
   "page.restore_version": "page.updated",
   "page.move": "page.moved",
   "page.publish": "page.published",

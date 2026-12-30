@@ -42,7 +42,7 @@ const OutcomeSchema = z.object({
   durationMs: z.number(),
 });
 
-// Settings › Integrations. Admins in a browser session only (core checks again).
+// Settings › API & webhooks. Admins in a browser session only (core checks again).
 export const webhooksRouter = {
   list: adminProcedure
     .route({ method: "GET", path: "/webhooks", summary: "Webhooks of this workspace", tags })

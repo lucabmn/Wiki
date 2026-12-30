@@ -1,6 +1,6 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "api_keys_title": "API-Schlüssel",
+  "api_keys_title": "API & Webhooks",
   "api_keys_ai_access_off": "Der KI-Zugriff ist aus. Schlüssel funktionieren nur mit der REST API.",
   "api_keys_list_all": "Alle Schlüssel",
   "api_keys_list_yours": "Deine Schlüssel",

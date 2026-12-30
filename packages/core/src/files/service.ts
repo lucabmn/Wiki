@@ -1,11 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Database } from "@octavo/db";
-import { type AccessLevel, file } from "@octavo/db/schema";
+import { type AccessLevel, file, pageTemplate, space } from "@octavo/db/schema";
 import { and, eq } from "drizzle-orm";
 import { atLeast, canEditPages, pageAccessFor } from "../access.ts";
 import { appendAudit, type RequestMeta } from "../audit.ts";
 import { forbidden, notFound } from "../errors.ts";
 import type { Principal } from "../principal.ts";
+import { readableTemplateCondition, templateOfKey } from "../template-access.ts";
 import { processImage } from "./images.ts";
 import type { StorageDriver } from "./storage.ts";
 import { cleanFileName, sniffUpload, UploadRejected } from "./validate.ts";
@@ -147,5 +148,16 @@ export async function getFile(db: Database, principal: Principal, id: string): P
   if (!row) throw notFound("file");
   const level = row.pageId ? ((await pageAccess(db, principal, row.pageId))?.level ?? null) : null;
   if (!canReadFile(principal, row, level)) throw notFound("file");
+  // Files of a template belong to no page; they follow the template, and vanish with it.
+  const templateId = row.pageId ? null : templateOfKey(row.storageKey);
+  if (templateId) {
+    const [template] = await db
+      .select({ id: pageTemplate.id })
+      .from(pageTemplate)
+      .leftJoin(space, eq(space.id, pageTemplate.spaceId))
+      .where(and(eq(pageTemplate.id, templateId), readableTemplateCondition(principal)))
+      .limit(1);
+    if (!template) throw notFound("file");
+  }
   return row;
 }

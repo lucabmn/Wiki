@@ -20,8 +20,11 @@ export const NOT_FOUND_LABELS = {
   page: "Page",
   private_space: "Private space",
   proposal: "Proposal",
+  share: "Public link",
   skill: "Skill",
+  read_request: "Read confirmation request",
   space: "Space",
+  template: "Template",
   version: "Version",
   webhook: "Webhook",
   workspace: "Workspace",
@@ -53,6 +56,7 @@ export type UiErrorDetails = {
   "company_ai.glossary_too_long": { max: number };
 
   "file.upload_not_allowed": undefined;
+  "file.copy_too_much": undefined;
 
   "gap.question_missing": undefined;
 
@@ -99,8 +103,18 @@ export type UiErrorDetails = {
   "page.subtree_locked_move": undefined;
   "page.changed_elsewhere": undefined;
   "page.shared_into_private": undefined;
+  "page.duplicate_memory": undefined;
+  "page.duplicate_too_many": { max: number };
 
   "proposal.already_decided": undefined;
+
+  "read_request.not_allowed": undefined;
+  "read_request.private_note": undefined;
+  "read_request.nobody": undefined;
+  "read_request.not_asked": undefined;
+  "read_request.unchanged": undefined;
+  "read_request.outdated": undefined;
+  "read_request.reminded_today": undefined;
 
   "restriction.too_many_subjects": { max: number };
   "restriction.private_note": undefined;
@@ -108,6 +122,14 @@ export type UiErrorDetails = {
 
   "review.shared_wiki_only": undefined;
   "review.interval_invalid": undefined;
+
+  "share.private_note": undefined;
+  "share.not_allowed": undefined;
+  "share.off": undefined;
+  "share.draft": undefined;
+  "share.managers_only": undefined;
+
+  "export.space_too_large": { maxGb: number };
 
   "skill.shared_wiki_only": undefined;
   "skill.not_allowed": undefined;
@@ -121,6 +143,15 @@ export type UiErrorDetails = {
   "space.name_missing": undefined;
   "space.personal_locked": undefined;
   "space.manager_only": undefined;
+
+  "task.changed": undefined;
+  "task.not_allowed": undefined;
+
+  "template.name_missing": undefined;
+  "template.name_too_long": { max: number };
+  "template.not_allowed": undefined;
+  "template.shared_only": undefined;
+  "template.too_many": { max: number };
 
   "webhook.event_unknown": { event: string };
   "webhook.too_many": { max: number };

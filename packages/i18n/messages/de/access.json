@@ -1,6 +1,5 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "access_close": "Schließen",
   "access_remove_subject": "{name} entfernen",
   "access_members_count": [
     {
@@ -24,7 +23,6 @@
   "access_ai_propose": "Nur Vorschläge",
   "access_ai_off": "Aus",
 
-  "access_restrictions_title": "Einschränkungen",
   "access_restrictions_view_title": "Wer ansehen darf",
   "access_restrictions_edit_title": "Wer bearbeiten darf",
   "access_restrictions_mode_everyone": "Alle mit Zugriff auf den Bereich",
@@ -35,8 +33,6 @@
   "access_restrictions_toast_saved": "Einschränkungen gespeichert",
   "access_restrictions_error_empty_list": "Füg jeder Liste jemanden hinzu oder wähl „Alle“.",
   "access_restrictions_error_load": "Die Einschränkungen konnten nicht geladen werden.",
-  "access_restrictions_button_restricted": "Eingeschränkt",
-  "access_restrictions_button_restrict": "Einschränken",
 
   "access_space_title": "Zugriff auf {space}",
   "access_space_error_load": "Der Zugriff konnte nicht geladen werden.",

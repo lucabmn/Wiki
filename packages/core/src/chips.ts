@@ -81,3 +81,85 @@ export function tasksOf(doc: TiptapNode): DocTask[] {
   visit(doc);
   return tasks;
 }
+
+/** The document with checklist item `index` (counted like `tasksOf`) ticked or open; unchanged parts are shared. */
+export function withTaskDone(doc: TiptapNode, index: number, done: boolean): TiptapNode {
+  let seen = -1;
+  const visit = (node: TiptapNode): TiptapNode => {
+    const hit = node.type === "taskItem" && ++seen === index;
+    if (seen > index) return node;
+    let changed = hit;
+    const content = node.content?.map((child) => {
+      const next = visit(child);
+      if (next !== child) changed = true;
+      return next;
+    });
+    if (!changed) return node;
+    return {
+      ...node,
+      ...(hit ? { attrs: { ...node.attrs, checked: done } } : {}),
+      ...(content ? { content } : {}),
+    };
+  };
+  return visit(doc);
+}
+
+/** The document with one more open checklist item, at the end of its last top-level checklist or in a new one. */
+export function withNewTask(
+  doc: TiptapNode,
+  task: { text: string; assignee: { id: string; name: string }; due?: { day: string; label: string } | null },
+): TiptapNode {
+  const chip = (text: string, href: string): TiptapNode[] => [
+    { type: "text", text: " " },
+    { type: "text", text, marks: [{ type: "link", attrs: { href } }] },
+  ];
+  const item: TiptapNode = {
+    type: "taskItem",
+    attrs: { checked: false },
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: task.text },
+          ...chip(`@${task.assignee.name}`, personHref(task.assignee.id)),
+          ...(task.due ? chip(task.due.label, dateHref(task.due.day)) : []),
+        ],
+      },
+    ],
+  };
+  const blocks = doc.content ?? [];
+  const at = blocks.findLastIndex((block) => block.type === "taskList");
+  const list = blocks[at];
+  return {
+    ...doc,
+    content: list
+      ? blocks.with(at, { ...list, content: [...(list.content ?? []), item] })
+      : [...blocks, { type: "taskList", content: [item] }],
+  };
+}
+
+/** `[@Mara](/people/<id>)` in plain text (comments), the same form Markdown uses. */
+const PERSON_TOKEN = /\[@([^[\]\n]{1,200})\]\(\/people\/([A-Za-z0-9_-]{1,64})\)/g;
+
+export const personToken = (person: { id: string; name: string }) =>
+  `[@${person.name.replace(/[[\]\s]+/g, " ").trim()}](${personHref(person.id)})`;
+
+export type TextPart = { type: "text"; text: string } | { type: "person"; id: string; name: string };
+
+/** Plain text split at the people it names. */
+export function splitPeople(text: string): TextPart[] {
+  const parts: TextPart[] = [];
+  let last = 0;
+  for (const match of text.matchAll(PERSON_TOKEN)) {
+    if (match.index > last) parts.push({ type: "text", text: text.slice(last, match.index) });
+    parts.push({ type: "person", id: match[2] as string, name: match[1] as string });
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) parts.push({ type: "text", text: text.slice(last) });
+  return parts;
+}
+
+/** Distinct people named in plain text. */
+export const peopleInText = (text: string): string[] => [
+  ...new Set(splitPeople(text).flatMap((part) => (part.type === "person" ? [part.id] : []))),
+];

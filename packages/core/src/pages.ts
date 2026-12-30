@@ -51,6 +51,7 @@ import type { Principal } from "./principal.ts";
 import { isSkillPage } from "./skill-pages.ts";
 import { slugify } from "./slug.ts";
 import { listSpaces } from "./spaces.ts";
+import { notifyNamedPeople, syncPageTasks } from "./task-index.ts";
 import { type ResolvedWikiLink, resolveWikiLinks } from "./wikilinks.ts";
 
 export type Page = typeof page.$inferSelect;
@@ -108,7 +109,7 @@ async function noteAiMemoryWrite(db: Database, principal: Principal, row: Page, 
  * The audit log is read by admins. Changes inside a private space are the person's own business, so they
  * are not recorded there at all (AI access to private notes is still recorded by the MCP layer, unlabelled).
  */
-async function auditPage(
+export async function auditPage(
   db: Database,
   principal: Principal,
   where: { id: string; kind: SpaceKind },
@@ -147,7 +148,7 @@ export async function loadPage(
 }
 
 /** Edit rights on a loaded page (space level, scopes, edit restrictions), including the AI switches. */
-async function assertCanEdit(
+export async function assertCanEdit(
   db: Database,
   principal: Principal,
   access: PageAccess,
@@ -428,11 +429,23 @@ async function contentFromMarkdown(db: Database, principal: Principal, markdown:
   return { content: markdownToTiptap(resolved.markdown), wikiLinks: resolved.links };
 }
 
+export type CreatePageOptions = {
+  /** Copies: people named in the content are not notified again. */
+  silent?: boolean;
+  /** A known id, so copied pages can link to each other. */
+  id?: string | undefined;
+  /** Restrictions that apply from the first moment, before anything announces the page. */
+  restrictions?: Omit<typeof pageRestriction.$inferInsert, "pageId">[] | undefined;
+  /** Metadata for the audit entry, or false when the caller writes one entry for several pages. */
+  audit?: Record<string, unknown> | false;
+};
+
 export async function createPage(
   db: Database,
   principal: Principal,
   input: CreatePageInput,
   meta?: RequestMeta,
+  options: CreatePageOptions = {},
 ): Promise<WrittenPage> {
   const access = await spaceAccessFor(db, principal, input.spaceId);
   if (!access?.level) {
@@ -463,6 +476,7 @@ export async function createPage(
   const [created] = await db
     .insert(page)
     .values({
+      ...(options.id ? { id: options.id } : {}),
       organizationId: principal.organizationId,
       spaceId: input.spaceId,
       parentId,
@@ -485,16 +499,27 @@ export async function createPage(
     })
     .returning();
   if (!created) throw new Error("Page insert returned no row");
+  if (options.restrictions?.length) {
+    await db.insert(pageRestriction).values(options.restrictions.map((r) => ({ ...r, pageId: created.id })));
+  }
   await syncPageLinks(db, created, content);
+  await syncPageTasks(db, created, content);
+  if (!options.silent) await notifyNamedPeople(db, principal, created, null, content);
   await enqueueIndex(db, [created.id], "created");
   await noteAiMemoryWrite(db, principal, created, "created");
-  await auditPage(
-    db,
-    principal,
-    access.space,
-    { action: "page.create", target: { type: "page", id: created.id, label: title } },
-    meta,
-  );
+  if (options.audit !== false) {
+    await auditPage(
+      db,
+      principal,
+      access.space,
+      {
+        action: "page.create",
+        target: { type: "page", id: created.id, label: title },
+        ...(options.audit ? { metadata: options.audit } : {}),
+      },
+      meta,
+    );
+  }
   return { ...created, wikiLinks: fromMarkdown?.wikiLinks ?? [] };
 }
 
@@ -582,11 +607,19 @@ function redactDoc(doc: TiptapNode): { node: TiptapNode; count: number } {
   return { node: visit(doc), count };
 }
 
-async function writeUpdate(
+/** The one way page content changes. Callers check the rights first. */
+export async function writeUpdate(
   db: Database,
   principal: Principal,
   current: Page,
-  input: { version: number; title?: string; icon?: string | null; content?: TiptapNode | undefined },
+  input: {
+    version: number;
+    title?: string;
+    icon?: string | null;
+    content?: TiptapNode | undefined;
+    /** A tick on a checklist item: no version of its own for every tick, and nobody wrote new text. */
+    tick?: boolean;
+  },
 ): Promise<Page> {
   if (current.version !== input.version) {
     throw conflict(
@@ -601,7 +634,7 @@ async function writeUpdate(
   const title = input.title?.trim();
   const contentChanged = content !== undefined || (title !== undefined && title !== current.title);
 
-  if (contentChanged) await maybeSnapshot(db, principal, current);
+  if (contentChanged) await maybeSnapshot(db, principal, current, input.tick);
 
   const [updated] = await db
     .update(page)
@@ -613,7 +646,7 @@ async function writeUpdate(
       updatedBy: principal.userId,
       updatedVia: principal.client ?? null,
       updatedAt: new Date(),
-      ...(contentChanged ? aiProvenance(principal) : {}),
+      ...(contentChanged && !input.tick ? aiProvenance(principal) : {}),
     })
     .where(and(eq(page.id, current.id), eq(page.version, input.version)))
     .returning();
@@ -622,7 +655,11 @@ async function writeUpdate(
       "page.changed_elsewhere",
       "This page was changed by someone else. Reload to see the latest version.",
     );
-  if (content !== undefined) await syncPageLinks(db, updated, content);
+  if (content !== undefined) {
+    await syncPageLinks(db, updated, content);
+    await syncPageTasks(db, updated, content);
+    if (!input.tick) await notifyNamedPeople(db, principal, updated, current.content, content);
+  }
   if (contentChanged) await enqueueIndex(db, [current.id], "updated");
   return updated;
 }
@@ -682,7 +719,7 @@ export async function editPage(
   return { ...updated, wikiLinks: resolved.links, redacted: clean.redacted, space: sp };
 }
 
-async function maybeSnapshot(db: Database, principal: Principal, current: Page) {
+async function maybeSnapshot(db: Database, principal: Principal, current: Page, tick = false) {
   const [last] = await db
     .select({ createdAt: pageVersion.createdAt, createdBy: pageVersion.createdBy, via: pageVersion.via })
     .from(pageVersion)
@@ -698,7 +735,7 @@ async function maybeSnapshot(db: Database, principal: Principal, current: Page) 
     current.updatedBy === principal.userId &&
     (last?.via ?? null) === via &&
     (current.updatedVia ?? null) === via;
-  if (!stale && sameAuthor) return;
+  if (!stale && (sameAuthor || tick)) return;
   await db.insert(pageVersion).values({
     pageId: current.id,
     version: current.version,
@@ -798,6 +835,9 @@ export async function movePage(
     if (publishing) {
       await db.delete(pageVersion).where(inArray(pageVersion.pageId, all));
       await db.delete(comment).where(inArray(comment.pageId, all));
+      // People named in the notes could not read them until now.
+      const published = await db.select().from(page).where(inArray(page.id, all));
+      for (const note of published) await notifyNamedPeople(db, principal, note, null, note.content);
     }
     await enqueueIndex(db, all, "moved");
     await auditPage(
@@ -1199,6 +1239,7 @@ export async function restoreVersion(
       "This page was changed by someone else. Reload to see the latest version.",
     );
   await syncPageLinks(db, updated, snapshot.content);
+  await syncPageTasks(db, updated, snapshot.content);
   await enqueueIndex(db, [pageId], "restored-version");
   await auditPage(
     db,

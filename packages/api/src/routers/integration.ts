@@ -38,7 +38,7 @@ const ApiKeySchema = z.object({
   expiresAt: z.date().nullable(),
 });
 
-// Settings › Integrations and Settings › API keys. Core rejects API keys and AI clients for everything but status.
+// Company AI › Access and Settings › API & webhooks. Core rejects API keys and AI clients for everything but status.
 const tags = ["Integrations"];
 
 export const integrationRouter = {

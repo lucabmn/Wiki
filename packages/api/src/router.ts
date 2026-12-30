@@ -11,9 +11,13 @@ import { meRouter } from "./routers/me.ts";
 import { notesRouter } from "./routers/notes.ts";
 import { pageRouter } from "./routers/page.ts";
 import { proposalsRouter } from "./routers/proposals.ts";
+import { readRequestsRouter } from "./routers/read-requests.ts";
 import { searchRouter } from "./routers/search.ts";
+import { shareRouter } from "./routers/share.ts";
 import { spaceRouter } from "./routers/space.ts";
 import { ssoRouter } from "./routers/sso.ts";
+import { tasksRouter } from "./routers/tasks.ts";
+import { templatesRouter } from "./routers/templates.ts";
 import { webhooksRouter } from "./routers/webhooks.ts";
 import { workspaceRouter } from "./routers/workspace.ts";
 
@@ -22,12 +26,14 @@ export const router = {
   space: spaceRouter,
   groups: groupsRouter,
   page: pageRouter,
+  share: shareRouter,
   notes: notesRouter,
   me: meRouter,
   audit: auditRouter,
   search: searchRouter,
   file: fileRouter,
   comment: commentRouter,
+  tasks: tasksRouter,
   integration: integrationRouter,
   sso: ssoRouter,
   proposals: proposalsRouter,
@@ -35,6 +41,8 @@ export const router = {
   events: eventsRouter,
   webhooks: webhooksRouter,
   companyAi: companyAiRouter,
+  templates: templatesRouter,
+  readRequests: readRequestsRouter,
 };
 
 export type AppRouter = typeof router;

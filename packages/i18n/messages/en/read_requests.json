@@ -1,0 +1,94 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "read_requests_menu_ask": "Request read confirmation",
+  "read_requests_menu_view": "Read confirmations",
+  "read_requests_mark_open": "Please read",
+  "read_requests_mark_overdue": "Reading overdue",
+  "read_requests_progress": "{confirmed} of {total} confirmed",
+  "read_requests_bar_asked": "{name} asks you to read this page.",
+  "read_requests_bar_asked_due": "{name} asks you to read this page by {date}.",
+  "read_requests_bar_asked_unnamed": "Please read this page and confirm it.",
+  "read_requests_bar_asked_unnamed_due": "Please read this page by {date} and confirm it.",
+  "read_requests_bar_confirm": "Read and understood",
+  "read_requests_bar_confirmed": "You confirmed this page on {date}.",
+  "read_requests_bar_aria": "Read confirmation",
+  "read_requests_toast_not_confirmed": "Not confirmed",
+  "read_requests_ask_title": "Request read confirmation",
+  "read_requests_ask_add_title": "Ask more people",
+  "read_requests_ask_who": "Who should read the page?",
+  "read_requests_ask_everyone": "Everyone who can open this page",
+  "read_requests_ask_due": "By when (optional)",
+  "read_requests_ask_submit": "Ask",
+  "read_requests_ask_error_nobody": "Choose at least one person or group.",
+  "read_requests_toast_asked": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} person asked",
+        "countPlural=other": "{count} people asked"
+      }
+    }
+  ],
+  "read_requests_toast_none_new": "Everyone you chose had already been asked",
+  "read_requests_blocked_title": "Not everyone can open the page",
+  "read_requests_blocked_body": "These people were not asked. Give them access to the page first.",
+  "read_requests_done": "Done",
+  "read_requests_people_title": "Read confirmations",
+  "read_requests_people_due": "By {date}",
+  "read_requests_people_open": "Open",
+  "read_requests_people_overdue": "Overdue",
+  "read_requests_people_no_access": "No longer has access",
+  "read_requests_people_before": "Confirmed an earlier version on {date}",
+  "read_requests_people_confirmed": "Confirmed on {date}",
+  "read_requests_people_load_failed": "The confirmations could not be loaded.",
+  "read_requests_changed": "The page changed since people were asked.",
+  "read_requests_renew": "Ask everyone again",
+  "read_requests_remind": "Remind",
+  "read_requests_remind_from": "Possible again from {date}",
+  "read_requests_more": "More actions",
+  "read_requests_add_people": "Add people",
+  "read_requests_export": "Export as CSV",
+  "read_requests_remove": "End request",
+  "read_requests_remove_confirm": "All confirmations of this page will be deleted. The audit log keeps them.",
+  "read_requests_toast_reminded": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} person reminded",
+        "countPlural=other": "{count} people reminded"
+      }
+    }
+  ],
+  "read_requests_toast_renewed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} person asked again",
+        "countPlural=other": "{count} people asked again"
+      }
+    }
+  ],
+  "read_requests_toast_removed": "Request ended",
+  "read_requests_toast_failed": "That did not work",
+  "read_requests_csv_name": "Name",
+  "read_requests_csv_email": "Email",
+  "read_requests_csv_status": "Status",
+  "read_requests_csv_confirmed_at": "Confirmed at",
+  "read_requests_csv_status_confirmed": "Confirmed",
+  "read_requests_csv_file": "read-confirmations",
+  "read_requests_home_title": "Please read",
+  "read_requests_home_by": "From {name}",
+  "read_requests_home_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} more page in your inbox",
+        "countPlural=other": "{count} more pages in your inbox"
+      }
+    }
+  ]
+}

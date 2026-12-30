@@ -2,10 +2,12 @@ import { createHash } from "node:crypto";
 import type { GetPromptResult, McpServer } from "@modelcontextprotocol/server";
 import { SkillsExtension } from "@modelcontextprotocol/server/ext/skills";
 import { appendAudit } from "@octavo/core/audit";
+import { personToken } from "@octavo/core/chips";
 import { MAX_GAP_QUESTION, MAX_SKILL_NAME } from "@octavo/core/company-ai-options";
 import type { CompanyProfile } from "@octavo/core/company-profile";
 import { DomainError } from "@octavo/core/errors";
 import { reportGap } from "@octavo/core/gaps";
+import { listPeople } from "@octavo/core/people";
 import { workspacePolicy } from "@octavo/core/principal";
 import { absoluteLinks, type Skill, type SkillDetail, skillDetails, skillFile } from "@octavo/core/skills";
 import { z } from "zod";
@@ -13,6 +15,8 @@ import { pageUrl, type ToolContext } from "../context.ts";
 import { runTool } from "../guard.ts";
 
 const readOnly = { readOnlyHint: true, openWorldHint: false, idempotentHint: true } as const;
+
+const MAX_PEOPLE = 50;
 
 const contextOutput = z.object({
   company: z.string(),
@@ -22,6 +26,9 @@ const contextOutput = z.object({
   skills: z.array(
     z.object({ name: z.string(), title: z.string(), description: z.string(), url: z.string() }),
   ),
+  people: z
+    .array(z.object({ id: z.string(), name: z.string() }))
+    .describe(`Colleagues to name on pages and give tasks to, at most ${MAX_PEOPLE}.`),
 });
 
 const skillOutput = z.object({
@@ -57,15 +64,30 @@ export function registerCompanyTools(
       title: "About the company",
       description:
         "Who this company is, how it wants AI to answer, what its own words and abbreviations mean, and which " +
-        "skills (ready-made instructions for recurring tasks) it offers. Call it once at the start of a " +
-        "conversation about the company or before writing anything in its name.",
-      inputSchema: z.object({}),
+        "skills (ready-made instructions for recurring tasks) it offers. Also the names and ids of the people " +
+        "here, to mention them or give them a task. Call it once at the start of a conversation about the " +
+        "company or before writing anything in its name.",
+      inputSchema: z.object({
+        person: z
+          .string()
+          .trim()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe("Only list people whose name matches, when you look for someone's id."),
+      }),
       outputSchema: contextOutput,
       annotations: { ...readOnly, title: "About the company" },
     },
-    () =>
+    ({ person }) =>
       runTool(ctx, { action: "ai.company_context", access: "read", request: {} }, async () => {
         const { workspaceName } = await workspacePolicy(ctx.db, ctx.principal);
+        const people = await listPeople(ctx.db, ctx.principal, {
+          limit: MAX_PEOPLE + 1,
+          ...(person ? { q: person } : {}),
+        });
+        const more = people.length > MAX_PEOPLE;
+        const shown = people.slice(0, MAX_PEOPLE).map(({ id, name }) => ({ id, name }));
         const text = [
           `# ${workspaceName}`,
           profile.about || "(No company profile yet.)",
@@ -76,6 +98,9 @@ export function registerCompanyTools(
           ...(skills.length
             ? ["## Skills (load one with use_skill before doing the task)", skills.map(skillLine).join("\n")]
             : []),
+          "## People (write them like this in Markdown)",
+          shown.map((p) => `- ${personToken(p)}`).join("\n") || `Nobody here is called "${person}".`,
+          ...(more ? ["There are more people: pass `person` with a name to find someone."] : []),
         ].join("\n\n");
         return {
           text,
@@ -90,6 +115,7 @@ export function registerCompanyTools(
               description: s.description,
               url: pageUrl(ctx, s.pageId),
             })),
+            people: shown,
           },
           metadata: { resultCount: skills.length },
         };

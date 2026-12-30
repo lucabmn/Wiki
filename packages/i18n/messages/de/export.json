@@ -1,0 +1,14 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "export_menu": "Exportieren",
+  "export_pdf": "PDF",
+  "export_word": "Word",
+  "export_markdown": "Markdown",
+  "export_copy_markdown": "Als Markdown kopieren",
+  "export_preparing": "Wird vorbereitet …",
+  "export_failed": "Nicht exportiert",
+  "export_space_zip": "Als ZIP exportieren",
+  "export_space_started": "Der Download beginnt",
+  "export_doc_updated": "Aktualisiert am {date}",
+  "export_doc_file": "Datei"
+}
