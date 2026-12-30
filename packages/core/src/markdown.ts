@@ -268,7 +268,8 @@ function listItemToMarkdown(item: TiptapNode, marker: string): string {
     // Nested lists stay tight under their item; other blocks need a blank line.
     body += body ? (LISTS.includes(child.type) ? "\n" : "\n\n") + md : md;
   }
-  return marker + indent(body, " ".repeat(marker.length));
+  // The checkbox belongs to the item's text: nested blocks start below it, not behind it.
+  return marker + indent(body, " ".repeat(marker.replace(/\[.\] $/, "").length));
 }
 
 function tableToMarkdown(node: TiptapNode): string {

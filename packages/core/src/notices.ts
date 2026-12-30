@@ -1,7 +1,7 @@
 import type { Database } from "@octavo/db";
-import { inboxNotice } from "@octavo/db/schema";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { assert } from "./access.ts";
+import { inboxNotice, page, space } from "@octavo/db/schema";
+import { and, desc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
+import { assert, readablePageCondition } from "./access.ts";
 import { notFound } from "./errors.ts";
 import { type Principal, workspacePolicy } from "./principal.ts";
 
@@ -15,7 +15,15 @@ export const MEMORY_ACTIVITY_NOTICE = "memory.activity";
 export const MEMORY_RETENTION_NOTICE = "memory.retention_cap";
 /** The check of pages the person looks after ran out. */
 export const REVIEW_DUE_NOTICE = "review.due";
-export const NOTICE_KINDS = [MEMORY_ACTIVITY_NOTICE, MEMORY_RETENTION_NOTICE, REVIEW_DUE_NOTICE] as const;
+/** About one page. They name who did it; the page title is looked up when read, never stored. */
+export const PAGE_NOTICE_KINDS = ["page.mention", "task.assigned", "comment.new", "read.requested"] as const;
+export type PageNoticeKind = (typeof PAGE_NOTICE_KINDS)[number];
+export const NOTICE_KINDS = [
+  MEMORY_ACTIVITY_NOTICE,
+  MEMORY_RETENTION_NOTICE,
+  REVIEW_DUE_NOTICE,
+  ...PAGE_NOTICE_KINDS,
+] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export type MemoryActivity = "created" | "updated" | "forgotten";
@@ -87,6 +95,60 @@ export async function noteMemoryActivity(
   }
 }
 
+export type PageNoticeData = { pageId: string; actor: string; dueOn?: string };
+
+/**
+ * One unread notice per person, page and kind: a second mention updates the first. The actor is never
+ * notified. Callers check that the people may read the page. Never throws, like `noteMemoryActivity`.
+ */
+export async function notifyAboutPage(
+  db: Database,
+  input: {
+    organizationId: string;
+    kind: PageNoticeKind;
+    pageId: string;
+    actor: { id: string; name: string };
+    userIds: string[];
+    dueOn?: string;
+  },
+): Promise<void> {
+  const userIds = [...new Set(input.userIds)].filter((id) => id !== input.actor.id);
+  if (!userIds.length) return;
+  const now = new Date();
+  const data: PageNoticeData = {
+    pageId: input.pageId,
+    actor: input.actor.name,
+    ...(input.dueOn ? { dueOn: input.dueOn } : {}),
+  };
+  try {
+    await db
+      .insert(inboxNotice)
+      .values(
+        userIds.map((userId) => ({
+          organizationId: input.organizationId,
+          userId,
+          kind: input.kind,
+          key: `${input.kind}:${input.pageId}`,
+          count: 1,
+          data,
+          createdAt: now,
+          updatedAt: now,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [inboxNotice.organizationId, inboxNotice.userId, inboxNotice.key],
+        set: {
+          count: sql`case when ${notice("read_at")} is null then ${notice("count")} + 1 else 1 end`,
+          data,
+          readAt: null,
+          updatedAt: now,
+        },
+      });
+  } catch (error) {
+    console.warn("[octavo] notice skipped", error);
+  }
+}
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** "Claude remembered 3 things", "Claude remembered 2 things and updated 1", "Claude forgot 1 thing". */
@@ -132,7 +194,26 @@ export const retentionNoticeTitle = (data: MemoryRetentionData) =>
   `${plural(data.entries, "memory entry", "memory entries")} will be deleted on ${data.deleteOn} under the workspace limit. Until then you can restore ${data.entries === 1 ? "it" : "them"} from the trash.`;
 
 /** Title and app path per kind. */
-const wordingOf = (row: typeof inboxNotice.$inferSelect): { title: string; link: string } => {
+const PAGE_WORDING: Record<PageNoticeKind, (actor: string, title: string) => string> = {
+  "page.mention": (actor, title) => `${actor} mentioned you in "${title}"`,
+  "task.assigned": (actor, title) => `${actor} gave you a task in "${title}"`,
+  "comment.new": (actor, title) => `${actor} commented on "${title}"`,
+  "read.requested": (actor, title) => `${actor} asks you to read "${title}"`,
+};
+const isPageNotice = (kind: string): kind is PageNoticeKind =>
+  (PAGE_NOTICE_KINDS as readonly string[]).includes(kind);
+
+const wordingOf = (
+  row: typeof inboxNotice.$inferSelect,
+  pageTitle: string | null,
+): { title: string; link: string } => {
+  if (isPageNotice(row.kind)) {
+    const { actor, pageId } = row.data as PageNoticeData;
+    return {
+      title: PAGE_WORDING[row.kind](actor, pageTitle || "Untitled"),
+      link: `/pages/${pageId}${row.kind === "comment.new" ? "#comments" : ""}`,
+    };
+  }
   if (row.kind === REVIEW_DUE_NOTICE)
     return { title: `${plural(row.count, "page needs", "pages need")} another check`, link: "/ai/knowledge" };
   if (row.kind === MEMORY_RETENTION_NOTICE)
@@ -141,13 +222,14 @@ const wordingOf = (row: typeof inboxNotice.$inferSelect): { title: string; link:
   return { title: memoryNoticeTitle(data), link: memoryNoticeLink(data) };
 };
 
-const viewOf = (row: typeof inboxNotice.$inferSelect): InboxNoticeView => {
+const viewOf = (row: typeof inboxNotice.$inferSelect, pageTitle: string | null): InboxNoticeView => {
   return {
     id: row.id,
     kind: row.kind as NoticeKind,
-    ...wordingOf(row),
+    ...wordingOf(row, pageTitle),
     count: row.count,
-    data: row.data,
+    // The current title, for the app's own wording.
+    data: isPageNotice(row.kind) ? { ...row.data, pageTitle: pageTitle ?? "" } : row.data,
     readAt: row.readAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -156,6 +238,14 @@ const viewOf = (row: typeof inboxNotice.$inferSelect): InboxNoticeView => {
 
 const own = (principal: Principal) =>
   and(eq(inboxNotice.organizationId, principal.organizationId), eq(inboxNotice.userId, principal.userId));
+
+/** The page a page notice is about; joined so notices of pages the person can no longer read disappear. */
+const noticePage = sql`${page.id} = ${inboxNotice.data} ->> 'pageId'`;
+const stillReadable = (principal: Principal) =>
+  or(
+    notInArray(inboxNotice.kind, [...PAGE_NOTICE_KINDS]),
+    and(isNull(page.deletedAt), readablePageCondition(principal)),
+  );
 
 const sessionOnly = (principal: Principal) =>
   assert(principal.via === "session", "api.browser_only", "Open your Inbox in Octavo in your browser.");
@@ -169,18 +259,21 @@ export async function listNotices(
   sessionOnly(principal);
   const limit = Math.min(Math.max(input.limit ?? 50, 1), 200);
   const rows = await db
-    .select()
+    .select({ notice: inboxNotice, pageTitle: page.title })
     .from(inboxNotice)
+    .leftJoin(page, and(inArray(inboxNotice.kind, [...PAGE_NOTICE_KINDS]), noticePage))
+    .leftJoin(space, eq(space.id, page.spaceId))
     .where(
       and(
         own(principal),
+        stillReadable(principal),
         input.unread ? isNull(inboxNotice.readAt) : undefined,
         input.before ? sql`${inboxNotice.updatedAt} < ${input.before.toISOString()}::timestamptz` : undefined,
       ),
     )
     .orderBy(desc(inboxNotice.updatedAt), desc(inboxNotice.id))
     .limit(limit + 1);
-  const items = rows.slice(0, limit).map(viewOf);
+  const items = rows.slice(0, limit).map((row) => viewOf(row.notice, row.pageTitle));
   return { items, nextBefore: rows.length > limit ? (items.at(-1)?.updatedAt ?? null) : null };
 }
 
@@ -189,7 +282,9 @@ export async function countUnreadNotices(db: Database, principal: Principal): Pr
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(inboxNotice)
-    .where(and(own(principal), isNull(inboxNotice.readAt)));
+    .leftJoin(page, and(inArray(inboxNotice.kind, [...PAGE_NOTICE_KINDS]), noticePage))
+    .leftJoin(space, eq(space.id, page.spaceId))
+    .where(and(own(principal), isNull(inboxNotice.readAt), stillReadable(principal)));
   return row?.n ?? 0;
 }
 
