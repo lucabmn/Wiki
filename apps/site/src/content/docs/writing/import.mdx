@@ -1,0 +1,50 @@
+---
+title: Import documents
+description: Bring Word, PDF, Markdown, HTML, CSV and text files, or a ZIP export from Notion or Confluence, into Octavo as pages.
+navLabel: Import
+---
+
+Choose **Import** in a space, or **Bring in your documents** in the setup under **Company AI**. You need edit rights in the space.
+
+<Steps>
+
+1. Drop your files or choose **Choose files**, several at once if you like.
+2. Choose the space. Check the list of pages: untick what you do not need, and correct titles.
+3. Choose **Import**. Pages appear one by one; **Stop** keeps the ones already there.
+
+</Steps>
+
+Imported pages are ordinary published pages: everyone who can read the space can read them, search finds them, and connected assistants can use them.
+
+| Format | What comes across |
+| --- | --- |
+| Word (`.docx`) | Headings, lists, tables, links, pictures. Save old `.doc` files as `.docx` first |
+| PDF | Text, with headings and paragraphs recognised from the layout. Pictures and links are left out. Scans without a text layer cannot be read |
+| Markdown (`.md`) | Everything the editor knows, with pictures chosen along with the file |
+| HTML (`.html`) | The content, without navigation, scripts and styling |
+| CSV (`.csv`) | A table with the first 1,000 rows. The complete file is attached if there are more |
+| Text (`.txt`) | Paragraphs |
+| ZIP | All of the above, with folders as parent pages |
+
+For Word and PDF you can keep the original file as an attachment at the end of the page.
+
+## From Notion or Confluence
+
+- **Notion**: export as *Markdown & CSV* or *HTML* with subpages, and import the ZIP as it is.
+- **Confluence**: export the space as *HTML*, and import the ZIP as it is.
+
+The page tree, links between the pages and pictures inside the export are kept. Comments, permissions and version history are not taken over.
+
+<Callout kind="info" title="Try a small export first">
+The import was tested with files built like these exports, not yet with a real Notion or Confluence workspace.
+</Callout>
+
+## Limits
+
+| | |
+| --- | --- |
+| One file | 50 MB |
+| One import | 500 pages, 300 MB unpacked |
+| Pictures and original files | The [upload limits](/docs/writing/images-and-files/) of your installation |
+
+Files are read in your browser. Only the finished pages, their pictures and the original files you keep are sent to Octavo; no conversion service is involved.

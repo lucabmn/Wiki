@@ -16,6 +16,7 @@ import {
 } from "@octavo/db/schema";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, type SQL, sql } from "drizzle-orm";
 import {
+  AI_SKILL_REVIEW,
   aiHiddenError,
   aiMemoryVisibleCondition,
   asPerson,
@@ -37,7 +38,7 @@ import {
 import { appendAudit, type AuditEntry, type RequestMeta } from "./audit.ts";
 import { changeTypeOf, recordChange } from "./changes.ts";
 import type { ErrorReason } from "./error-reasons.ts";
-import { conflict, invalid, notFound } from "./errors.ts";
+import { conflict, DomainError, invalid, notFound } from "./errors.ts";
 import { queueBlobDeletion, storageKeysOf } from "./files/cleanup.ts";
 import { normalizeTags } from "./memory-options.ts";
 import { type MemoryActivity, noteMemoryActivity } from "./notices.ts";
@@ -47,6 +48,7 @@ import { positionBetween } from "./ordering.ts";
 import { redactMemoryWrite, redactSecrets } from "./secrets.ts";
 import { applyContentEdit, type EditMode } from "./page-edit.ts";
 import type { Principal } from "./principal.ts";
+import { isSkillPage } from "./skill-pages.ts";
 import { slugify } from "./slug.ts";
 import { listSpaces } from "./spaces.ts";
 import { type ResolvedWikiLink, resolveWikiLinks } from "./wikilinks.ts";
@@ -154,6 +156,9 @@ async function assertCanEdit(
 ) {
   // The AI switches first: their message says what to turn on, which is more useful than "cannot edit".
   await assertAiMayWrite(db, principal, access.space);
+  if (principal.via !== "session" && !isPersonal(access.space) && (await isSkillPage(db, access.page.id))) {
+    throw new DomainError("FORBIDDEN", AI_SKILL_REVIEW, { reason: "reviewRequired" }, "ai.review_required");
+  }
   assert(canEditPage(access, principal), reason, message);
 }
 

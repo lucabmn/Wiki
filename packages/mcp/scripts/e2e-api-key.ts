@@ -57,8 +57,8 @@ check("protocol version negotiated", true, writer.client.getNegotiatedProtocolVe
 const { tools } = await writer.client.listTools();
 const hasNotes = tools.some((t) => t.name === "recall");
 check(
-  `lists ${hasNotes ? 10 : 7} tools`,
-  tools.length === (hasNotes ? 10 : 7),
+  `lists ${hasNotes ? 13 : 10} tools`,
+  tools.length === (hasNotes ? 13 : 10),
   tools.map((t) => t.name).join(", "),
 );
 check("instructions present", (writer.client.getInstructions() ?? "").includes("search"));
@@ -113,6 +113,27 @@ if (aiWriteEnabled) {
     Boolean(created.isError) && /Allow AI to write/.test(textOf(created)),
   );
 }
+
+// Company AI: profile -> skill as tool, prompt and extension file -> gap.
+const company = await writer.call("company_context");
+const skills = (company.structuredContent?.skills ?? []) as Array<{ name: string }>;
+check("company_context", !company.isError, `${skills.length} skills`);
+const skillName = skills[0]?.name;
+if (skillName) {
+  const skill = await writer.call("use_skill", { name: skillName });
+  check("use_skill", !skill.isError && String(skill.structuredContent?.instructions).length > 0, skillName);
+  const { prompts } = await writer.client.listPrompts();
+  check("skills are prompts too", prompts.length === skills.length);
+  const prompt = await writer.client.getPrompt({ name: skillName, arguments: { request: "Test" } });
+  check("prompt carries the skill", JSON.stringify(prompt.messages).includes(`name: \\\"${skillName}`));
+  const uri = `skill://octavo/${skillName}/SKILL.md`;
+  const file = await writer.client.readResource({ uri });
+  check("skill file over the extension", JSON.stringify(file.contents).includes(skillName), uri);
+}
+const noSkill = await writer.call("use_skill", { name: "no-such-skill" });
+check("unknown skill is refused", Boolean(noSkill.isError), textOf(noSkill).slice(0, 80));
+const gap = await writer.call("report_gap", { question: "Who empties the end-to-end test bin?" });
+check("report_gap", ["added", "counted"].includes(String(gap.structuredContent?.outcome)), textOf(gap));
 
 // Memory: remember -> recall (index and search) -> scoped search -> update by id -> forget.
 let memoryId = "";

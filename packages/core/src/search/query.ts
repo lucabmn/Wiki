@@ -1,5 +1,6 @@
 import type { Database } from "@octavo/db";
-import { page, pageChunk, space } from "@octavo/db/schema";
+import { page, pageChunk, pageReview, space } from "@octavo/db/schema";
+import { reviewStateSql } from "../review-state.ts";
 import { anyViewRestrictedSql } from "../access.ts";
 import { env } from "@octavo/env";
 import { createHash } from "node:crypto";
@@ -844,10 +845,12 @@ async function loadPages(db: Database, ids: string[]): Promise<Map<string, PageR
       isMemory: page.isMemory,
       status: page.status,
       updatedAt: page.updatedAt,
+      review: reviewStateSql,
       content: page.content,
     })
     .from(page)
     .innerJoin(space, eq(space.id, page.spaceId))
+    .leftJoin(pageReview, eq(pageReview.pageId, page.id))
     .where(inArray(page.id, ids));
   return new Map(rows.map((r) => [r.id, { ...r, url: pageUrl(r.id) }]));
 }

@@ -142,6 +142,22 @@ curl "$OCTAVO/pages/swol…/edit" -H "Authorization: Bearer $OCTAVO_KEY" -H "Con
 | `GET /pages/{id}/links` | `outgoing` and `backlinks`: pages you can read, each with id, title, space, `isPrivate`, `isMemory` |
 | `GET /changes?since=2026-12-01` | Pages changed since that time, newest first. `limit` up to 100, default 50; with `notes` also `scope` |
 
+### Company AI
+
+[Your company AI](/docs/connect-ai/company-ai/) over HTTP, for example to give your own scripts the same profile and skills.
+
+| Call | Returns |
+| --- | --- |
+| `GET /company-profile` | `about`, `rules`, `glossary` |
+| `GET /skills` | Skills you can use, with `name`, `description` and `pageId` |
+| `GET /skills/{name}` | One skill; `file` is the complete `SKILL.md` |
+| `GET /pages/{pageId}/knowledge` | Whether the page is checked (`review`) and whether it is a skill |
+| `GET /reviews` | Checked pages, those to check again first. `attention=true` leaves out the ones that are fine |
+| `GET /reviews/unchecked` | Pages nobody checked, those AI reads most first |
+| `POST /gaps` | Report missing knowledge: `question` |
+
+Checking pages, changing skills or the profile and reading the missing knowledge work only from the browser, not with a key.
+
 ### Private notes and memory
 
 Need the `notes` scope.

@@ -1,7 +1,8 @@
 # Octavo
 
 A self-hostable wiki for small and mid-sized companies: spaces, nested pages, fast search, and access for AI tools
-(MCP, OAuth, API keys). TypeScript end to end, one Node process, an embedded database by default.
+(MCP, OAuth, API keys). A company profile, skills, checked pages and a list of missing knowledge turn the assistants a
+team already uses into its own company AI, without a model of its own. TypeScript end to end, one Node process, an embedded database by default.
 
 ## Quick start
 
@@ -35,7 +36,7 @@ Requires Node 24.11+ and pnpm 12. No Docker or Postgres needed for development: 
 ```
 apps/web/              TanStack Start app (SSR, server routes, Nitro node-server output)
   src/routes/          file-based routes; api/* are server routes, _app/* sit behind sign-in
-  src/features/<name>/ screens and components for one feature (auth, home, page, space, …)
+  src/features/<name>/ screens and components for one feature (ai, auth, home, import, page, …)
   src/components/      shared app components; shell/ is the inset-window layout and sidebar
   src/lib/             client-safe helpers: oRPC client, auth client, session, theme, formatting
   src/server/          server-only: boot context, security headers, CSP nonce

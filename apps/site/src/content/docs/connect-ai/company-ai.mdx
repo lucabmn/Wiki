@@ -1,0 +1,79 @@
+---
+title: Your company AI
+description: "Turn the assistants your team already uses into your company's own: profile, skills, checked pages and missing knowledge."
+navLabel: Company AI
+---
+
+Octavo does not bring a model of its own and trains none. It gives the assistants you already use what they lack: who you are, how you work and which pages can be relied on. Change a page and every connected assistant knows it with its next call.
+
+Open **Company AI** in the sidebar. Everybody finds the guides for connecting their assistant there; what you can change depends on your role.
+
+| Section | What it does | Who changes it |
+| --- | --- | --- |
+| **Connect** | Guides for Claude, ChatGPT, Copilot, Le Chat, Langdock and others, and your own connections | Everyone, for themselves |
+| **Company profile** | Told to every assistant when it connects | Owners and admins |
+| **Skills** | Pages that tell an assistant how your company does a task | People who manage the space, and admins who can edit the page |
+| **Checked pages** | Which pages a person vouches for, and until when | Everyone who can edit the page |
+| **Missing knowledge** | Questions the wiki could not answer | Owners and admins |
+
+Owners and admins also see a short setup list until all steps are done.
+
+## Company profile
+
+- **About the company**: what you do, for whom, where. Up to 3,000 characters.
+- **How AI should answer**: tone, what never to promise, which units to use. Up to 3,000 characters.
+- **Company words**: abbreviations and names with their meaning, up to 200.
+
+An assistant gets the beginning of both texts when it connects, and everything through the tool [`company_context`](/docs/connect-ai/mcp-tools/#company_context).
+
+<Callout kind="warning" title="Nothing confidential here">
+Every member of the workspace and their assistants can read the profile. Confidential knowledge belongs on a page in a private space.
+</Callout>
+
+## Skills
+
+A skill is an ordinary page with instructions, for example how you write a quote or answer a complaint, and one sentence saying when to use it.
+
+<Steps>
+
+1. Under **Company AI › Skills**, choose **New skill** and start with a template or a blank page. To use an existing page, open its **⋯** menu and choose **Use as skill**.
+2. In **When should AI use it?**, describe the situation in the words people use: *When someone needs a quote for a customer*.
+3. Write the steps on the page. Link the pages the assistant should read on the way.
+
+</Steps>
+
+Then ask your assistant for the task. It finds the skill by its description and loads the current page. In clients that list MCP prompts, you can also pick the skill yourself, usually with `/`.
+
+- **Access** is the page's access. Whoever cannot read the page does not have the skill, and does not see its name. The same goes for assistants in a space closed to AI.
+- **Only published pages** are given to assistants. Switch a skill off without deleting the page.
+- **Assistants never change a skill on their own.** A skill steers the AI of every colleague, so an assistant's edit to such a page always waits as a proposal until a person accepts it. People who can edit the page can change the instructions directly, so restrict editing on pages where that matters.
+- A workspace can have up to 100 skills. The list shows how often each was used in the last 30 days.
+
+Skills follow the open [Agent Skills](https://agentskills.io) format and are also available as `SKILL.md` files over the [REST API](/docs/connect-ai/rest-api/#company-ai).
+
+## Checked pages
+
+Choose **Mark as checked** in a page's **⋯** menu once you have read it and it is right. Choose when to check again (3, 6, 12 or 24 months, or no date) and who is responsible.
+
+| Badge | Means |
+| --- | --- |
+| **Checked** | Someone confirmed the page, and it has not changed since |
+| **Changed since check** | The page was edited afterwards |
+| **Check due** | The date has passed. The responsible person gets a notice in their inbox |
+
+People see the badge on the page and in search. Assistants get the same state with every search result and page, and are asked to say so when they rely on a page that needs another look. The badge does not change the order of search results.
+
+**Never checked** lists the pages you can edit that nobody has checked, with those assistants read most at the top: the best place to start. Only people can check a page, in the browser, never an assistant or an API key.
+
+## Missing knowledge
+
+When an assistant finds no answer in the wiki to a question about your company, it can report the question. People can do the same with **Report as missing** below a search. Admins see each question and how often it came up, and can write the page right there.
+
+- **Nobody sees who asked**, admins included. The audit log shows that someone's assistant reported a question, but not which one.
+- Assistants are told to word the question generally, without names or confidential details. Octavo also removes passwords, keys, IBANs and card numbers. It cannot recognise everything, so treat the list as internal.
+- The same question counts up instead of appearing twice. A question that comes up again after it was answered is reopened; a dismissed one stays dismissed.
+- Questions nobody asked for a year are deleted.
+
+<Callout kind="info" title="The assistant decides">
+Octavo offers profile, skills and checks to every connected assistant. How reliably it uses them depends on the client and its model. If it does not pick a skill up by itself, name it: *"Use our quote skill."*
+</Callout>

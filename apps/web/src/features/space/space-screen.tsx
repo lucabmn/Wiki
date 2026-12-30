@@ -3,7 +3,7 @@ import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { EmptyState } from "@octavo/ui/empty-state";
 import { SpaceTile } from "@octavo/ui/space-tile";
-import { FileText, GearSix, LockSimple, Plus, UsersThree } from "@phosphor-icons/react";
+import { DownloadSimple, FileText, GearSix, LockSimple, Plus, UsersThree } from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -12,6 +12,7 @@ import { usePageActions } from "#/components/shell/page-actions.ts";
 import { buildTree, type TreeNode } from "#/components/shell/page-tree.ts";
 import { TopBar } from "#/components/shell/top-bar.tsx";
 import { SpaceAccessDialog } from "#/features/access/space-access-dialog.tsx";
+import { ImportDialog } from "#/features/import/import-dialog.tsx";
 import { orpc } from "#/lib/orpc.ts";
 import { SpaceDialog } from "./space-dialog.tsx";
 
@@ -63,13 +64,20 @@ export function SpaceScreen({ slug }: { slug: string }) {
   const { createChild } = usePageActions(space.id);
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [importing, setImporting] = useState(false);
   const tree = buildTree(pages);
 
-  const newPage = space.canEdit ? (
-    <Button variant="primary" disabled={createChild.isPending} onClick={() => createChild.mutate(null)}>
-      <Plus size={16} />
-      {m.space_new_page()}
-    </Button>
+  const createButtons = space.canEdit ? (
+    <div className="flex flex-wrap gap-2">
+      <Button onClick={() => setImporting(true)}>
+        <DownloadSimple size={16} />
+        {m.import_open()}
+      </Button>
+      <Button variant="primary" disabled={createChild.isPending} onClick={() => createChild.mutate(null)}>
+        <Plus size={16} />
+        {m.space_new_page()}
+      </Button>
+    </div>
   ) : null;
 
   return (
@@ -112,7 +120,7 @@ export function SpaceScreen({ slug }: { slug: string }) {
               <span>{ACCESS_LABEL[space.access]()}</span>
             </p>
           </div>
-          {tree.length ? <div className="shrink-0">{newPage}</div> : null}
+          {tree.length ? <div className="shrink-0">{createButtons}</div> : null}
         </header>
 
         <section aria-labelledby="space-pages" className="mt-10">
@@ -124,11 +132,12 @@ export function SpaceScreen({ slug }: { slug: string }) {
               <Rows nodes={tree} depth={0} />
             </div>
           ) : (
-            <EmptyState className="py-10" title={m.space_empty()} action={newPage} />
+            <EmptyState className="py-10" title={m.space_empty()} action={createButtons} />
           )}
         </section>
       </div>
       {editing ? <SpaceDialog space={space} open onOpenChange={setEditing} /> : null}
+      <ImportDialog open={importing} onOpenChange={setImporting} spaceId={space.id} />
       {sharing ? <SpaceAccessDialog space={space} open onOpenChange={setSharing} /> : null}
     </>
   );

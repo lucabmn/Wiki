@@ -172,6 +172,7 @@ describe("octavo MCP server", () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
       [
+        "company_context",
         "create_page",
         "fetch",
         "forget",
@@ -180,8 +181,10 @@ describe("octavo MCP server", () => {
         "recall",
         "recent_changes",
         "remember",
+        "report_gap",
         "search",
         "update_page",
+        "use_skill",
       ].sort(),
     );
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]));

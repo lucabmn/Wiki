@@ -30,6 +30,12 @@ import { client, orpc } from "#/lib/orpc.ts";
 import { ConflictDialog, type ConflictInfo } from "./conflict-dialog.tsx";
 import { docShape } from "./doc-shape.ts";
 import { ContentView } from "./content-view.tsx";
+import {
+  KnowledgeDialogs,
+  KnowledgeMarks,
+  KnowledgeMenuItems,
+  usePageKnowledge,
+} from "#/features/ai/page-knowledge.tsx";
 import { OutlinePopover } from "./outline-popover.tsx";
 import { OutlineRail } from "./outline-rail.tsx";
 import { FavoriteButton, PageOverflow } from "./page-actions.tsx";
@@ -69,6 +75,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [conflict, setConflict] = useState<ConflictInfo | null>(null);
   const [conflictOpen, setConflictOpen] = useState(false);
+  const knowledge = usePageKnowledge(page);
   const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const editorRef = useRef<Editor | null>(null);
   const editTimer = useRef<number | undefined>(undefined);
@@ -287,6 +294,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
 
   return (
     <>
+      <KnowledgeDialogs knowledge={knowledge} />
       <TopBar
         crumbs={crumbs}
         actions={
@@ -327,6 +335,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
             ) : null}
             <PageOverflow
               canEdit={page.canEdit}
+              extra={<KnowledgeMenuItems knowledge={knowledge} />}
               title={editing ? title : page.title}
               markdown={markdown}
               onHistory={() => {
@@ -366,7 +375,12 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
             icon={editing ? icon : page.icon}
             status={page.status}
             isPrivate={page.space.defaultAccess === "none" && page.space.kind !== "personal"}
-            meta={<PagePrivacy pageId={id} />}
+            meta={
+              <>
+                <KnowledgeMarks knowledge={knowledge} />
+                <PagePrivacy pageId={id} />
+              </>
+            }
             author={author}
             updatedAt={page.updatedAt}
             autoFocusTitle={editing && newPage}

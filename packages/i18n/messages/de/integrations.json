@@ -35,7 +35,6 @@
   "integrations_guide_langdock_step_oauth": "Wähl {#ui}OAuth 2.0 (Dynamic Client Registration){/ui}, dann {#ui}Connect{/ui} und {#ui}Allow{/ui}",
   "integrations_guide_langdock_step_key": "Wähl {#ui}API Key{/ui} mit dem Header {#ui}Authorization: Bearer{/ui} und füg einen Schlüssel aus {#link}API-Schlüssel{/link} ein",
   "integrations_guide_langdock_step_tools": "Wähl {#ui}List Server Features{/ui}, such die Tools aus und klick auf {#ui}Save{/ui}",
-  "integrations_guide_langdock_public": "Langdock braucht eine öffentliche HTTPS-Adresse.",
   "integrations_guide_langdock_more": "Berechtigungen",
   "integrations_guide_langdock_more_keys": "Berechtigungen und API-Schlüssel",
   "integrations_guide_langdock_permission_title": "Berechtigung",
@@ -342,5 +341,27 @@
   "integrations_webhook_never_sent": "Noch nichts gesendet",
   "integrations_webhook_send_test": "Test senden",
   "integrations_webhook_switch_off_aria": "Webhook ausschalten",
-  "integrations_webhook_switch_on_aria": "Webhook einschalten"
+  "integrations_webhook_switch_on_aria": "Webhook einschalten",
+  "integrations_activity_company_context": "{#actor}{actor}{/actor} hat das Firmenprofil gelesen",
+  "integrations_activity_report_gap": "{#actor}{actor}{/actor} hat fehlendes Wissen gemeldet",
+  "integrations_activity_use_skill": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat den Skill {#target}{target}{/target} genutzt",
+        "named=*": "{#actor}{actor}{/actor} hat {#target}einen Skill{/target} genutzt"
+      }
+    }
+  ],
+  "integrations_activity_use_skill_refused": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} hat versucht, den Skill {#target}{target}{/target} zu nutzen",
+        "named=*": "{#actor}{actor}{/actor} hat versucht, {#target}einen Skill{/target} zu nutzen"
+      }
+    }
+  ]
 }

@@ -6,6 +6,7 @@ import {
   searchWithMode,
   suggestPages,
 } from "@octavo/core/search/index";
+import { REVIEW_STATES } from "@octavo/core/review-state";
 import { z } from "zod";
 import { adminProcedure, authedProcedure } from "../procedures.ts";
 import { hasScope } from "@octavo/core/principal";
@@ -25,6 +26,8 @@ const PageRefSchema = z.object({
   /** An AI memory entry. */
   isMemory: z.boolean(),
   status: z.enum(["draft", "published"]),
+  /** verified: someone checked the page; changed: edited since; due: to be checked again; null: never checked. */
+  review: z.enum(REVIEW_STATES).nullable().optional(),
   url: z.string(),
   updatedAt: z.date(),
 });

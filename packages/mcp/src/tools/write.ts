@@ -5,6 +5,7 @@ import { EDIT_MODES, needsSection } from "@octavo/core/page-edit";
 import { createPage, editPage, getPage } from "@octavo/core/pages";
 import { hasScope, workspacePolicy } from "@octavo/core/principal";
 import { proposeChange } from "@octavo/core/proposals";
+import { isSkillPage } from "@octavo/core/skill-pages";
 import { z } from "zod";
 import { inboxUrl, pageUrl, spaceUrl, type ToolContext } from "../context.ts";
 import { redactionNote, wikiLinkNote } from "../format.ts";
@@ -60,7 +61,7 @@ const awaiting = (ctx: ToolContext, what: string, proposalId: string) => {
   const url = inboxUrl(ctx, proposalId);
   return {
     text:
-      `${what} This workspace has AI changes approved first, so nothing changed yet: the proposal waits in ` +
+      `${what} AI changes to this are approved first, so nothing changed yet: the proposal waits in ` +
       `the Octavo Inbox of ${ctx.principal.actorLabel}. Tell them, with this link: ${url}`,
     proposal: { id: proposalId, url },
   };
@@ -240,7 +241,8 @@ export function registerWriteTools(server: McpServer, ctx: ToolContext) {
           const current = await getPage(ctx.db, ctx.principal, id).catch((error: unknown) => {
             throw error instanceof DomainError && error.code === "NOT_FOUND" ? pageNotFound(ref) : error;
           });
-          if (await needsReview(ctx, current.space)) {
+          // Skills steer every colleague's AI: changes to them are always approved first.
+          if ((await needsReview(ctx, current.space)) || (await isSkillPage(ctx.db, id))) {
             const proposal = await proposeChange(
               ctx.db,
               ctx.principal,

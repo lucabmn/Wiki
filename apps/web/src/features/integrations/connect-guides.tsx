@@ -122,7 +122,7 @@ function ClaudeGuide({ mcpUrl, oauth }: GuideProps) {
   );
 }
 
-/** Langdock calls the server from its own cloud, so a local or plain-HTTP address cannot work. */
+/** Most assistants call the server from their own cloud, so a local or plain-HTTP address cannot work. */
 function reachableFromInternet(url: string) {
   try {
     const { protocol, hostname } = new URL(url);
@@ -130,6 +130,72 @@ function reachableFromInternet(url: string) {
   } catch {
     return false;
   }
+}
+
+const publicWarning = (mcpUrl: string, client: string) =>
+  reachableFromInternet(mcpUrl) ? null : (
+    <div className="mt-4">
+      <Warning>{m.ai_guide_public({ client })}</Warning>
+    </div>
+  );
+
+function ChatGptGuide({ mcpUrl }: GuideProps) {
+  return (
+    <>
+      <Steps>
+        <Step>
+          <ParaglideMessage message={m.ai_guide_chatgpt_step_open} markup={{ ui }} />
+        </Step>
+        <Step extra={urlField(mcpUrl)}>{m.ai_guide_name_url()}</Step>
+        <Step>
+          <ParaglideMessage message={m.ai_guide_chatgpt_step_auth} markup={{ ui }} />
+        </Step>
+        <Step>{m.ai_guide_chatgpt_step_use()}</Step>
+      </Steps>
+      {publicWarning(mcpUrl, "ChatGPT")}
+      <More summary={m.ai_guide_missing_title()}>
+        <p>{m.ai_guide_chatgpt_missing()}</p>
+      </More>
+    </>
+  );
+}
+
+function CopilotGuide({ mcpUrl }: GuideProps) {
+  return (
+    <>
+      <Steps>
+        <Step>
+          <ParaglideMessage message={m.ai_guide_copilot_step_open} markup={{ ui }} />
+        </Step>
+        <Step extra={urlField(mcpUrl)}>{m.ai_guide_name_url()}</Step>
+        <Step>
+          <ParaglideMessage message={m.ai_guide_copilot_step_auth} markup={{ ui }} />
+        </Step>
+        <Step>{m.ai_guide_copilot_step_publish()}</Step>
+      </Steps>
+      {publicWarning(mcpUrl, "Copilot Studio")}
+    </>
+  );
+}
+
+function MistralGuide({ mcpUrl }: GuideProps) {
+  return (
+    <>
+      <Steps>
+        <Step>
+          <ParaglideMessage message={m.ai_guide_mistral_step_open} markup={{ ui }} />
+        </Step>
+        <Step extra={urlField(mcpUrl)}>{m.ai_guide_name_url()}</Step>
+        <Step>
+          <ParaglideMessage message={m.ai_guide_mistral_step_connect} markup={{ ui }} />
+        </Step>
+      </Steps>
+      {publicWarning(mcpUrl, "Le Chat")}
+      <More summary={m.ai_guide_missing_title()}>
+        <p>{m.ai_guide_mistral_missing()}</p>
+      </More>
+    </>
+  );
 }
 
 function LangdockGuide({ mcpUrl, oauth }: GuideProps) {
@@ -155,11 +221,7 @@ function LangdockGuide({ mcpUrl, oauth }: GuideProps) {
           <ParaglideMessage message={m.integrations_guide_langdock_step_tools} markup={{ ui }} />
         </Step>
       </Steps>
-      {reachableFromInternet(mcpUrl) ? null : (
-        <div className="mt-4">
-          <Warning>{m.integrations_guide_langdock_public()}</Warning>
-        </div>
-      )}
+      {publicWarning(mcpUrl, "Langdock")}
       <More
         summary={oauth ? m.integrations_guide_langdock_more_keys() : m.integrations_guide_langdock_more()}
       >
@@ -197,6 +259,17 @@ function OtherGuide({ mcpUrl, openApiUrl }: GuideProps) {
         <Step>{m.integrations_guide_other_step_sign_in()}</Step>
       </Steps>
       <More summary={m.integrations_guide_other_more()}>
+        <Detail title="Gemini CLI">
+          <CodeSnippet
+            label="settings.json"
+            code={JSON.stringify({ mcpServers: { octavo: { httpUrl: mcpUrl } } }, null, 2)}
+          />
+        </Detail>
+        <Detail title="VS Code">
+          <p>
+            <ParaglideMessage message={m.ai_guide_vscode} markup={{ ui }} />
+          </p>
+        </Detail>
         <Detail title={m.integrations_guide_other_config_title({ file: "mcp.json" })}>
           <CodeSnippet label="mcp.json" code={config} />
           <p>{createKey()}</p>
@@ -217,6 +290,9 @@ export function ConnectGuides(props: GuideProps) {
     <Tabs
       items={[
         { value: "claude", label: "Claude", content: <ClaudeGuide {...props} /> },
+        { value: "chatgpt", label: "ChatGPT", content: <ChatGptGuide {...props} /> },
+        { value: "copilot", label: "Copilot", content: <CopilotGuide {...props} /> },
+        { value: "mistral", label: "Le Chat", content: <MistralGuide {...props} /> },
         { value: "langdock", label: "Langdock", content: <LangdockGuide {...props} /> },
         { value: "other", label: m.integrations_guide_tab_other(), content: <OtherGuide {...props} /> },
       ]}

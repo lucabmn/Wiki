@@ -170,5 +170,19 @@
   "errors_auth_passkey_not_allowed": "You cannot register this passkey.",
   "errors_auth_passkey_already_registered": "This passkey is already registered.",
   "errors_auth_passkey_cancelled": "The passkey prompt was closed. Try again when you are ready.",
-  "errors_auth_passkey_not_saved": "The passkey could not be saved. Try again."
+  "errors_auth_passkey_not_saved": "The passkey could not be saved. Try again.",
+  "errors_not_found_gap": "This question no longer exists.",
+  "errors_not_found_skill": "This page is not a skill.",
+  "errors_company_ai_text_too_long": "At most {max} characters.",
+  "errors_company_ai_glossary_too_long": "At most {max} words.",
+  "errors_gap_question_missing": "Say what is missing.",
+  "errors_review_shared_wiki_only": "Only shared pages can be checked.",
+  "errors_review_interval_invalid": "Choose one of the listed intervals.",
+  "errors_skill_shared_wiki_only": "Only shared pages can be skills.",
+  "errors_skill_not_allowed": "Only people who manage this space can do that.",
+  "errors_skill_description_missing": "Say when AI should use it.",
+  "errors_skill_description_too_long": "At most {max} characters.",
+  "errors_skill_name_invalid": "Use lower-case letters, digits and single hyphens, at most {max} characters.",
+  "errors_skill_name_taken": "Another skill is already called {name}.",
+  "errors_skill_too_many": "At most {max} skills."
 }

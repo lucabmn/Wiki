@@ -192,6 +192,10 @@ export const AI_HIDDEN = {
 export const AI_REVIEW_REQUIRED =
   "In this workspace, AI changes to shared pages need the person's approval. Send the change as a proposal (POST /api/v1/proposals, or the MCP tools create_page and update_page, which do this for you); it waits in their Octavo Inbox.";
 
+/** Skills steer every colleague's AI, so AI never changes them on its own, whatever the workspace allows. */
+export const AI_SKILL_REVIEW =
+  "This page is a skill that every connected AI follows, so AI changes to it need the person's approval. Send the change as a proposal (POST /api/v1/proposals, or the MCP tool update_page, which does this for you); it waits in their Octavo Inbox.";
+
 /** A space kind alone (the workspace switches), or a space with its own AI setting. */
 export type AiWriteTarget = SpaceKind | { kind: SpaceKind; aiAccess?: SpaceAiAccess | null };
 const targetOf = (t: AiWriteTarget) => (typeof t === "string" ? { kind: t, aiAccess: null } : t);

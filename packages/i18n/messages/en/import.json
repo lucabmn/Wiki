@@ -1,0 +1,128 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "import_open": "Import",
+  "import_title": "Import documents",
+  "import_title_review": "Review pages",
+  "import_title_running": "Importing",
+  "import_title_done": "Import finished",
+  "import_title_stopped": "Import stopped",
+  "import_drop": "Drop files here",
+  "import_choose": "Choose files",
+  "import_formats": "Word, PDF, Markdown, HTML, CSV, text, or a ZIP export from Notion or Confluence",
+  "import_space": "Space",
+  "import_no_space": "There is no space you can edit.",
+  "import_reading": "Reading files…",
+  "import_progress": "{done} of {total}",
+  "import_waiting": "The server is busy, continuing shortly…",
+  "import_stopping": "Finishing the current page…",
+  "import_back": "Back",
+  "import_keep_original": "Keep original file",
+  "import_list_aria": "Pages to import",
+  "import_select_all": "Select all",
+  "import_select_none": "Select none",
+  "import_selected": "{selected} of {total} selected",
+  "import_row_select_aria": "Import {title}",
+  "import_row_title_aria": "Title of {file}",
+  "import_submit": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Import {count} page",
+        "countPlural=other": "Import {count} pages"
+      }
+    }
+  ],
+  "import_ignored": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} file in the ZIP is not a document and is left out",
+        "countPlural=other": "{count} files in the ZIP are not documents and are left out"
+      }
+    }
+  ],
+  "import_note_images": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} picture cannot be imported",
+        "countPlural=other": "{count} pictures cannot be imported"
+      }
+    }
+  ],
+  "import_note_rows": "Only the first {count} rows",
+  "import_stop": "Stop",
+  "import_stop_title": "Stop the import?",
+  "import_stop_text": "Pages already imported stay.",
+  "import_stop_continue": "Keep importing",
+  "import_stop_confirm": "Stop import",
+  "import_done": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} page imported",
+        "countPlural=other": "{count} pages imported"
+      }
+    }
+  ],
+  "import_done_aria": "Imported pages",
+  "import_failed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} page not imported",
+        "countPlural=other": "{count} pages not imported"
+      }
+    }
+  ],
+  "import_remaining": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} page still to import",
+        "countPlural=other": "{count} pages still to import"
+      }
+    }
+  ],
+  "import_resume": "Continue",
+  "import_images_missing": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} picture is missing",
+        "countPlural=other": "{count} pictures are missing"
+      }
+    }
+  ],
+  "import_original_missing": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} original file was not saved",
+        "countPlural=other": "{count} original files were not saved"
+      }
+    }
+  ],
+  "import_error_parent": "The page above it is missing.",
+  "import_finish": "Done",
+  "import_more": "Import more",
+  "import_problem_unsupported": "This file type cannot be imported.",
+  "import_problem_legacy_word": "Old Word format. Save it as .docx first.",
+  "import_problem_too_large": "The file is too large.",
+  "import_problem_total_too_large": "Too much at once. Import it in parts.",
+  "import_problem_too_many": "More than {max} documents at once. Import them in parts.",
+  "import_problem_too_long": "The document is too long for one page.",
+  "import_problem_password": "The file is password-protected.",
+  "import_problem_damaged": "The file is damaged or cannot be read.",
+  "import_problem_empty": "The file is empty.",
+  "import_problem_no_text": "No text found (scan).",
+  "import_problem_nothing_found": "No documents found in the ZIP."
+}

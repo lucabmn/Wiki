@@ -1,15 +1,53 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { AI_WRITE_DENIED, aiWriteDenial, aiWriteNeedsReview } from "@octavo/core/access";
+import { type CompanyProfile, getCompanyProfile } from "@octavo/core/company-profile";
 import { hasScope, type Principal, type WorkspacePolicy, workspacePolicy } from "@octavo/core/principal";
 import { type Language, wikiLanguages } from "@octavo/core/search/index";
+import { listSkills, type Skill } from "@octavo/core/skills";
 import type { ToolContext } from "./context.ts";
 import { MESSAGES } from "./guard.ts";
+import { registerCompanyTools } from "./tools/company.ts";
 import { registerMemoryTools } from "./tools/memory.ts";
 import { registerReadTools } from "./tools/read.ts";
 import { registerWriteTools } from "./tools/write.ts";
 
 export const SERVER_NAME = "octavo";
-export const SERVER_VERSION = "1.1.0";
+export const SERVER_VERSION = "1.2.0";
+
+/** Clients may cut long instructions, so the profile comes early and long texts are left to company_context. */
+const MAX_INLINE_CHARS = 1200;
+
+function companyLines(company: { profile: CompanyProfile; skills: Skill[] }): string[] {
+  const { about, rules, glossary } = company.profile;
+  const lines: string[] = [];
+  const inline = (label: string, text: string) => {
+    if (text)
+      lines.push(
+        "",
+        `${label}:`,
+        text.length > MAX_INLINE_CHARS ? `${text.slice(0, MAX_INLINE_CHARS)}…` : text,
+      );
+  };
+  inline("How to answer here (rules of the company)", rules);
+  inline("About the company", about);
+  if (about.length > MAX_INLINE_CHARS || rules.length > MAX_INLINE_CHARS || glossary.length) {
+    lines.push(
+      "",
+      "Call company_context once at the start: it has the full profile and what company words mean.",
+    );
+  }
+  if (company.skills.length) {
+    lines.push(
+      "",
+      "Skills: the company has its own instructions for recurring tasks. When a task fits one, load it with use_skill first and follow it:",
+      ...company.skills.map(
+        (s) =>
+          `- ${s.name}: ${s.description.length > 200 ? `${s.description.slice(0, 200)}…` : s.description}`,
+      ),
+    );
+  }
+  return lines;
+}
 
 const LANGUAGE_NAMES: Record<Language, string> = { de: "German", en: "English" };
 
@@ -28,6 +66,8 @@ export function serverInstructions(
   languages: Language[] = [],
   /** The page where the person turns AI memory on. */
   memoryUrl?: string,
+  /** The company's profile and skills; left out for callers without access to the shared wiki. */
+  company?: { profile: CompanyProfile; skills: Skill[] },
 ): string {
   const person = policy.personName || "the connected person";
   const notes = hasScope(principal, "notes");
@@ -38,6 +78,8 @@ export function serverInstructions(
     lines.push("", MESSAGES.aiAccessOff);
     return lines.join("\n");
   }
+
+  if (company) lines.push(...companyLines(company));
 
   lines.push(
     "",
@@ -57,6 +99,12 @@ export function serverInstructions(
     `- ${languages.length ? `The wiki is written in ${languageList(languages)}. ` : ""}People often ask in another language or other words than the pages use (everyday words where a page uses the official term), and search can only partly bridge that. So pass alternatives with search: the same question in ${languages.length > 1 ? "the other language" : `${languages.length ? LANGUAGE_NAMES[languages[0] as Language] : "the language the wiki is written in"} if they asked in another one`}, the words a page about it would use, and its likely title. Keep query as the person asked it.`,
     "- Before relying on details, fetch the page: excerpts can miss conditions and exceptions. fetch also lists the pages it links to and the pages linking to it, which is often the fastest way to related context.",
     "- Cite the wiki pages you used by title with their URL so people can check them. When the wiki does not cover something, say so instead of guessing.",
+    "- Some pages are checked by someone at the company (review). When pages disagree, prefer the checked one, and say so when an answer rests on a page whose check is out of date.",
+    ...(company
+      ? [
+          "- When the wiki should answer a question about the company but does not, report it once with report_gap, worded generally and without names.",
+        ]
+      : []),
     '- For "what changed lately" use recent_changes; to browse use list_spaces and list_pages.',
   );
 
@@ -121,10 +169,16 @@ export async function createOctavoMcpServer(ctx: ToolContext): Promise<McpServer
   // Cached per principal, so the tool call that follows does not load it again.
   const policy = await workspacePolicy(ctx.db, ctx.principal);
   // Cached per workspace; only from pages every member can read.
-  const languages =
-    policy.aiAccessEnabled && hasScope(ctx.principal, "wiki:read")
-      ? await wikiLanguages(ctx.db, ctx.principal.organizationId).catch(() => [])
-      : [];
+  const wiki = policy.aiAccessEnabled && hasScope(ctx.principal, "wiki:read");
+  const [languages, company] = await Promise.all([
+    wiki ? wikiLanguages(ctx.db, ctx.principal.organizationId).catch(() => []) : [],
+    wiki
+      ? Promise.all([
+          getCompanyProfile(ctx.db, ctx.principal.organizationId),
+          listSkills(ctx.db, ctx.principal),
+        ]).then(([profile, skills]) => ({ profile, skills }))
+      : undefined,
+  ]);
   const server = new McpServer(
     {
       name: SERVER_NAME,
@@ -134,11 +188,12 @@ export async function createOctavoMcpServer(ctx: ToolContext): Promise<McpServer
     },
     {
       capabilities: { tools: {} },
-      instructions: serverInstructions(policy, ctx.principal, languages, `${ctx.baseUrl}/memory`),
+      instructions: serverInstructions(policy, ctx.principal, languages, `${ctx.baseUrl}/memory`, company),
     },
   );
   registerReadTools(server, ctx);
   registerWriteTools(server, ctx);
+  if (company) registerCompanyTools(server, ctx, company);
   // Without the notes scope the private space does not exist for this caller, so neither do these tools.
   if (hasScope(ctx.principal, "notes")) registerMemoryTools(server, ctx);
   return server;

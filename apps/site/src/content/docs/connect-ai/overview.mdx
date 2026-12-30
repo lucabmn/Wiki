@@ -7,9 +7,12 @@ navLabel: Overview
 | Client | Guide |
 | --- | --- |
 | Claude on the web, desktop, Claude Code | [Connect Claude](/docs/connect-ai/claude/) |
+| ChatGPT, Microsoft Copilot, Le Chat, Gemini CLI, VS Code | [Connect ChatGPT, Copilot and others](/docs/connect-ai/other-assistants/) |
 | Langdock | [Connect Langdock](/docs/connect-ai/langdock/) |
 | Other MCP clients | [MCP tools](/docs/connect-ai/mcp-tools/): `https://wiki.example.com/mcp`, Streamable HTTP |
 | Scripts and tools without MCP | [REST API](/docs/connect-ai/rest-api/): `https://wiki.example.com/api/v1` |
+
+Once connected, an assistant also gets your company profile, skills and which pages are checked: [Your company AI](/docs/connect-ai/company-ai/).
 
 MCP and the REST API run the same code as the app. There is no copy of the wiki for AI: an assistant sees a page as soon as it is saved and loses it as soon as access is removed.
 
@@ -34,7 +37,7 @@ Owners and admins set these under **Settings › Integrations › Permissions**:
 | Setting | Default | When off |
 | --- | --- | --- |
 | **AI access** | On | Every call with an OAuth token or API key is refused, over MCP and REST. The app is unaffected. |
-| **Allow AI to write** | Off | Writes to the shared wiki over MCP and REST are refused for tokens and keys, even with `wiki:write`. |
+| **Allow AI to write** | Off | Writes to the shared wiki over MCP and REST are refused for tokens and keys, even with `wiki:write`. Reporting [missing knowledge](/docs/connect-ai/company-ai/#missing-knowledge) still works: it changes no page. |
 | **AI memory** | On | Assistants cannot write to anyone's private notes or memory. Each person also has their own switch. |
 
 <Figure caption="The checks every assistant call passes. Writes also need a switch.">

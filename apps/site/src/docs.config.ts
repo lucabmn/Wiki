@@ -15,6 +15,7 @@ export const docsNav: DocsGroup[] = [
     items: [
       "writing/editor",
       "writing/images-and-files",
+      "writing/import",
       "writing/links-and-backlinks",
       "writing/private-notes",
       "writing/version-history",
@@ -25,7 +26,9 @@ export const docsNav: DocsGroup[] = [
     label: "Connect AI",
     items: [
       "connect-ai/overview",
+      "connect-ai/company-ai",
       "connect-ai/claude",
+      "connect-ai/other-assistants",
       "connect-ai/langdock",
       "connect-ai/ai-memory",
       "connect-ai/memory-privacy",

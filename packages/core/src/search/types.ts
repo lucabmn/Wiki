@@ -1,4 +1,5 @@
 import type { SpaceColor } from "@octavo/db/schema";
+import type { ReviewState } from "../review-state.ts";
 import type { SearchArea } from "./scope.ts";
 
 /** How a passage was found; drives the small indicator in the search UI. */
@@ -30,6 +31,8 @@ export type SearchPageRef = {
   isMemory: boolean;
   /** Drafts only show up for people who can edit the space. */
   status: "draft" | "published";
+  /** Whether someone checked the page, and whether that still holds; null: never checked. Not on suggestions. */
+  review?: ReviewState | null;
   /** Absolute URL of the page, for citations. */
   url: string;
   updatedAt: Date;

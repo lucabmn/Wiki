@@ -10,6 +10,7 @@ import {
   House,
   LockKey,
   MagnifyingGlass,
+  PlugsConnected,
   Plus,
   Pulse,
   SidebarSimple,
@@ -85,6 +86,20 @@ function RailSpaces() {
   );
 }
 
+/** The company AI area; admins see how many questions the wiki could not answer. */
+function AiItem({ compact }: { compact: boolean }) {
+  const { data } = useQuery({ ...orpc.companyAi.overview.queryOptions(), staleTime: 60_000 });
+  return (
+    <NavItem
+      icon={PlugsConnected}
+      label={m.nav_ai()}
+      link={{ to: "/ai" }}
+      compact={compact}
+      count={data?.openGaps ?? 0}
+    />
+  );
+}
+
 /** Inbox with proposals waiting and unread notices; loads after the shell, never blocks it. */
 function InboxItem({ compact }: { compact: boolean }) {
   const { data } = useQuery({
@@ -147,6 +162,7 @@ export function Sidebar({ variant, className }: { variant: SidebarVariant; class
         <InboxItem compact={compact} />
         <NavItem icon={Star} label={m.nav_favorites()} link={{ to: "/favorites" }} compact={compact} />
         <NavItem icon={Pulse} label={m.nav_activity()} link={{ to: "/activity" }} compact={compact} />
+        <AiItem compact={compact} />
       </nav>
 
       {compact ? (

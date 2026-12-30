@@ -1,6 +1,7 @@
 import type { InferRouterInputs, InferRouterOutputs, RouterClient } from "@orpc/server";
 import { auditRouter } from "./routers/audit.ts";
 import { commentRouter } from "./routers/comment.ts";
+import { companyAiRouter } from "./routers/company-ai.ts";
 import { eventsRouter } from "./routers/events.ts";
 import { fileRouter } from "./routers/file.ts";
 import { groupsRouter } from "./routers/groups.ts";
@@ -33,6 +34,7 @@ export const router = {
   inbox: inboxRouter,
   events: eventsRouter,
   webhooks: webhooksRouter,
+  companyAi: companyAiRouter,
 };
 
 export type AppRouter = typeof router;

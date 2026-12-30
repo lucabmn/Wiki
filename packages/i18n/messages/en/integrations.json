@@ -35,7 +35,6 @@
   "integrations_guide_langdock_step_oauth": "Choose {#ui}OAuth 2.0 (Dynamic Client Registration){/ui}, then {#ui}Connect{/ui} and {#ui}Allow{/ui}",
   "integrations_guide_langdock_step_key": "Choose {#ui}API Key{/ui}, header {#ui}Authorization: Bearer{/ui}, paste a key from {#link}API keys{/link}",
   "integrations_guide_langdock_step_tools": "Choose {#ui}List Server Features{/ui}, pick tools, {#ui}Save{/ui}",
-  "integrations_guide_langdock_public": "Langdock needs a public HTTPS address.",
   "integrations_guide_langdock_more": "Permissions",
   "integrations_guide_langdock_more_keys": "Permissions and API keys",
   "integrations_guide_langdock_permission_title": "Permission",
@@ -342,5 +341,27 @@
   "integrations_webhook_never_sent": "Nothing sent yet",
   "integrations_webhook_send_test": "Send test",
   "integrations_webhook_switch_off_aria": "Switch webhook off",
-  "integrations_webhook_switch_on_aria": "Switch webhook on"
+  "integrations_webhook_switch_on_aria": "Switch webhook on",
+  "integrations_activity_company_context": "{#actor}{actor}{/actor} read the company profile",
+  "integrations_activity_report_gap": "{#actor}{actor}{/actor} reported missing knowledge",
+  "integrations_activity_use_skill": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} used the skill {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} used {#target}a skill{/target}"
+      }
+    }
+  ],
+  "integrations_activity_use_skill_refused": [
+    {
+      "declarations": ["input actor", "input target", "input named"],
+      "selectors": ["named"],
+      "match": {
+        "named=yes": "{#actor}{actor}{/actor} tried to use the skill {#target}{target}{/target}",
+        "named=*": "{#actor}{actor}{/actor} tried to use {#target}a skill{/target}"
+      }
+    }
+  ]
 }

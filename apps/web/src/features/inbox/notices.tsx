@@ -3,7 +3,7 @@ import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { IconButton } from "@octavo/ui/icon-button";
 import { toast } from "@octavo/ui/toast";
-import { Bell, Brain, ClockCountdown, type Icon, X } from "@phosphor-icons/react";
+import { Bell, Brain, ClockCountdown, type Icon, SealCheck, X } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
@@ -118,6 +118,13 @@ function noticeView(notice: Notice): { icon: Icon; tint: string; title: string; 
       tint: "var(--danger)",
       title: m.inbox_notice_retention_title({ count: entries, date: sinceLabel(data.deleteOn) }),
       detail: months ? m.inbox_notice_retention_detail_limit({ months }) : m.inbox_notice_retention_detail(),
+    };
+  }
+  if (kind === "review.due") {
+    return {
+      icon: SealCheck,
+      tint: "var(--mark-strong)",
+      title: m.inbox_notice_review_due({ count: num(data.pages) ?? notice.count }),
     };
   }
   return { icon: Bell, tint: "var(--fg-muted)", title: notice.title || m.inbox_notice_fallback_title() };

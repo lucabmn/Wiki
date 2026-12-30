@@ -1,0 +1,158 @@
+---
+/**
+ * Company AI: an everyday request, answered the company's way. The chat loads a skill from the wiki, uses a
+ * page a person checked and reports what the wiki does not say.
+ */
+import Icon from "../Icon.astro";
+---
+
+<section class="company" id="company-ai" aria-labelledby="company-title">
+  <div class="container-page grid">
+    <div
+      class="chat surface-dark"
+      role="img"
+      aria-label="In Claude, someone asks for a quote for Harrow Foods with three cells. Claude loads the company's skill Quote for a customer, writes the draft with prices from the page Price list, marked Checked, and reports that the wiki does not say how long delivery to Norway takes."
+    >
+      <p class="who">Claude</p>
+      <p class="msg-user">Write a quote for Harrow Foods: three cells, delivered to Norway.</p>
+      <p class="tool"><Icon name="graduation-cap" size={15} />Skill used<b>Quote for a customer</b></p>
+      <p class="msg-ai">Here is the draft, valid for 30 days as you always do it. Prices come from this page:</p>
+      <p class="source">
+        <Icon name="file-text" size={16} />
+        <span>Price list</span>
+        <span class="checked"><Icon name="seal-check" weight="fill" size={15} />Checked by Jonas</span>
+      </p>
+      <p class="msg-ai">The wiki does not say how long delivery to Norway takes, so I left it open.</p>
+      <p class="tool"><Icon name="flag" size={15} />Reported as missing</p>
+    </div>
+
+    <div class="copy">
+      <h2 id="company-title" class="section-title">Your AI learns how you work.</h2>
+      <p class="lede">
+        Write down once who you are and how you do things. Every connected AI gets it, sees which pages are
+        checked, and can report what is missing. No model to train.
+      </p>
+      <a class="more" href="/docs/connect-ai/company-ai/">How it works<Icon name="arrow-right" size={16} /></a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .company {
+    padding-block: 0 clamp(80px, 11vw, 150px);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(36px, 6vw, 88px);
+    align-items: center;
+  }
+
+  .copy {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+  }
+
+  .lede {
+    margin: 0;
+  }
+
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+    color: var(--fg);
+    text-underline-offset: 4px;
+  }
+
+  .chat {
+    display: grid;
+    gap: 14px;
+    padding: clamp(18px, 2.4vw, 28px);
+    border-radius: var(--r-xl);
+    background: var(--bg-panel);
+    box-shadow: var(--shadow-window);
+    font-size: clamp(0.875rem, 0.82rem + 0.2vw, 0.9688rem);
+  }
+
+  .chat p {
+    margin: 0;
+  }
+
+  .who {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .msg-user {
+    justify-self: end;
+    max-width: 88%;
+    padding: 10px 14px;
+    border-radius: 16px 16px 4px 16px;
+    background: var(--bg-active);
+  }
+
+  .msg-ai {
+    color: color-mix(in oklab, var(--fg) 88%, var(--bg-panel));
+  }
+
+  .tool {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    justify-self: start;
+    padding: 6px 12px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-raised);
+    font-size: 0.8125rem;
+    color: var(--fg-muted);
+  }
+
+  .tool b {
+    font-weight: 500;
+    color: var(--fg);
+  }
+
+  .source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 10px 14px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line);
+    font-weight: 500;
+    color: var(--fg);
+  }
+
+  .checked {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--fg-muted);
+  }
+
+  .checked :global(.icon) {
+    color: var(--success);
+  }
+
+  /* On one column the words come before the picture, as in the sections around it. */
+  @media (width < 960px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .copy {
+      order: -1;
+    }
+  }
+</style>

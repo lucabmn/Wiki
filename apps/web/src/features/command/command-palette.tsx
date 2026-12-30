@@ -14,6 +14,7 @@ import {
   Monitor,
   Moon,
   NotePencil,
+  PlugsConnected,
   SpinnerGap,
   Sun,
 } from "@phosphor-icons/react";
@@ -195,6 +196,15 @@ export function CommandPalette() {
         icon: LockKey,
         keywords: m.command_keywords_notes(),
         run: () => go("/notes"),
+      },
+      {
+        kind: "action",
+        key: "go-ai",
+        label: m.nav_ai(),
+        hint: m.command_hint_go_to(),
+        icon: PlugsConnected,
+        keywords: "mcp skills chatgpt claude copilot ki ai",
+        run: () => go("/ai"),
       },
       {
         kind: "action",
