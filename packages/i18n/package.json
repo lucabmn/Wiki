@@ -14,7 +14,7 @@
     "@inlang/paraglide-js": "catalog:"
   },
   "devDependencies": {
-    "@inlang/plugin-message-format": "^4.6.3",
+    "@inlang/plugin-message-format": "^4.6.4",
     "@octavo/tsconfig": "workspace:*",
     "@types/node": "catalog:"
   }
