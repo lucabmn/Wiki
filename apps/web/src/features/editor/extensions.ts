@@ -1,7 +1,6 @@
 import { m } from "@octavo/i18n/messages";
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { TableKit } from "@tiptap/extension-table";
-import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import TextAlign from "@tiptap/extension-text-align";
 import { Placeholder } from "@tiptap/extensions";
@@ -9,6 +8,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Attachment } from "./attachment.tsx";
 import { BlockKeys } from "./blocks.ts";
 import { Callout } from "./callout.tsx";
+import { Chip } from "./chip.ts";
 import { CodeBlock } from "./code-block.tsx";
 import { FileHandling } from "./file-handling.ts";
 import { HeadingIds } from "./heading-ids.ts";
@@ -18,6 +18,7 @@ import { safeHref } from "./links.ts";
 import { ColorHighlight, TextColor } from "./marks.ts";
 import { PageMention } from "./page-mention.tsx";
 import { SlashCommand } from "./slash-menu.tsx";
+import { PageTaskItem } from "./task-item.ts";
 
 /** The node and mark set of an Octavo page; it must match what `@octavo/core/markdown` converts. */
 export function pageExtensions(pageId: string) {
@@ -40,7 +41,8 @@ export function pageExtensions(pageId: string) {
     ImageNode,
     Attachment,
     TaskList,
-    TaskItem.configure({ nested: true }),
+    PageTaskItem,
+    Chip,
     TableKit.configure({
       table: { resizable: true, cellMinWidth: 80, lastColumnResizable: false, allowTableNodeSelection: true },
     }),
@@ -65,7 +67,7 @@ export function pageExtensions(pageId: string) {
       },
     }),
     SlashCommand.configure({ pageId }),
-    PageMention,
+    PageMention.configure({ pageId }),
     FileHandling.configure({ pageId }),
     LinkTarget,
     BlockKeys,

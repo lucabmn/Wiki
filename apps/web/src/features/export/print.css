@@ -1,0 +1,102 @@
+/*
+ * Paper: the element marked `data-print-root` and nothing else, in light colours whatever the theme.
+ * Unlayered on purpose, so it wins over utilities.
+ */
+@media print {
+  @page {
+    margin: 18mm 17mm;
+  }
+
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --bg-base: #fff;
+    --bg-panel: #fff;
+    --bg-raised: #fff;
+    --bg-hover: #f3f3f0;
+    --bg-active: #ececea;
+    --line: rgb(15 16 14 / 0.16);
+    --line-strong: rgb(15 16 14 / 0.28);
+    --fg: #141513;
+    --fg-muted: #50524c;
+    --fg-subtle: #71736c;
+    --mark-strong: #c98f00;
+    --mark-soft: rgb(255 216 74 / 0.38);
+    --danger: #c22b2f;
+    --success: #1f7a4d;
+    --info: #2368b0;
+    font-size: 10.5pt;
+  }
+
+  body:has([data-print-root]) :not([data-print-root] *, [data-print-root], :has([data-print-root])) {
+    display: none !important;
+  }
+  /* The frame around the page: no scroll areas, borders or fixed heights that would cut it off. */
+  body:has([data-print-root]),
+  body :has([data-print-root]) {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  [data-print-root] {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  [data-print-root] .prose-octavo {
+    max-width: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  [data-print-root] .prose-octavo :is(h1, h2, h3, summary) {
+    break-after: avoid;
+  }
+  [data-print-root] .prose-octavo :is(p, li) {
+    orphans: 3;
+    widows: 3;
+  }
+  [data-print-root] .prose-octavo :is(figure, img, tr, aside, .attachment-card) {
+    break-inside: avoid;
+  }
+  [data-print-root] .prose-octavo thead {
+    display: table-header-group;
+  }
+  [data-print-root] .prose-octavo img {
+    max-height: 210mm;
+    object-fit: contain;
+  }
+  [data-print-root] .prose-octavo .table-wrap {
+    overflow: visible;
+  }
+  [data-print-root] .prose-octavo table {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  [data-print-root] .prose-octavo pre {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* The address of a link that leads to another site; its words alone are useless on paper. */
+  [data-print-root] .prose-octavo a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    color: var(--fg-muted);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+  [data-print-root] .prose-octavo :is(.heading-anchor, .code-block button, .attachment-action, .lightbox),
+  [data-print-root] .prose-octavo summary::before {
+    display: none !important;
+  }
+}

@@ -4,6 +4,7 @@ import { cx } from "@octavo/ui/cx";
 import {
   ArrowArcLeft,
   ArrowArcRight,
+  CalendarBlank,
   DotsSixVertical,
   DotsThree,
   Eraser,
@@ -27,6 +28,7 @@ import {
   TextOutdent,
   TextStrikethrough,
   TextUnderline,
+  UserPlus,
 } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
@@ -34,14 +36,17 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import {
   CALLOUTS,
   CODE_BLOCK,
+  DATE,
   DIVIDER,
   FILE,
   HEADINGS,
   IMAGE,
   PAGE_LINK,
+  PERSON,
   QUOTE,
   SECTION,
   TABLE,
+  TASK,
   TEXT,
   type ActionContext,
 } from "./actions.ts";
@@ -164,6 +169,14 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
   ));
   const insertItems = (
     <>
+      <EditorMenuItem
+        icon={<TASK.icon size={16} />}
+        disabled={s.inCode}
+        onClick={() => TASK.run(editor, ctx)}
+      >
+        {TASK.label()}
+      </EditorMenuItem>
+      <EditorMenuSeparator />
       {CALLOUTS.map((c) => (
         <EditorMenuItem key={c.id} icon={<c.icon size={16} />} onClick={() => c.run(editor, ctx)}>
           {c.label()}
@@ -344,6 +357,39 @@ function groups(editor: Editor, s: ToolbarState, ctx: ActionContext): Group[] {
           >
             {m.editor_toolbar_indent()}
           </EditorMenuItem>
+        </>
+      ),
+    },
+    {
+      key: "people",
+      bar: (
+        <>
+          <ToolButton
+            label={s.lists.taskList ? m.tasks_assign() : PERSON.label()}
+            disabled={s.inCode}
+            icon={<UserPlus size={18} />}
+            onClick={() => PERSON.run(editor, ctx)}
+          />
+          <ToolButton
+            label={s.lists.taskList ? m.tasks_set_due() : DATE.label()}
+            disabled={s.inCode}
+            icon={<CalendarBlank size={18} />}
+            onClick={() => DATE.run(editor, ctx)}
+          />
+        </>
+      ),
+      menu: (
+        <>
+          {[PERSON, DATE].map((a) => (
+            <EditorMenuItem
+              key={a.id}
+              icon={<a.icon size={16} />}
+              disabled={s.inCode}
+              onClick={() => a.run(editor, ctx)}
+            >
+              {a.label()}
+            </EditorMenuItem>
+          ))}
         </>
       ),
     },

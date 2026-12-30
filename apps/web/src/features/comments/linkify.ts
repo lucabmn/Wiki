@@ -1,4 +1,9 @@
-export type Segment = { kind: "text"; text: string } | { kind: "link"; text: string; href: string };
+import { splitPeople } from "@octavo/core/chips";
+
+export type Segment =
+  | { kind: "text"; text: string }
+  | { kind: "link"; text: string; href: string }
+  | { kind: "person"; text: string; id: string };
 
 const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>"]+/gi;
 const TRAILING = /[.,;:!?'"*_]+$/;
@@ -16,10 +21,16 @@ function trimUrl(raw: string): string {
 }
 
 /**
- * Splits plain text into text and link segments. Only http(s) links are produced; the caller renders
+ * Splits plain text into text, people and link segments. Only http(s) links are produced; the caller renders
  * segments as React text and anchors, so nothing in a comment is ever interpreted as HTML.
  */
 export function linkify(text: string): Segment[] {
+  return splitPeople(text).flatMap((part): Segment[] =>
+    part.type === "person" ? [{ kind: "person", text: `@${part.name}`, id: part.id }] : links(part.text),
+  );
+}
+
+function links(text: string): Segment[] {
   const out: Segment[] = [];
   let cursor = 0;
   for (const match of text.matchAll(URL_PATTERN)) {

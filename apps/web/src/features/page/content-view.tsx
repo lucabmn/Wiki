@@ -1,3 +1,4 @@
+import { type DocTask, tasksOf } from "@octavo/core/chips";
 import { m } from "@octavo/i18n/messages";
 import {
   highlightColor,
@@ -15,6 +16,8 @@ import { AttachmentCard } from "#/features/editor/attachment-card.tsx";
 import { CALLOUT_KINDS, calloutKind } from "#/features/editor/callout-kinds.ts";
 import { pageLinkId, safeHref } from "#/features/editor/links.ts";
 import { languageId, lowlight } from "#/features/editor/lowlight.ts";
+import type { PageTicks } from "#/features/tasks/use-page-ticks.ts";
+import { chipFor } from "./chip.tsx";
 import { CopyCodeButton } from "./copy-code-button.tsx";
 import { Lightbox, type LightboxImage } from "./lightbox.tsx";
 import "./content.css";
@@ -132,7 +135,13 @@ function CodeBlock({ node }: { node: TiptapNode }) {
   );
 }
 
-type Options = { anchors: boolean; openImage: (img: { src: string; alt: string; caption: string }) => void };
+type Options = {
+  anchors: boolean;
+  share?: string;
+  openImage: (img: { src: string; alt: string; caption: string }) => void;
+  /** Given where checklist items can be ticked. */
+  ticks?: PageTicks;
+};
 
 /** colSpan / rowSpan for merged cells (pasted tables can have them). */
 function cellSpan(node: TiptapNode): { colSpan?: number; rowSpan?: number } {
@@ -143,11 +152,14 @@ function cellSpan(node: TiptapNode): { colSpan?: number; rowSpan?: number } {
 
 class Renderer {
   private headingIndex = 0;
+  private taskIndex = 0;
   private inFirstRow = true;
   private readonly outline: OutlineItem[];
+  private readonly tasks: DocTask[];
   private readonly options: Options;
-  constructor(outline: OutlineItem[], options: Options) {
+  constructor(outline: OutlineItem[], tasks: DocTask[], options: Options) {
     this.outline = outline;
+    this.tasks = tasks;
     this.options = options;
   }
 
@@ -157,11 +169,12 @@ class Renderer {
 
   node(node: TiptapNode): ReactNode {
     switch (node.type) {
-      case "text":
-        return (node.marks ?? []).reduceRight<ReactNode>(
-          (acc, mark, i) => wrapMark(mark, acc, i),
-          node.text ?? "",
-        );
+      case "text": {
+        const text = node.text ?? "";
+        const chip = chipFor(str(node.marks?.find((mark) => mark.type === "link")?.attrs?.href), text);
+        const marks = (node.marks ?? []).filter((mark) => !chip || mark.type !== "link");
+        return marks.reduceRight<ReactNode>((acc, mark, i) => wrapMark(mark, acc, i), chip ?? text);
+      }
       case "hardBreak":
         return <br />;
       case "paragraph":
@@ -198,6 +211,24 @@ class Renderer {
         return <ul data-type="taskList">{this.children(node)}</ul>;
       case "taskItem": {
         const checked = node.attrs?.checked === true;
+        // Counted before the children, in the order of `tasksOf`.
+        const task = this.tasks[this.taskIndex++];
+        const { ticks } = this.options;
+        if (ticks && task && ticks.mayTick(task)) {
+          return (
+            <li data-checked={checked}>
+              <label className="task-tick">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => ticks.onTick(task, !checked)}
+                  aria-label={m.tasks_tick({ task: task.text || m.tasks_untitled() })}
+                />
+              </label>
+              <div>{this.children(node)}</div>
+            </li>
+          );
+        }
         return (
           <li data-checked={checked}>
             <label>
@@ -232,7 +263,8 @@ class Renderer {
         return <hr />;
       case "image": {
         const a = node.attrs ?? {};
-        const src = a.fileId ? `/api/files/${str(a.fileId)}` : safeHref(str(a.src));
+        const query = this.options.share ? `?share=${this.options.share}` : "";
+        const src = a.fileId ? `/api/files/${str(a.fileId)}${query}` : safeHref(str(a.src));
         if (!src) return null;
         const size = imageSize(a.size);
         const align = size ? imageAlign(a.align) : null;
@@ -272,6 +304,7 @@ class Renderer {
             name={str(a.name) || m.page_content_file_fallback()}
             size={typeof a.size === "number" ? a.size : null}
             fileId={fileId}
+            share={this.options.share}
           />
         );
       }
@@ -332,16 +365,30 @@ class Renderer {
 /**
  * Read-only rendering of a Tiptap document without loading the editor. Heading ids match `outlineOf`;
  * pass `anchors={false}` for secondary renderings (version previews) so ids stay unique on the page.
+ * `share` is the token of a public link: files are then opened through it. `ticks` lets the reader tick
+ * checklist items.
  */
-export function ContentView({ doc, anchors = true }: { doc: TiptapNode; anchors?: boolean }) {
+export function ContentView({
+  doc,
+  anchors = true,
+  share,
+  ticks,
+}: {
+  doc: TiptapNode;
+  anchors?: boolean;
+  share?: string;
+  ticks?: PageTicks;
+}) {
   const [image, setImage] = useState<LightboxImage | null>(null);
   const body = useMemo(
     () =>
-      new Renderer(outlineOf(doc), {
+      new Renderer(outlineOf(doc), tasksOf(doc), {
         anchors,
+        share,
         openImage: setImage,
+        ticks,
       }).children(doc),
-    [doc, anchors],
+    [doc, anchors, share, ticks],
   );
   return (
     <div className="prose-octavo">

@@ -12,7 +12,7 @@ import { useState } from "react";
 import { treeInput } from "#/components/shell/page-actions.ts";
 import { buildTree, type TreeNode } from "#/components/shell/page-tree.ts";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
-import { TopBar } from "#/components/shell/top-bar.tsx";
+import { Screen } from "#/components/shell/screen.tsx";
 import { orpc } from "#/lib/orpc.ts";
 import { PrivateMark } from "./marks.tsx";
 import { newNoteKeys, personalSpaceQuery, useNewNote } from "./notes-actions.ts";
@@ -85,62 +85,53 @@ export function NotesScreen() {
   );
 
   return (
-    <>
-      <TopBar crumbs={[{ label: m.nav_notes() }]} actions={null} />
-      <div className="mx-auto w-full max-w-3xl px-5 pt-12 pb-20 md:px-10 md:pt-16">
-        <header>
-          <div className="flex items-center justify-between gap-4">
-            <h1 className="font-display min-w-0 text-3xl text-fg md:text-4xl">{m.nav_notes()}</h1>
-            {/* The empty state carries the only "New note" button when there are no notes. */}
-            {tree.length ? <div className="shrink-0">{create}</div> : null}
+    <Screen
+      title={m.nav_notes()}
+      // The empty state carries the only "New note" button when there are no notes.
+      action={tree.length ? create : null}
+      meta={<PrivateMark label size={13} />}
+    >
+      <Link
+        to="/memory"
+        className="group mt-8 flex items-center gap-3 rounded-lg border border-line px-3 py-3 transition-colors duration-(--dur-fast) hover:border-line-strong hover:bg-hover"
+      >
+        <span className="inline-flex size-8 items-center justify-center rounded-md bg-[color-mix(in_oklab,var(--space-plum)_16%,transparent)] text-[var(--space-plum)]">
+          <Brain size={18} weight="fill" />
+        </span>
+        <span className="min-w-0 flex-1 text-sm font-medium text-fg">{m.nav_memory()}</span>
+        {memoryCount !== undefined ? (
+          <span className="text-xs text-subtle">{m.notes_entries_count({ count: memoryCount })}</span>
+        ) : null}
+        <CaretRight size={14} className="text-subtle group-hover:text-muted" />
+      </Link>
+
+      <section aria-labelledby="notes-list" className="mt-8">
+        <h2 id="notes-list" className="sr-only">
+          {m.notes_list_heading()}
+        </h2>
+        {tree.length ? (
+          <div className="-mx-2">
+            <Rows nodes={tree} depth={0} onPublish={setPublishing} />
           </div>
-          <p className="mt-3">
-            <PrivateMark label size={13} />
-          </p>
-        </header>
-
-        <Link
-          to="/memory"
-          className="group mt-10 flex items-center gap-3 rounded-lg border border-line px-3 py-3 transition-colors duration-(--dur-fast) hover:border-line-strong hover:bg-hover"
-        >
-          <span className="inline-flex size-8 items-center justify-center rounded-md bg-[color-mix(in_oklab,var(--space-plum)_16%,transparent)] text-[var(--space-plum)]">
-            <Brain size={18} weight="fill" />
-          </span>
-          <span className="min-w-0 flex-1 text-sm font-medium text-fg">{m.nav_memory()}</span>
-          {memoryCount !== undefined ? (
-            <span className="text-xs text-subtle">{m.notes_entries_count({ count: memoryCount })}</span>
-          ) : null}
-          <CaretRight size={14} className="text-subtle group-hover:text-muted" />
-        </Link>
-
-        <section aria-labelledby="notes-list" className="mt-8">
-          <h2 id="notes-list" className="sr-only">
-            {m.notes_list_heading()}
-          </h2>
-          {tree.length ? (
-            <div className="-mx-2">
-              <Rows nodes={tree} depth={0} onPublish={setPublishing} />
-            </div>
-          ) : (
-            <EmptyState
-              className="py-10"
-              title={m.notes_empty_title()}
-              action={
-                <Button variant="primary" disabled={newNote.isPending} onClick={() => newNote.mutate(null)}>
-                  <Plus size={16} />
-                  {m.notes_new()}
-                  <Kbd className="ml-1 border-transparent bg-transparent text-on-ink opacity-70">
-                    {newNoteKeys()}
-                  </Kbd>
-                </Button>
-              }
-            />
-          )}
-        </section>
-      </div>
+        ) : (
+          <EmptyState
+            className="py-10"
+            title={m.notes_empty_title()}
+            action={
+              <Button variant="primary" disabled={newNote.isPending} onClick={() => newNote.mutate(null)}>
+                <Plus size={16} />
+                {m.notes_new()}
+                <Kbd className="ml-1 border-transparent bg-transparent text-on-ink opacity-70">
+                  {newNoteKeys()}
+                </Kbd>
+              </Button>
+            }
+          />
+        )}
+      </section>
       {publishing ? (
         <PublishNoteDialog note={publishing} open onOpenChange={(open) => !open && setPublishing(null)} />
       ) : null}
-    </>
+    </Screen>
   );
 }

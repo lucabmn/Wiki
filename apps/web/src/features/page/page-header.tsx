@@ -4,7 +4,7 @@ import { Avatar } from "@octavo/ui/avatar";
 import { Badge } from "@octavo/ui/badge";
 import { LockSimple } from "@phosphor-icons/react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
-import { timeAgo } from "#/lib/format.ts";
+import { dateTimeFormat, timeAgo } from "#/lib/format.ts";
 import { IconPicker } from "./icon-picker.tsx";
 
 type Author = { name: string; image: string | null } | null;
@@ -92,7 +92,7 @@ export function PageHeader(props: PageHeaderProps) {
       ) : (
         <h1 className="font-display text-3xl leading-[1.08] text-fg">{title || m.common_untitled()}</h1>
       )}
-      <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+      <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted print:hidden">
         {author ? (
           // Avatar, name and the words around them are separate items of the flex row, in the order
           // the sentence has in the reader's language.
@@ -118,6 +118,10 @@ export function PageHeader(props: PageHeaderProps) {
           </Badge>
         ) : null}
         {props.meta}
+      </p>
+      {/* On paper: the day, not "two hours ago". */}
+      <p className="mt-3 hidden text-sm text-muted print:block" suppressHydrationWarning>
+        {m.export_doc_updated({ date: dateTimeFormat({ dateStyle: "long" }).format(props.updatedAt) })}
       </p>
     </header>
   );

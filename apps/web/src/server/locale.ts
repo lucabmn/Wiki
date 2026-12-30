@@ -1,6 +1,8 @@
 import { asLocale, DEFAULT_LOCALE, localeCookie, localeFromCookieHeader } from "@octavo/i18n/locale";
 import { defineCustomServerStrategy, paraglideMiddleware } from "@octavo/i18n/server";
+import { acceptedLocale } from "./accept-language.ts";
 import { getServerContext } from "./context.ts";
+import { isPublicPage } from "./security.ts";
 
 const isPageLoad = (request: Request) =>
   request.method === "GET" &&
@@ -13,6 +15,13 @@ const isPageLoad = (request: Request) =>
 defineCustomServerStrategy("custom-user", {
   getLocale: async (request) => {
     if (!request || !isPageLoad(request)) return undefined;
+    // Public pages are read by people who never chose a language here.
+    if (isPublicPage(new URL(request.url).pathname)) {
+      return (
+        localeFromCookieHeader(request.headers.get("cookie")) ??
+        acceptedLocale(request.headers.get("accept-language"))
+      );
+    }
     if (!request.headers.get("cookie")?.includes("session_token")) return undefined;
     const { auth } = await getServerContext();
     const session = await auth.api.getSession({ headers: request.headers }).catch(() => null);
@@ -30,6 +39,8 @@ export function withLocale(request: Request, handle: () => Response | Promise<Re
     const response = await handle();
     const browserLocale = localeFromCookieHeader(request.headers.get("cookie")) ?? DEFAULT_LOCALE;
     if (locale === browserLocale || !isPageLoad(request)) return response;
+    // Outsiders get no cookie from us here: the browser takes the language from the document.
+    if (isPublicPage(new URL(request.url).pathname)) return response;
     const headers = new Headers(response.headers);
     headers.append("set-cookie", localeCookie(locale));
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });

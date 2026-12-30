@@ -399,7 +399,7 @@ function WebhookRow({ hook }: { hook: Webhook }) {
   );
 }
 
-/** Settings › Integrations: the change feed URL for everyone, webhooks for admins. */
+/** Settings › API & webhooks: the change feed URL for everyone, webhooks for admins. */
 export function ChangeFeed({ apiUrl, canManage }: { apiUrl: string; canManage: boolean }) {
   const { data: hooks } = useQuery({ ...orpc.webhooks.list.queryOptions(), enabled: canManage });
   return (

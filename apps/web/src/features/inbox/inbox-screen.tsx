@@ -219,7 +219,7 @@ function ProposalPane({ id, onDecided }: { id: string; onDecided: (id: string) =
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-5 pt-8 pb-10 md:px-10 md:pt-12">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-5 pt-6 pb-10 md:px-10 md:pt-10">
         <Link
           to="/inbox"
           search={pending ? {} : { tab: "done" }}
@@ -242,7 +242,7 @@ function ProposalPane({ id, onDecided }: { id: string; onDecided: (id: string) =
             ) : null}
             <TimeAgo date={proposal.createdAt} />
           </div>
-          <h2 className="font-display text-3xl text-fg">{proposalTitle(proposal)}</h2>
+          <h2 className="font-display text-2xl text-fg">{proposalTitle(proposal)}</h2>
           {proposal.summary ? <p className="text-base text-muted">{proposal.summary}</p> : null}
           {target ? <p className="text-sm text-subtle">{target}</p> : null}
         </header>
@@ -293,7 +293,7 @@ export function InboxScreen({ tab, id }: { tab: InboxTab; id?: string }) {
 
   return (
     <>
-      <TopBar crumbs={[{ label: m.nav_inbox() }]} />
+      <TopBar crumbs={[{ label: m.nav_inbox() }]} quietTitle rule />
       <div className="flex min-h-0 flex-1">
         <section
           aria-label={m.inbox_list_aria()}
@@ -302,8 +302,8 @@ export function InboxScreen({ tab, id }: { tab: InboxTab; id?: string }) {
             id && "hidden md:flex",
           )}
         >
-          <div className="px-5 pt-8 md:pt-12">
-            <h1 className="font-display text-3xl text-fg md:text-4xl">{m.nav_inbox()}</h1>
+          <div className="px-5 pt-6 md:pt-10">
+            <h1 className="font-display text-3xl text-fg">{m.nav_inbox()}</h1>
             <nav aria-label={m.nav_inbox()} className="mt-5 flex gap-5 border-b border-line">
               <TabLink tab="waiting" current={tab} count={count?.pending} />
               <TabLink tab="done" current={tab} />

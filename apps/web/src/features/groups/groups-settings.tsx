@@ -81,7 +81,7 @@ function CreateGroupDialog({ onCreated }: { onCreated: (group: Group) => void })
       open={open}
       onOpenChange={reset}
       trigger={
-        <Button variant="mark">
+        <Button variant="primary">
           <Plus size={16} aria-hidden />
           {m.groups_create()}
         </Button>

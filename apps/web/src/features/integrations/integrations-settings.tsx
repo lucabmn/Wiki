@@ -7,19 +7,16 @@ import { Dialog } from "@octavo/ui/dialog";
 import { Select } from "@octavo/ui/select";
 import { Switch } from "@octavo/ui/switch";
 import { toast } from "@octavo/ui/toast";
-import { Plugs, WarningCircle } from "@phosphor-icons/react";
+import { Plugs } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
 import { SpaceScopeDialog, useSpaceSummary } from "#/features/access/space-scope.tsx";
-import { SettingsPage, SettingsSection } from "#/features/settings/settings-page.tsx";
 import { timeAgo } from "#/lib/format.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { sinceLabel } from "#/features/notes/memory-params.ts";
 import { errorMessage } from "#/lib/errors.ts";
-import { ConnectGuides } from "./connect-guides.tsx";
 import { NotesScopeBadge } from "./scope-badges.tsx";
-import { ChangeFeed } from "./webhooks-settings.tsx";
 
 type Status = Awaited<ReturnType<typeof client.integration.status>>;
 type Connection = Awaited<ReturnType<typeof client.integration.connections>>[number];
@@ -591,53 +588,50 @@ function RecentActivity() {
   );
 }
 
-export function IntegrationsSettings() {
+function AccessSection({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section>
+      <div className="mb-4 flex items-baseline justify-between gap-4">
+        <h2 className="text-md font-semibold text-fg">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** For admins: what AI may do in this workspace, who connected one, and what it did lately. */
+export function AiAccessScreen() {
   const { data: status } = useSuspenseQuery(orpc.integration.status.queryOptions());
   return (
-    <SettingsPage title={m.integrations_title()}>
-      <SettingsSection title={m.integrations_section_connect()}>
-        {status.aiAccessEnabled ? null : (
-          <p className="mb-5 flex items-center gap-2 rounded-md border border-line bg-raised px-3 py-2.5 text-sm text-muted">
-            <WarningCircle size={16} className="shrink-0 text-fg" aria-hidden />
-            {status.canManage ? m.integrations_access_off_manage() : m.integrations_access_off_ask()}
-          </p>
-        )}
-        <ConnectGuides mcpUrl={status.mcpUrl} openApiUrl={status.openApiUrl} oauth={status.oauthAvailable} />
-      </SettingsSection>
-
-      <SettingsSection
-        title={
-          status.canManage ? m.integrations_section_clients_all() : m.integrations_section_clients_mine()
-        }
-      >
-        <Connections showOwner={status.canManage} />
-      </SettingsSection>
-
-      <SettingsSection title={m.integrations_section_permissions()}>
+    <div className="flex flex-col gap-12">
+      <AccessSection title={m.integrations_section_permissions()}>
         <AiSwitches status={status} />
-      </SettingsSection>
-
-      <SettingsSection title={m.integrations_section_change_feed()}>
-        <ChangeFeed apiUrl={status.openApiUrl.replace(/\/openapi\.json$/, "")} canManage={status.canManage} />
-      </SettingsSection>
-
-      <SettingsSection
-        title={
-          status.canManage ? m.integrations_section_activity_all() : m.integrations_section_activity_mine()
-        }
+      </AccessSection>
+      <AccessSection title={m.integrations_section_clients_all()}>
+        <Connections showOwner />
+      </AccessSection>
+      <AccessSection
+        title={m.integrations_section_activity_all()}
         action={
-          status.canManage ? (
-            <Link
-              to="/settings/audit-log"
-              className="text-sm text-muted underline-offset-2 hover:text-fg hover:underline"
-            >
-              {m.integrations_audit_log_link()}
-            </Link>
-          ) : null
+          <Link
+            to="/settings/audit-log"
+            className="text-sm text-muted underline-offset-2 hover:text-fg hover:underline"
+          >
+            {m.integrations_audit_log_link()}
+          </Link>
         }
       >
         <RecentActivity />
-      </SettingsSection>
-    </SettingsPage>
+      </AccessSection>
+    </div>
   );
 }

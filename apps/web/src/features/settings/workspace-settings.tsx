@@ -9,6 +9,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { type FormEvent, useState } from "react";
 import { WorkspaceMark } from "#/components/shell/workspace-mark.tsx";
 import { authErrorMessage } from "#/features/auth/auth-call.ts";
+import { PublicLinksSettings } from "#/features/share/public-links-settings.tsx";
 import { slugify } from "#/features/space/space-dialog.tsx";
 import { authClient } from "#/lib/auth-client.ts";
 import { errorMessage } from "#/lib/errors.ts";
@@ -154,6 +155,7 @@ export function WorkspaceSettings() {
           </div>
         </form>
       </SettingsSection>
+      <PublicLinksSettings />
       <SettingsSection
         title={m.settings_workspace_danger()}
         tone="danger"

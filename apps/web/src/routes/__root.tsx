@@ -8,7 +8,10 @@ import { getTheme } from "#/lib/theme.ts";
 import appCss from "#/styles/app.css?url";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  beforeLoad: () => ({ theme: getTheme() }),
+  // Pages behind a public link follow the visitor's system instead of a setting they never made.
+  beforeLoad: ({ location }) => ({
+    theme: location.pathname.startsWith("/s/") ? ("system" as const) : getTheme(),
+  }),
   head: () => ({
     meta: [
       { charSet: "utf-8" },

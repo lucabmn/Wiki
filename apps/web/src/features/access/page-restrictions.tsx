@@ -2,13 +2,11 @@ import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import type { AppOutputs } from "@octavo/api";
 import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
-import { Dialog } from "@octavo/ui/dialog";
 import { IconButton } from "@octavo/ui/icon-button";
 import { Select } from "@octavo/ui/select";
 import { Skeleton } from "@octavo/ui/skeleton";
 import { toast } from "@octavo/ui/toast";
-import { Tooltip } from "@octavo/ui/tooltip";
-import { LockSimple, LockSimpleOpen, X } from "@phosphor-icons/react";
+import { LockSimple, X } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -53,9 +51,9 @@ function Section({
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={id} className="text-sm font-medium text-fg">
+        <h4 id={id} className="text-sm font-medium text-fg">
           {TITLES[kind]()}
-        </h3>
+        </h4>
         <div className="w-full sm:w-72">
           <Select<Mode>
             aria-label={TITLES[kind]()}
@@ -152,15 +150,7 @@ function Inherited({ items }: { items: Restrictions["inherited"] }) {
   );
 }
 
-function Editor({
-  pageId,
-  restrictions,
-  onDone,
-}: {
-  pageId: string;
-  restrictions: Restrictions;
-  onDone: () => void;
-}) {
+function Editor({ pageId, restrictions }: { pageId: string; restrictions: Restrictions }) {
   const queryClient = useQueryClient();
   const { data: session } = useQuery(sessionQuery);
   const { data: people } = useQuery(workspaceMembersQuery);
@@ -182,8 +172,9 @@ function Editor({
     onSuccess: (next) => {
       queryClient.setQueryData(orpc.page.restrictions.queryKey({ input: { id: pageId } }), next);
       void queryClient.invalidateQueries({ queryKey: orpc.page.key() });
+      // A restriction pauses the page's public link.
+      void queryClient.invalidateQueries({ queryKey: orpc.share.key() });
       toast.add({ title: m.access_restrictions_toast_saved() });
-      onDone();
     },
     onError: (failure) => setError(errorMessage(failure)),
   });
@@ -195,10 +186,9 @@ function Editor({
 
   return (
     <>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <Inherited items={restrictions.inherited} />
         <Section kind="view" list={draft.view} readOnly={readOnly} me={me} onChange={set("view")} />
-        <div className="border-t border-line" />
         <Section kind="edit" list={draft.edit} readOnly={readOnly} me={me} onChange={set("edit")} />
         {error ? (
           <p role="alert" className="text-sm text-danger">
@@ -206,105 +196,57 @@ function Editor({
           </p>
         ) : null}
       </div>
-      <div className="mt-6 flex justify-end gap-2">
-        {readOnly ? (
-          <Button variant="primary" onClick={onDone}>
-            {m.access_close()}
+      {dirty ? (
+        <div className="mt-4 flex justify-end gap-2">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setError(null);
+              setDraft(saved);
+            }}
+          >
+            {m.common_cancel()}
           </Button>
-        ) : (
-          <>
-            <Button variant="ghost" onClick={onDone}>
-              {m.common_cancel()}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={!dirty || save.isPending}
-              onClick={() => {
-                if (draft.view?.length === 0 || draft.edit?.length === 0) {
-                  setError(m.access_restrictions_error_empty_list());
-                  return;
-                }
-                save.mutate();
-              }}
-            >
-              {m.common_save()}
-            </Button>
-          </>
-        )}
-      </div>
+          <Button
+            variant="primary"
+            disabled={save.isPending}
+            onClick={() => {
+              if (draft.view?.length === 0 || draft.edit?.length === 0) {
+                setError(m.access_restrictions_error_empty_list());
+                return;
+              }
+              save.mutate();
+            }}
+          >
+            {m.common_save()}
+          </Button>
+        </div>
+      ) : null}
     </>
   );
 }
 
-/** Who may view and edit a page and its subpages, within what the space allows. */
-export function PageRestrictionsDialog({
-  pageId,
-  open,
-  onOpenChange,
-}: {
-  pageId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+/** Who may view and edit a page and its subpages, within what the space allows. Part of the share dialog. */
+export function PageRestrictions({ pageId }: { pageId: string }) {
   const { data, isError } = useQuery({
     ...orpc.page.restrictions.queryOptions({ input: { id: pageId } }),
-    enabled: open,
     staleTime: 0,
   });
+  if (isError) return <p className="text-sm text-danger">{m.access_restrictions_error_load()}</p>;
+  if (!data) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-9 w-full" />
+      </div>
+    );
+  }
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={m.access_restrictions_title()}
-      className="max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto"
-    >
-      {isError ? (
-        <p className="text-sm text-danger">{m.access_restrictions_error_load()}</p>
-      ) : !data ? (
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-9 w-full" />
-          <Skeleton className="h-9 w-full" />
-        </div>
-      ) : (
-        // Keyed so reopening starts from the saved state.
-        <Editor
-          key={signature(draftOf(data).view) + signature(draftOf(data).edit)}
-          pageId={pageId}
-          restrictions={data}
-          onDone={() => onOpenChange(false)}
-        />
-      )}
-    </Dialog>
-  );
-}
-
-/** Lock in the page header: opens the restrictions; filled while the page (or a parent) is restricted. */
-export function RestrictionsButton({
-  pageId,
-  restricted,
-  canRestrict,
-}: {
-  pageId: string;
-  restricted: boolean;
-  canRestrict: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  if (!restricted && !canRestrict) return null;
-  const label = restricted
-    ? m.access_restrictions_button_restricted()
-    : m.access_restrictions_button_restrict();
-  return (
-    <>
-      <Tooltip content={label}>
-        <IconButton label={label} onClick={() => setOpen(true)}>
-          {restricted ? (
-            <LockSimple size={18} weight="fill" className="text-mark-strong" />
-          ) : (
-            <LockSimpleOpen size={18} />
-          )}
-        </IconButton>
-      </Tooltip>
-      {open ? <PageRestrictionsDialog pageId={pageId} open onOpenChange={setOpen} /> : null}
-    </>
+    <Editor
+      // Keyed so the lists start again from the saved state.
+      key={signature(draftOf(data).view) + signature(draftOf(data).edit)}
+      pageId={pageId}
+      restrictions={data}
+    />
   );
 }

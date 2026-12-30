@@ -44,13 +44,21 @@ async function credentialKey(token: string): Promise<string> {
 }
 
 /**
- * Limits for the data APIs: per client IP for the app's RPC, and per credential plus per IP for the
- * public REST API. Returns a 429 response when a limit is hit, otherwise null.
+ * Limits for the data APIs: per client IP for the app's RPC and for public links, and per credential plus
+ * per IP for the public REST API. Returns a 429 response when a limit is hit, otherwise null.
  */
 export async function limitApiRequest(request: Request, path: string): Promise<Response | null> {
   const ip = request.headers.get("x-octavo-client-ip") ?? "unknown";
   if (path.startsWith("/api/rpc/")) {
     const result = rateLimit(`rpc:ip:${ip}`, { limit: 600, windowMs: 60_000 });
+    return result.allowed ? null : tooManyRequests(result);
+  }
+  if (path.startsWith("/s/")) {
+    const result = rateLimit(`share:ip:${ip}`, { limit: 120, windowMs: 60_000 });
+    return result.allowed ? null : tooManyRequests(result);
+  }
+  if (path.startsWith("/api/files/") && new URL(request.url).searchParams.has("share")) {
+    const result = rateLimit(`share-file:ip:${ip}`, { limit: 600, windowMs: 60_000 });
     return result.allowed ? null : tooManyRequests(result);
   }
   if (path.startsWith("/api/v1/")) {

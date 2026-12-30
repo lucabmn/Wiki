@@ -29,12 +29,15 @@ import { Route as AppNotesRouteImport } from './routes/_app/notes'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppSearchRouteImport } from './routes/_app/search'
 import { Route as AppSettingsRouteRouteImport } from './routes/_app/settings/route'
+import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppTrashRouteImport } from './routes/_app/trash'
 import { Route as ApiCronRouteImport } from './routes/api/cron'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteInvitationIdRouteImport } from './routes/invite/$invitationId'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
+import { Route as STokenRouteImport } from './routes/s/$token'
 import { Route as AppAiIndexRouteImport } from './routes/_app/ai/index'
+import { Route as AppAiAccessRouteImport } from './routes/_app/ai/access'
 import { Route as AppAiGapsRouteImport } from './routes/_app/ai/gaps'
 import { Route as AppAiKnowledgeRouteImport } from './routes/_app/ai/knowledge'
 import { Route as AppAiProfileRouteImport } from './routes/_app/ai/profile'
@@ -63,6 +66,8 @@ import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
 import { Route as ApiRpcSplatRouteImport } from './routes/api/rpc/$'
 import { Route as ApiV1SplatRouteImport } from './routes/api/v1/$'
 import { Route as ApiV1OpenapiDotjsonRouteImport } from './routes/api/v1/openapi[.]json'
+import { Route as ApiExportPagesIdRouteImport } from './routes/api/export/pages/$id'
+import { Route as ApiExportSpacesIdRouteImport } from './routes/api/export/spaces/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -163,6 +168,11 @@ const AppSettingsRouteRoute = AppSettingsRouteRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTasksRoute = AppTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTrashRoute = AppTrashRouteImport.update({
   id: '/trash',
   path: '/trash',
@@ -188,9 +198,19 @@ const OauthConsentRoute = OauthConsentRouteImport.update({
   path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const STokenRoute = STokenRouteImport.update({
+  id: '/s/$token',
+  path: '/s/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAiIndexRoute = AppAiIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppAiRouteRoute,
+} as any)
+const AppAiAccessRoute = AppAiAccessRouteImport.update({
+  id: '/access',
+  path: '/access',
   getParentRoute: () => AppAiRouteRoute,
 } as any)
 const AppAiGapsRoute = AppAiGapsRouteImport.update({
@@ -333,6 +353,16 @@ const ApiV1OpenapiDotjsonRoute = ApiV1OpenapiDotjsonRouteImport.update({
   path: '/api/v1/openapi.json',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExportPagesIdRoute = ApiExportPagesIdRouteImport.update({
+  id: '/api/export/pages/$id',
+  path: '/api/export/pages/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExportSpacesIdRoute = ApiExportSpacesIdRouteImport.update({
+  id: '/api/export/spaces/$id',
+  path: '/api/export/spaces/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -354,11 +384,14 @@ export interface FileRoutesByFullPath {
   '/notes': typeof AppNotesRoute
   '/onboarding': typeof AppOnboardingRoute
   '/search': typeof AppSearchRoute
+  '/tasks': typeof AppTasksRoute
   '/trash': typeof AppTrashRoute
   '/api/cron': typeof ApiCronRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$invitationId': typeof InviteInvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/s/$token': typeof STokenRoute
+  '/ai/access': typeof AppAiAccessRoute
   '/ai/gaps': typeof AppAiGapsRoute
   '/ai/knowledge': typeof AppAiKnowledgeRoute
   '/ai/profile': typeof AppAiProfileRoute
@@ -388,6 +421,8 @@ export interface FileRoutesByFullPath {
   '/spaces/': typeof AppSpacesIndexRoute
   '/api/avatars/': typeof ApiAvatarsIndexRoute
   '/api/files/': typeof ApiFilesIndexRoute
+  '/api/export/pages/$id': typeof ApiExportPagesIdRoute
+  '/api/export/spaces/$id': typeof ApiExportSpacesIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -407,11 +442,14 @@ export interface FileRoutesByTo {
   '/notes': typeof AppNotesRoute
   '/onboarding': typeof AppOnboardingRoute
   '/search': typeof AppSearchRoute
+  '/tasks': typeof AppTasksRoute
   '/trash': typeof AppTrashRoute
   '/api/cron': typeof ApiCronRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$invitationId': typeof InviteInvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/s/$token': typeof STokenRoute
+  '/ai/access': typeof AppAiAccessRoute
   '/ai/gaps': typeof AppAiGapsRoute
   '/ai/knowledge': typeof AppAiKnowledgeRoute
   '/ai/profile': typeof AppAiProfileRoute
@@ -441,6 +479,8 @@ export interface FileRoutesByTo {
   '/spaces': typeof AppSpacesIndexRoute
   '/api/avatars': typeof ApiAvatarsIndexRoute
   '/api/files': typeof ApiFilesIndexRoute
+  '/api/export/pages/$id': typeof ApiExportPagesIdRoute
+  '/api/export/spaces/$id': typeof ApiExportSpacesIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -464,11 +504,14 @@ export interface FileRoutesById {
   '/_app/notes': typeof AppNotesRoute
   '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/search': typeof AppSearchRoute
+  '/_app/tasks': typeof AppTasksRoute
   '/_app/trash': typeof AppTrashRoute
   '/api/cron': typeof ApiCronRoute
   '/api/health': typeof ApiHealthRoute
   '/invite/$invitationId': typeof InviteInvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/s/$token': typeof STokenRoute
+  '/_app/ai/access': typeof AppAiAccessRoute
   '/_app/ai/gaps': typeof AppAiGapsRoute
   '/_app/ai/knowledge': typeof AppAiKnowledgeRoute
   '/_app/ai/profile': typeof AppAiProfileRoute
@@ -498,6 +541,8 @@ export interface FileRoutesById {
   '/_app/spaces/': typeof AppSpacesIndexRoute
   '/api/avatars/': typeof ApiAvatarsIndexRoute
   '/api/files/': typeof ApiFilesIndexRoute
+  '/api/export/pages/$id': typeof ApiExportPagesIdRoute
+  '/api/export/spaces/$id': typeof ApiExportSpacesIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -521,11 +566,14 @@ export interface FileRouteTypes {
     | '/notes'
     | '/onboarding'
     | '/search'
+    | '/tasks'
     | '/trash'
     | '/api/cron'
     | '/api/health'
     | '/invite/$invitationId'
     | '/oauth/consent'
+    | '/s/$token'
+    | '/ai/access'
     | '/ai/gaps'
     | '/ai/knowledge'
     | '/ai/profile'
@@ -555,6 +603,8 @@ export interface FileRouteTypes {
     | '/spaces/'
     | '/api/avatars/'
     | '/api/files/'
+    | '/api/export/pages/$id'
+    | '/api/export/spaces/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -574,11 +624,14 @@ export interface FileRouteTypes {
     | '/notes'
     | '/onboarding'
     | '/search'
+    | '/tasks'
     | '/trash'
     | '/api/cron'
     | '/api/health'
     | '/invite/$invitationId'
     | '/oauth/consent'
+    | '/s/$token'
+    | '/ai/access'
     | '/ai/gaps'
     | '/ai/knowledge'
     | '/ai/profile'
@@ -608,6 +661,8 @@ export interface FileRouteTypes {
     | '/spaces'
     | '/api/avatars'
     | '/api/files'
+    | '/api/export/pages/$id'
+    | '/api/export/spaces/$id'
   id:
     | '__root__'
     | '/'
@@ -630,11 +685,14 @@ export interface FileRouteTypes {
     | '/_app/notes'
     | '/_app/onboarding'
     | '/_app/search'
+    | '/_app/tasks'
     | '/_app/trash'
     | '/api/cron'
     | '/api/health'
     | '/invite/$invitationId'
     | '/oauth/consent'
+    | '/s/$token'
+    | '/_app/ai/access'
     | '/_app/ai/gaps'
     | '/_app/ai/knowledge'
     | '/_app/ai/profile'
@@ -664,6 +722,8 @@ export interface FileRouteTypes {
     | '/_app/spaces/'
     | '/api/avatars/'
     | '/api/files/'
+    | '/api/export/pages/$id'
+    | '/api/export/spaces/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -681,6 +741,7 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   InviteInvitationIdRoute: typeof InviteInvitationIdRoute
   OauthConsentRoute: typeof OauthConsentRoute
+  STokenRoute: typeof STokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiAvatarsIdRoute: typeof ApiAvatarsIdRoute
   ApiFilesIdRoute: typeof ApiFilesIdRoute
@@ -689,6 +750,8 @@ export interface RootRouteChildren {
   ApiV1OpenapiDotjsonRoute: typeof ApiV1OpenapiDotjsonRoute
   ApiAvatarsIndexRoute: typeof ApiAvatarsIndexRoute
   ApiFilesIndexRoute: typeof ApiFilesIndexRoute
+  ApiExportPagesIdRoute: typeof ApiExportPagesIdRoute
+  ApiExportSpacesIdRoute: typeof ApiExportSpacesIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -833,6 +896,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/tasks': {
+      id: '/_app/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof AppTasksRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/trash': {
       id: '/_app/trash'
       path: '/trash'
@@ -868,11 +938,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/s/$token': {
+      id: '/s/$token'
+      path: '/s/$token'
+      fullPath: '/s/$token'
+      preLoaderRoute: typeof STokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/ai/': {
       id: '/_app/ai/'
       path: '/'
       fullPath: '/ai/'
       preLoaderRoute: typeof AppAiIndexRouteImport
+      parentRoute: typeof AppAiRouteRoute
+    }
+    '/_app/ai/access': {
+      id: '/_app/ai/access'
+      path: '/access'
+      fullPath: '/ai/access'
+      preLoaderRoute: typeof AppAiAccessRouteImport
       parentRoute: typeof AppAiRouteRoute
     }
     '/_app/ai/gaps': {
@@ -1071,10 +1155,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiV1OpenapiDotjsonRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/export/pages/$id': {
+      id: '/api/export/pages/$id'
+      path: '/api/export/pages/$id'
+      fullPath: '/api/export/pages/$id'
+      preLoaderRoute: typeof ApiExportPagesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/export/spaces/$id': {
+      id: '/api/export/spaces/$id'
+      path: '/api/export/spaces/$id'
+      fullPath: '/api/export/spaces/$id'
+      preLoaderRoute: typeof ApiExportSpacesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AppAiRouteRouteChildren {
+  AppAiAccessRoute: typeof AppAiAccessRoute
   AppAiGapsRoute: typeof AppAiGapsRoute
   AppAiKnowledgeRoute: typeof AppAiKnowledgeRoute
   AppAiProfileRoute: typeof AppAiProfileRoute
@@ -1083,6 +1182,7 @@ interface AppAiRouteRouteChildren {
 }
 
 const AppAiRouteRouteChildren: AppAiRouteRouteChildren = {
+  AppAiAccessRoute: AppAiAccessRoute,
   AppAiGapsRoute: AppAiGapsRoute,
   AppAiKnowledgeRoute: AppAiKnowledgeRoute,
   AppAiProfileRoute: AppAiProfileRoute,
@@ -1138,6 +1238,7 @@ interface AppRouteChildren {
   AppNotesRoute: typeof AppNotesRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppSearchRoute: typeof AppSearchRoute
+  AppTasksRoute: typeof AppTasksRoute
   AppTrashRoute: typeof AppTrashRoute
   AppMemoryPrivacyRoute: typeof AppMemoryPrivacyRoute
   AppPagesPageIdRoute: typeof AppPagesPageIdRoute
@@ -1156,6 +1257,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppNotesRoute: AppNotesRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppSearchRoute: AppSearchRoute,
+  AppTasksRoute: AppTasksRoute,
   AppTrashRoute: AppTrashRoute,
   AppMemoryPrivacyRoute: AppMemoryPrivacyRoute,
   AppPagesPageIdRoute: AppPagesPageIdRoute,
@@ -1180,6 +1282,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   InviteInvitationIdRoute: InviteInvitationIdRoute,
   OauthConsentRoute: OauthConsentRoute,
+  STokenRoute: STokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiAvatarsIdRoute: ApiAvatarsIdRoute,
   ApiFilesIdRoute: ApiFilesIdRoute,
@@ -1188,6 +1291,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiV1OpenapiDotjsonRoute: ApiV1OpenapiDotjsonRoute,
   ApiAvatarsIndexRoute: ApiAvatarsIndexRoute,
   ApiFilesIndexRoute: ApiFilesIndexRoute,
+  ApiExportPagesIdRoute: ApiExportPagesIdRoute,
+  ApiExportSpacesIdRoute: ApiExportSpacesIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

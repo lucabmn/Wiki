@@ -203,6 +203,70 @@
   margin-top: 0;
 }
 
+/* People and days in the text; also in comments. */
+.chip {
+  display: inline-block;
+  max-width: 100%;
+  /* Unlike `hidden`, keeps the chip on the text's baseline. */
+  overflow: clip;
+  padding: 0 0.35em;
+  border-radius: var(--r-sm);
+  background: var(--bg-active);
+  color: var(--fg);
+  font-size: 0.94em;
+  font-weight: 500;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip[data-chip="date"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.chip-late {
+  display: none;
+}
+.prose-octavo li[data-checked="true"] > div .chip {
+  color: var(--fg-subtle);
+}
+/* Late only where the day belongs to an open item itself, not to something nested in it. */
+.prose-octavo li[data-checked="false"] > div > p .chip[data-overdue] {
+  background: var(--danger-soft);
+  box-shadow: none;
+  color: var(--danger);
+}
+.prose-octavo li[data-checked="false"] > div > p .chip-late {
+  position: absolute;
+  display: inline;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Checklist items the reader may tick. */
+.prose-octavo .task-tick {
+  position: relative;
+  cursor: pointer;
+}
+.prose-octavo .task-tick input {
+  position: relative;
+  z-index: 1;
+  cursor: inherit;
+}
+.prose-octavo .task-tick::after {
+  content: "";
+  position: absolute;
+  inset: -0.35em;
+}
+@media (pointer: coarse) {
+  .prose-octavo .task-tick::after {
+    inset: -0.75rem;
+  }
+}
+
 /* Tables with stored column widths keep them (and scroll sideways when wider than the column). */
 .prose-octavo table.has-widths {
   table-layout: fixed;

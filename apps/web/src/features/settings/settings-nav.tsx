@@ -7,7 +7,6 @@ import {
   Key,
   MagnifyingGlass,
   PaintBrush,
-  Plugs,
   ShieldCheck,
   SignIn,
   UserCircle,
@@ -28,7 +27,6 @@ type SettingsPath =
   | "/settings/groups"
   | "/settings/sso"
   | "/settings/audit-log"
-  | "/settings/integrations"
   | "/settings/api-keys"
   | "/settings/search";
 
@@ -54,21 +52,14 @@ export const SETTINGS_GROUPS: ReadonlyArray<Group> = [
       { to: "/settings/members", label: m.settings_nav_members, icon: UsersThree, adminOnly: true },
       { to: "/settings/groups", label: m.settings_nav_groups, icon: UsersFour },
       { to: "/settings/sso", label: m.common_sso, icon: SignIn, adminOnly: true },
+      { to: "/settings/api-keys", label: m.settings_nav_api_keys, icon: Key },
+      { to: "/settings/search", label: m.settings_nav_search, icon: MagnifyingGlass, adminOnly: true },
       {
         to: "/settings/audit-log",
         label: m.settings_nav_audit_log,
         icon: ClockCounterClockwise,
         adminOnly: true,
       },
-    ],
-  },
-  {
-    id: "ai",
-    label: m.settings_nav_group_ai,
-    items: [
-      { to: "/settings/integrations", label: m.settings_nav_integrations, icon: Plugs, adminOnly: true },
-      { to: "/settings/api-keys", label: m.settings_nav_api_keys, icon: Key },
-      { to: "/settings/search", label: m.settings_nav_search, icon: MagnifyingGlass, adminOnly: true },
     ],
   },
 ];

@@ -1,7 +1,6 @@
 import { m } from "@octavo/i18n/messages";
 import { Button } from "@octavo/ui/button";
 import { Dialog } from "@octavo/ui/dialog";
-import { EmptyState } from "@octavo/ui/empty-state";
 import { IconButton } from "@octavo/ui/icon-button";
 import { Menu, MenuItem } from "@octavo/ui/menu";
 import { Select } from "@octavo/ui/select";
@@ -123,38 +122,43 @@ function GapRow({ gap, onWrite }: { gap: Gap; onWrite: () => void }) {
 }
 
 /** Questions the wiki had no answer to, the ones asked most first. Admins only. */
-export function GapsScreen() {
+export function GapsSection() {
   const [status, setStatus] = useState<GapStatus>("open");
   const { data: gaps } = useQuery(gapsQuery(status));
   const [writing, setWriting] = useState<Gap | null>(null);
   return (
-    <>
-      <div className="mb-4 ml-auto w-40">
-        <Select
-          aria-label={m.ai_gaps_filter_aria()}
-          value={status}
-          options={[
-            { value: "open", label: m.ai_gaps_open() },
-            { value: "resolved", label: m.ai_gaps_resolved() },
-            { value: "dismissed", label: m.ai_gaps_dismissed() },
-          ]}
-          onValueChange={setStatus}
-        />
+    <section aria-labelledby="ai-gaps">
+      <div className="flex items-center justify-between gap-4 border-b border-line pb-3">
+        <h2 id="ai-gaps" className="text-md font-semibold text-fg">
+          {m.ai_tab_gaps()}
+        </h2>
+        <div className="w-36 shrink-0">
+          <Select
+            aria-label={m.ai_gaps_filter_aria()}
+            value={status}
+            options={[
+              { value: "open", label: m.ai_gaps_open() },
+              { value: "resolved", label: m.ai_gaps_resolved() },
+              { value: "dismissed", label: m.ai_gaps_dismissed() },
+            ]}
+            onValueChange={setStatus}
+          />
+        </div>
       </div>
       {!gaps ? (
-        <p className="text-sm text-muted">{m.common_loading()}</p>
+        <p className="py-4 text-sm text-muted">{m.common_loading()}</p>
       ) : gaps.length ? (
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="divide-y divide-line border-b border-line">
           {gaps.map((gap) => (
             <GapRow key={gap.id} gap={gap} onWrite={() => setWriting(gap)} />
           ))}
         </ul>
-      ) : status === "open" ? (
-        <EmptyState title={m.ai_gaps_empty_open()} description={m.ai_gaps_empty_open_text()} />
       ) : (
-        <EmptyState title={m.ai_gaps_empty_other()} />
+        <p className="py-4 text-sm text-muted">
+          {status === "open" ? m.ai_gaps_empty_open_text() : m.ai_gaps_empty_other()}
+        </p>
       )}
       {writing ? <WriteDialog gap={writing} onClose={() => setWriting(null)} /> : null}
-    </>
+    </section>
   );
 }

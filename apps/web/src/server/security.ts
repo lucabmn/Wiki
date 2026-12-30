@@ -66,6 +66,9 @@ const PERMISSIONS_POLICY = [
   "publickey-credentials-get=(self)",
 ].join(", ");
 
+/** Pages opened by a public link: no session, not for search engines, and their address is the key. */
+export const isPublicPage = (path: string) => path.startsWith("/s/");
+
 /** Responses that carry credentials or account data must never be stored by a cache. */
 const NO_STORE_PREFIXES = ["/api/auth/", "/api/rpc/", "/api/v1/"];
 
@@ -81,7 +84,11 @@ export function applySecurityHeaders(response: Response, nonce: string, path = "
     h.set("Content-Security-Policy", contentSecurityPolicy(nonce));
   }
   h.set("X-Content-Type-Options", "nosniff");
-  h.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  h.set("Referrer-Policy", isPublicPage(path) ? "no-referrer" : "strict-origin-when-cross-origin");
+  if (isPublicPage(path)) {
+    h.set("X-Robots-Tag", "noindex, nofollow");
+    h.set("Cache-Control", "private, no-store");
+  }
   h.set("Permissions-Policy", PERMISSIONS_POLICY);
   h.set("Cross-Origin-Opener-Policy", "same-origin");
   h.set("Cross-Origin-Resource-Policy", "same-origin");

@@ -17,7 +17,8 @@ export function ConnectScreen() {
   const { data: overview } = useSuspenseQuery(overviewQuery);
   const { data: connections } = useQuery(orpc.integration.connections.queryOptions());
   const [importing, setImporting] = useState(false);
-  const mine = connections?.some((c) => c.mine);
+  // Admins manage every connection, their own included, under "Access".
+  const mine = !status.canManage && connections?.some((c) => c.mine);
   return (
     <div className="flex flex-col gap-12">
       <SetupSteps overview={overview} onImport={() => setImporting(true)} />
@@ -31,7 +32,7 @@ export function ConnectScreen() {
           <p className="mt-4 flex items-center gap-2 rounded-md border border-line bg-raised px-3 py-2.5 text-sm text-muted">
             <WarningCircle size={16} className="shrink-0 text-fg" aria-hidden />
             {status.canManage ? (
-              <Link to="/settings/integrations" className="text-fg underline underline-offset-2">
+              <Link to="/ai/access" className="text-fg underline underline-offset-2">
                 {m.integrations_access_off_manage()}
               </Link>
             ) : (
@@ -64,19 +65,9 @@ export function ConnectScreen() {
 
       {mine ? (
         <section aria-labelledby="ai-connected">
-          <div className="mb-4 flex items-baseline justify-between gap-4">
-            <h2 id="ai-connected" className="text-md font-semibold text-fg">
-              {m.ai_connected_title()}
-            </h2>
-            {status.canManage ? (
-              <Link
-                to="/settings/integrations"
-                className="text-sm text-muted underline-offset-2 hover:text-fg hover:underline"
-              >
-                {m.ai_connect_settings()}
-              </Link>
-            ) : null}
-          </div>
+          <h2 id="ai-connected" className="mb-4 text-md font-semibold text-fg">
+            {m.ai_connected_title()}
+          </h2>
           <Connections showOwner={false} />
         </section>
       ) : null}

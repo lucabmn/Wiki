@@ -2,13 +2,15 @@ import { m } from "@octavo/i18n/messages";
 import { Button, buttonClass } from "@octavo/ui/button";
 import { cx } from "@octavo/ui/cx";
 import { EmptyState } from "@octavo/ui/empty-state";
-import { Select } from "@octavo/ui/select";
+import { IconButton } from "@octavo/ui/icon-button";
+import { Menu, MenuItem } from "@octavo/ui/menu";
 import { Switch } from "@octavo/ui/switch";
 import { toast } from "@octavo/ui/toast";
 import { Tooltip } from "@octavo/ui/tooltip";
 import {
   ArrowUp,
   Brain,
+  DotsThree,
   DownloadSimple,
   Eye,
   EyeSlash,
@@ -25,7 +27,7 @@ import {
 } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { TopBar } from "#/components/shell/top-bar.tsx";
+import { Screen } from "#/components/shell/screen.tsx";
 import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { PrivateMark } from "./marks.tsx";
@@ -46,7 +48,6 @@ import {
   type MemoryPage,
   type MemoryPages,
   type MemoryParams,
-  type MemorySort,
   type MemoryTagCount,
   memoriesQuery,
   memoryClientsQuery,
@@ -56,13 +57,6 @@ import {
 import { useMemorySettings } from "./memory-settings.tsx";
 import { type EntryActions, MemoryList, MemorySkeleton, MemoryTimeline } from "./memory-timeline.tsx";
 
-const sortOptions = (): { value: MemorySort; label: string }[] => [
-  { value: "created", label: m.notes_sort_newest() },
-  { value: "updated", label: m.notes_sort_updated() },
-  { value: "title", label: m.notes_sort_title() },
-];
-
-const ALL = "all";
 const NO_TAGS: MemoryTagCount[] = [];
 const KIND_MUTATION = ["memory", "kind"];
 const PATCH_MUTATION = ["memory", "patch"];
@@ -99,9 +93,6 @@ function MemorySwitch() {
   return <Tooltip content={tip}>{control}</Tooltip>;
 }
 
-/** Top bar buttons: icon and word on wide screens, icon only (with its name for screen readers) on phones. */
-const barButton = "[@media(pointer:coarse)]:h-10 max-sm:w-8 max-sm:px-0 [@media(pointer:coarse)]:max-sm:w-10";
-
 /** Everything AI clients remembered about the person: when, of what kind, and what it links to. */
 export function MemoryScreen({ params }: { params: MemoryParams }) {
   const queryClient = useQueryClient();
@@ -124,11 +115,11 @@ export function MemoryScreen({ params }: { params: MemoryParams }) {
   const pinnedKey = pinnedOptions.queryKey;
   const pinnedQuery = useQuery({ ...pinnedOptions, enabled: grouped, placeholderData: keepPreviousData });
   const clients = useQuery(memoryClientsQuery);
-  const clientOptions = useMemo(() => {
+  const clientNames = useMemo(() => {
     const names = new Set<string>();
     for (const m of clients.data?.items ?? []) if (m.updatedVia) names.add(m.updatedVia);
     if (params.via) names.add(params.via);
-    return [...names].sort().map((name) => ({ value: name, label: name }));
+    return [...names].sort();
   }, [clients.data, params.via]);
   const tagSuggestions = clients.data?.tags ?? NO_TAGS;
 
@@ -373,51 +364,40 @@ export function MemoryScreen({ params }: { params: MemoryParams }) {
 
   return (
     <>
-      <TopBar
-        crumbs={[{ label: m.nav_notes(), link: { to: "/notes" } }, { label: m.nav_memory() }]}
-        actions={
+      <div ref={topRef} aria-hidden className="h-0 scroll-mt-12" />
+      <Screen
+        title={m.nav_memory()}
+        crumbs={[{ label: m.nav_notes(), link: { to: "/notes" } }]}
+        action={
           <>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={m.notes_import_open()}
-              onClick={() => setImportOpen(true)}
-              className={barButton}
+            <MemorySwitch />
+            <Menu
+              align="end"
+              trigger={
+                <IconButton label={m.notes_memory_more()} className="[@media(pointer:coarse)]:size-10">
+                  <DotsThree size={18} weight="bold" />
+                </IconButton>
+              }
             >
-              <DownloadSimple size={16} />
-              <span className="max-sm:hidden">{m.notes_import_open()}</span>
-            </Button>
-            {hasAny ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={m.notes_index_title()}
-                onClick={() => setIndexOpen(true)}
-                className={barButton}
+              <MenuItem icon={<DownloadSimple size={16} />} onClick={() => setImportOpen(true)}>
+                {m.notes_import_open()}
+              </MenuItem>
+              {hasAny ? (
+                <MenuItem icon={<Eye size={16} />} onClick={() => setIndexOpen(true)}>
+                  {m.notes_index_title()}
+                </MenuItem>
+              ) : null}
+              <MenuItem
+                icon={<ShieldCheck size={16} />}
+                onClick={() => void navigate({ to: "/memory/privacy" })}
               >
-                <Eye size={16} />
-                <span className="max-sm:hidden">{m.notes_index_title()}</span>
-              </Button>
-            ) : null}
-            <Link
-              to="/memory/privacy"
-              aria-label={m.nav_memory_privacy()}
-              className={buttonClass("ghost", "sm", barButton)}
-            >
-              <ShieldCheck size={16} />
-              <span className="max-sm:hidden">{m.nav_memory_privacy()}</span>
-            </Link>
+                {m.nav_memory_privacy()}
+              </MenuItem>
+            </Menu>
           </>
         }
-      />
-      <div ref={topRef} aria-hidden className="h-0 scroll-mt-12" />
-      <div className="mx-auto w-full max-w-4xl px-4 pt-12 pb-24 sm:px-6 md:px-10 md:pt-16">
-        <header>
-          <div className="flex items-center justify-between gap-4">
-            <h1 className="font-display min-w-0 text-3xl text-fg md:text-4xl">{m.nav_memory()}</h1>
-            <MemorySwitch />
-          </div>
-          <p className="mt-3 flex h-5 items-center gap-2 text-xs text-subtle">
+        meta={
+          <span className="flex items-center gap-2">
             <PrivateMark label size={13} />
             {hasAny && total > 0 ? (
               <>
@@ -427,9 +407,9 @@ export function MemoryScreen({ params }: { params: MemoryParams }) {
                 <span>{m.notes_entries_count({ count: total })}</span>
               </>
             ) : null}
-          </p>
-        </header>
-
+          </span>
+        }
+      >
         {undecided && hasAny ? (
           <MemoryOptIn compact pending={choosing} onChoose={setEnabled} className="mt-8" />
         ) : null}
@@ -438,7 +418,7 @@ export function MemoryScreen({ params }: { params: MemoryParams }) {
 
         {hasAny ? (
           <div className="mt-8 flex flex-col gap-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-2">
               <div className="group relative min-w-0 flex-1">
                 <MagnifyingGlass
                   size={16}
@@ -470,29 +450,18 @@ export function MemoryScreen({ params }: { params: MemoryParams }) {
                   />
                 ) : null}
               </div>
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:flex">
-                <Select<MemorySort>
-                  aria-label={m.notes_sort_aria()}
-                  value={sort}
-                  onValueChange={(v) => setParams({ sort: v === "created" ? undefined : v })}
-                  options={sortOptions()}
-                  className="sm:w-36 [@media(pointer:coarse)]:h-10"
-                />
-                <Select
-                  aria-label={m.notes_client_filter_aria()}
-                  value={params.via ?? ALL}
-                  onValueChange={(v) => setParams({ via: v === ALL ? undefined : v })}
-                  options={[{ value: ALL, label: m.notes_client_filter_all() }, ...clientOptions]}
-                  className="sm:w-36 [@media(pointer:coarse)]:h-10"
-                />
-                <FilterButton params={params} tags={first?.tags ?? []} onChange={setParams} />
-              </div>
+              <FilterButton
+                params={params}
+                tags={first?.tags ?? []}
+                clients={clientNames}
+                onChange={setParams}
+              />
             </div>
             <KindChips
               chips={chips}
               value={params.kind ?? null}
               onChange={(kind) => setParams({ kind: kind ?? undefined })}
-              className="-mx-4 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+              className="-mx-5 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
             />
             <ActiveFilters params={params} onChange={setParams} />
           </div>
@@ -596,7 +565,7 @@ export function MemoryScreen({ params }: { params: MemoryParams }) {
               art={<Brain size={56} weight="thin" aria-hidden className="text-line-strong" />}
               action={
                 <div className="flex flex-wrap items-center justify-center gap-2">
-                  <Link to="/settings/integrations" className={buttonClass("secondary")}>
+                  <Link to="/ai" className={buttonClass("secondary")}>
                     {m.notes_memory_connect()}
                   </Link>
                   <Button variant="ghost" onClick={() => setImportOpen(true)}>
@@ -608,7 +577,7 @@ export function MemoryScreen({ params }: { params: MemoryParams }) {
             />
           )}
         </div>
-      </div>
+      </Screen>
       <MemoryIndexSheet open={indexOpen} onOpenChange={setIndexOpen} />
       <MemoryImportSheet
         open={importOpen}

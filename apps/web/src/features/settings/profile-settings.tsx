@@ -5,16 +5,15 @@ import { Button } from "@octavo/ui/button";
 import { Field } from "@octavo/ui/field";
 import { Input } from "@octavo/ui/input";
 import { Select } from "@octavo/ui/select";
+import { Switch } from "@octavo/ui/switch";
 import { toast } from "@octavo/ui/toast";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { type FormEvent, useId, useState } from "react";
 import { authErrorMessage } from "#/features/auth/auth-call.ts";
-import { Setting } from "#/features/integrations/integrations-settings.tsx";
-import { useMemorySettings } from "#/features/notes/memory-settings.tsx";
 import { authClient } from "#/lib/auth-client.ts";
+import { errorMessage } from "#/lib/errors.ts";
 import { changeLocale } from "#/lib/locale.ts";
-import { orpc } from "#/lib/orpc.ts";
+import { client, orpc } from "#/lib/orpc.ts";
 import { sessionQuery } from "#/lib/session.ts";
 import { PictureField } from "./picture-field.tsx";
 import { SettingsPage, SettingsSection } from "./settings-page.tsx";
@@ -49,26 +48,44 @@ function LanguageSection() {
   );
 }
 
-function MemorySection() {
-  const { settings, setEnabled } = useMemorySettings();
-  if (!settings) return null;
-  const blocked = !settings.workspaceAiMemoryEnabled;
+function NotificationsSection() {
+  const id = useId();
+  const queryClient = useQueryClient();
+  const query = orpc.me.notifications.queryOptions();
+  const { data } = useQuery(query);
+  const save = useMutation({
+    mutationFn: (emailNotices: boolean) => client.me.setNotifications({ emailNotices }),
+    onMutate: (emailNotices) => {
+      const previous = queryClient.getQueryData(query.queryKey);
+      queryClient.setQueryData(query.queryKey, (old) => (old ? { ...old, emailNotices } : old));
+      return { previous };
+    },
+    onError: (error, _on, context) => {
+      queryClient.setQueryData(query.queryKey, context?.previous);
+      toast.add({
+        title: m.notifications_setting_toast_not_saved(),
+        description: errorMessage(error),
+        type: "error",
+      });
+    },
+  });
   return (
-    <SettingsSection
-      title={m.nav_memory()}
-      action={
-        <Link to="/memory" className="text-sm text-muted underline-offset-2 hover:text-fg hover:underline">
-          {m.settings_profile_memory_open()}
-        </Link>
-      }
-    >
-      <div className="border-y border-line">
-        <Setting
-          title={m.settings_profile_memory_toggle()}
-          description={blocked ? m.settings_profile_memory_blocked() : m.settings_profile_memory_hint()}
-          checked={settings.aiMemoryEnabled && !blocked}
-          disabled={blocked}
-          onChange={setEnabled}
+    <SettingsSection title={m.notifications_setting_title()}>
+      <div className="flex items-start justify-between gap-6">
+        <div className="min-w-0">
+          <label htmlFor={id} className="text-sm font-medium text-fg">
+            {m.notifications_setting_email()}
+          </label>
+          <p id={`${id}-hint`} className="mt-0.5 text-sm text-muted">
+            {m.notifications_setting_email_hint()}
+          </p>
+        </div>
+        <Switch
+          id={id}
+          aria-describedby={`${id}-hint`}
+          checked={data?.emailNotices ?? false}
+          disabled={!data}
+          onCheckedChange={(on) => save.mutate(on)}
         />
       </div>
     </SettingsSection>
@@ -157,8 +174,8 @@ export function ProfileSettings() {
           </div>
         </form>
       </SettingsSection>
+      <NotificationsSection />
       <LanguageSection />
-      <MemorySection />
     </SettingsPage>
   );
 }

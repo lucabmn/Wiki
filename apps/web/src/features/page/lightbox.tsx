@@ -30,7 +30,10 @@ export function Lightbox({ image, onClose }: { image: LightboxImage | null; onCl
           <img src={image.src} alt={image.alt} />
           <figcaption>
             <span className="min-w-0 flex-1">{image.caption || image.alt}</span>
-            <a href={`${image.src}?download=1`} className="lightbox-action">
+            <a
+              href={`${image.src}${image.src.includes("?") ? "&" : "?"}download=1`}
+              className="lightbox-action"
+            >
               <ArrowSquareOut size={14} /> {m.page_lightbox_download()}
             </a>
             <button type="button" className="lightbox-action" onClick={() => dialog.current?.close()}>

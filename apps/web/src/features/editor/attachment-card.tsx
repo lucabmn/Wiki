@@ -31,13 +31,16 @@ const ICONS: Record<string, Icon> = {
   MD: FileText,
 };
 
-export const downloadUrl = (fileId: string) => `/api/files/${encodeURIComponent(fileId)}?download`;
+/** `share`: token of the public link the file is opened through. */
+export const downloadUrl = (fileId: string, share?: string) =>
+  `/api/files/${encodeURIComponent(fileId)}?${share ? `share=${share}&` : ""}download`;
 
 export type AttachmentCardProps = {
   name: string;
   size: number | null;
   /** Null while the file is still uploading. */
   fileId: string | null;
+  share?: string;
   /** Shown under the name instead of the size (progress, errors). */
   status?: ReactNode;
   /** Buttons at the end of the card (editor only). */
@@ -49,7 +52,15 @@ export type AttachmentCardProps = {
  * A file on a page: type, name, size and download. Shared by the read view and the editor,
  * so it must not import Tiptap.
  */
-export function AttachmentCard({ name, size, fileId, status, actions, selected }: AttachmentCardProps) {
+export function AttachmentCard({
+  name,
+  size,
+  fileId,
+  share,
+  status,
+  actions,
+  selected,
+}: AttachmentCardProps) {
   const extension = fileTypeLabel(name);
   const TypeIcon = ICONS[extension] ?? File;
   // Extensions come back in upper case; "File" is the helper's word for a name without one.
@@ -61,7 +72,7 @@ export function AttachmentCard({ name, size, fileId, status, actions, selected }
       </span>
       <span className="attachment-text">
         {fileId ? (
-          <a href={downloadUrl(fileId)} download={name} className="attachment-name" draggable={false}>
+          <a href={downloadUrl(fileId, share)} download={name} className="attachment-name" draggable={false}>
             {name}
           </a>
         ) : (
@@ -74,7 +85,7 @@ export function AttachmentCard({ name, size, fileId, status, actions, selected }
       {actions}
       {fileId ? (
         <a
-          href={downloadUrl(fileId)}
+          href={downloadUrl(fileId, share)}
           download={name}
           aria-label={m.editor_attachment_download_aria({ name })}
           title={m.editor_attachment_download()}

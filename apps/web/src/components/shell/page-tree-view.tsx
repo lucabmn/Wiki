@@ -8,6 +8,7 @@ import { Menu, MenuItem, MenuSeparator } from "@octavo/ui/menu";
 import { toast } from "@octavo/ui/toast";
 import {
   ArrowSquareOut,
+  CopySimple,
   DotsThree,
   FileText,
   LinkSimple,
@@ -38,6 +39,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
 import { PublishNoteDialog } from "#/features/notes/publish-note-dialog.tsx";
+import { useDuplicatePage } from "#/features/templates/page-copies.tsx";
 import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { copyPageLink, pageUrl, treeInput, useFavoriteIds, usePageActions } from "./page-actions.ts";
@@ -113,6 +115,7 @@ function RowMenuItems({
   canEdit,
   isFavorite,
   actions,
+  onDuplicate,
   onRename,
   onPublish,
 }: {
@@ -120,6 +123,7 @@ function RowMenuItems({
   canEdit: boolean;
   isFavorite: boolean;
   actions: Actions;
+  onDuplicate: (page: TreeNode) => void;
   onRename: () => void;
   /** Private notes only: move the note into a shared space. */
   onPublish?: () => void;
@@ -149,6 +153,9 @@ function RowMenuItems({
           </MenuItem>
           <MenuItem icon={<PencilSimple size={16} />} onClick={onRename}>
             {m.shell_page_rename()}
+          </MenuItem>
+          <MenuItem icon={<CopySimple size={16} />} onClick={() => onDuplicate(node)}>
+            {m.templates_menu_duplicate()}
           </MenuItem>
           {onPublish ? (
             <MenuItem icon={<UploadSimple size={16} />} onClick={onPublish}>
@@ -202,6 +209,7 @@ function PageRow({
   canEdit,
   isFavorite,
   actions,
+  onDuplicate,
   drop,
   dragging,
   personal,
@@ -215,6 +223,7 @@ function PageRow({
   canEdit: boolean;
   isFavorite: boolean;
   actions: Actions;
+  onDuplicate: (page: TreeNode) => void;
   drop: DropPlacement | null;
   dragging: boolean;
 }) {
@@ -234,6 +243,7 @@ function PageRow({
       canEdit={canEdit}
       isFavorite={isFavorite}
       actions={actions}
+      onDuplicate={onDuplicate}
       onRename={() => setRenaming(true)}
       onPublish={personal && canEdit ? () => setPublishing(true) : undefined}
     />
@@ -369,6 +379,7 @@ export function PageTree({
   const input = treeInput(space.id, personal);
   const { data: pages, isPending, isError, refetch } = useQuery(orpc.page.tree.queryOptions({ input }));
   const actions = usePageActions(space.id, { personal });
+  const duplicate = useDuplicatePage();
   const favorites = useFavoriteIds();
   const { canEdit } = space;
 
@@ -508,12 +519,14 @@ export function PageTree({
             canEdit={canEdit}
             isFavorite={favorites.has(node.id)}
             actions={actions}
+            onDuplicate={(page) => void duplicate.start(page, { id: space.id, personal })}
             drop={drop?.targetId === node.id ? drop.placement : null}
             dragging={activeId === node.id}
             personal={personal}
           />
         ))}
       </ul>
+      {duplicate.dialog}
       <DragOverlay dropAnimation={null}>
         {activeId ? (
           <div className="flex h-[30px] max-w-56 items-center gap-1.5 rounded-md border border-line bg-raised px-2 text-[13px] text-fg shadow-pop">

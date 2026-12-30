@@ -138,7 +138,7 @@ export function SearchScreen({ params }: { params: SearchParams }) {
   return (
     <>
       <TopBar crumbs={[{ label: m.nav_search() }]} />
-      <div className="mx-auto w-full max-w-5xl px-4 pt-8 pb-24 sm:px-6 md:px-8 md:pt-10">
+      <div className="mx-auto w-full max-w-5xl px-4 pt-4 pb-24 sm:px-6 md:px-8 md:pt-6">
         <form role="search" onSubmit={(e) => e.preventDefault()} className="group relative">
           <MagnifyingGlass
             size={20}

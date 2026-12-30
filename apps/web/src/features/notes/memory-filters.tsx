@@ -3,12 +3,18 @@ import { cx } from "@octavo/ui/cx";
 import { Popover } from "@octavo/ui/popover";
 import { Check, EyeSlash, Funnel, MagnifyingGlass, PushPin, X } from "@phosphor-icons/react";
 import { type ReactNode, useId, useState } from "react";
-import type { MemoryParams, MemoryShow, MemoryTagCount } from "./memory-params.ts";
+import type { MemoryParams, MemoryShow, MemorySort, MemoryTagCount } from "./memory-params.ts";
 import { sinceLabel } from "./memory-params.ts";
 import { TagLabel } from "./memory-tags.tsx";
 
 /** A search field appears once there are more tags than fit at a glance. */
 const SEARCH_FROM = 8;
+
+const SORT: { value: MemorySort; label: () => string }[] = [
+  { value: "created", label: m.notes_sort_newest },
+  { value: "updated", label: m.notes_sort_updated },
+  { value: "title", label: m.notes_sort_title },
+];
 
 const SHOW: { value: MemoryShow | undefined; label: () => string; icon?: ReactNode }[] = [
   { value: undefined, label: m.notes_filter_show_all },
@@ -47,30 +53,33 @@ function Option({
 }
 
 /**
- * Pinned / hidden and tags behind one button, so the kind chips stay the only row of filters in view.
+ * Order, author, pinned / hidden and tags behind one button, so the kind chips stay the only row of filters in view.
  * Active filters show as removable chips below the toolbar.
  */
 export function FilterButton({
   params,
   tags,
+  clients,
   onChange,
   className,
 }: {
   params: MemoryParams;
   /** Tags with counts under the other filters. */
   tags: MemoryTagCount[];
+  /** AI clients that wrote entries. */
+  clients: string[];
   onChange: (patch: Partial<MemoryParams>) => void;
   className?: string;
 }) {
   const id = useId();
   const [query, setQuery] = useState("");
-  const active = (params.show ? 1 : 0) + (params.tag ? 1 : 0);
+  const active = (params.show ? 1 : 0) + (params.tag ? 1 : 0) + (params.via ? 1 : 0);
   const needle = query.trim().replace(/^#/, "").toLowerCase();
   const shown = needle ? tags.filter((t) => t.tag.includes(needle)) : tags;
   return (
     <Popover
       align="end"
-      className="w-[min(17rem,calc(100vw-2rem))] p-1.5"
+      className="max-h-[min(36rem,75dvh)] w-[min(17rem,calc(100vw-2rem))] overflow-y-auto p-1.5"
       onOpenChange={(open) => (open ? undefined : setQuery(""))}
       trigger={
         <button
@@ -93,6 +102,42 @@ export function FilterButton({
         </button>
       }
     >
+      <div role="radiogroup" aria-labelledby={`${id}-sort`}>
+        <p id={`${id}-sort`} className="px-2 pt-1 pb-1 text-xs text-subtle">
+          {m.notes_sort_aria()}
+        </p>
+        {SORT.map((option) => (
+          <Option
+            key={option.value}
+            role="radio"
+            selected={(params.sort ?? "created") === option.value}
+            onSelect={() => onChange({ sort: option.value === "created" ? undefined : option.value })}
+          >
+            {option.label()}
+          </Option>
+        ))}
+      </div>
+      <div className="mx-1 my-1.5 h-px bg-line" />
+      {clients.length > 1 || params.via ? (
+        <>
+          <div role="group" aria-labelledby={`${id}-client`}>
+            <p id={`${id}-client`} className="px-2 pt-1 pb-1 text-xs text-subtle">
+              {m.notes_client_filter_aria()}
+            </p>
+            {clients.map((name) => (
+              <Option
+                key={name}
+                role="checkbox"
+                selected={params.via === name}
+                onSelect={() => onChange({ via: params.via === name ? undefined : name })}
+              >
+                <span className="truncate">{name}</span>
+              </Option>
+            ))}
+          </div>
+          <div className="mx-1 my-1.5 h-px bg-line" />
+        </>
+      ) : null}
       <div role="radiogroup" aria-labelledby={`${id}-show`}>
         <p id={`${id}-show`} className="px-2 pt-1 pb-1 text-xs text-subtle">
           {m.notes_filter_group_show()}
@@ -179,7 +224,7 @@ function Chip({ label, onRemove, children }: { label: string; onRemove: () => vo
   );
 }
 
-/** The filters that live outside the chip row (show, tag, since), each removable on its own. */
+/** The filters that live outside the chip row (author, show, tag, since), each removable on its own. */
 export function ActiveFilters({
   params,
   onChange,
@@ -187,11 +232,16 @@ export function ActiveFilters({
   params: MemoryParams;
   onChange: (patch: Partial<MemoryParams>) => void;
 }) {
-  if (!params.show && !params.tag && !params.since) return null;
+  if (!params.show && !params.tag && !params.since && !params.via) return null;
   const show = params.show === "pinned" ? m.notes_pinned() : m.notes_hidden_from_ai();
   const since = params.since ? m.notes_filter_chip_since({ date: sinceLabel(params.since) }) : "";
   return (
     <ul aria-label={m.notes_filter_active_aria()} className="flex flex-wrap items-center gap-1.5">
+      {params.via ? (
+        <Chip label={params.via} onRemove={() => onChange({ via: undefined })}>
+          {params.via}
+        </Chip>
+      ) : null}
       {params.show ? (
         <Chip label={show} onRemove={() => onChange({ show: undefined })}>
           {params.show === "pinned" ? (
