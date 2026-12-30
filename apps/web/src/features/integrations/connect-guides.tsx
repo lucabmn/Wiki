@@ -288,6 +288,7 @@ type GuideProps = { mcpUrl: string; openApiUrl: string; oauth: boolean };
 export function ConnectGuides(props: GuideProps) {
   return (
     <Tabs
+      variant="pills"
       items={[
         { value: "claude", label: "Claude", content: <ClaudeGuide {...props} /> },
         { value: "chatgpt", label: "ChatGPT", content: <ChatGptGuide {...props} /> },

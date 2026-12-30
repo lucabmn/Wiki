@@ -1,5 +1,5 @@
 import { m } from "@octavo/i18n/messages";
-import { CheckCircle, Circle, CaretRight, X } from "@phosphor-icons/react";
+import { Circle, CaretRight, X } from "@phosphor-icons/react";
 import { IconButton } from "@octavo/ui/icon-button";
 import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkOptions } from "@tanstack/react-router";
@@ -39,11 +39,12 @@ function setupSteps(overview: Overview, onImport: () => void): Step[] {
 const rowClass =
   "group flex w-full items-center gap-3 px-1 py-3 text-left text-sm transition-colors duration-(--dur-fast) hover:bg-hover";
 
-/** What an admin still has to do; gone once everything is done. */
+/** The steps an admin still has to do; gone once everything is done. */
 export function SetupSteps({ overview, onImport }: { overview: Overview; onImport: () => void }) {
   const steps = setupSteps(overview, onImport);
   const done = steps.filter((s) => s.done).length;
   if (!overview.canManage || done === steps.length) return null;
+  const open = steps.filter((s) => !s.done);
   return (
     <section aria-labelledby="ai-setup">
       <div className="flex items-baseline justify-between gap-4">
@@ -55,18 +56,11 @@ export function SetupSteps({ overview, onImport }: { overview: Overview; onImpor
         </span>
       </div>
       <ul className="mt-4 divide-y divide-line border-y border-line">
-        {steps.map((step) => {
+        {open.map((step) => {
           const body = (
             <>
-              {step.done ? (
-                <CheckCircle size={20} weight="fill" className="shrink-0 text-success" aria-hidden />
-              ) : (
-                <Circle size={20} className="shrink-0 text-line-strong" aria-hidden />
-              )}
-              <span className={step.done ? "flex-1 text-muted" : "flex-1 font-medium text-fg"}>
-                {step.done ? <span className="sr-only">{m.ai_setup_done_prefix()} </span> : null}
-                {step.label}
-              </span>
+              <Circle size={20} className="shrink-0 text-line-strong" aria-hidden />
+              <span className="flex-1 font-medium text-fg">{step.label}</span>
               <CaretRight
                 size={14}
                 aria-hidden
@@ -118,7 +112,7 @@ export function SetupReminder() {
     <div className="mt-6 flex items-center gap-1 rounded-lg border border-line pr-1.5 transition-colors duration-(--dur-fast) hover:border-line-strong">
       <Link to="/ai" className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-4 py-3 text-sm">
         <span className="min-w-0 flex-1 truncate font-medium text-fg">{m.ai_setup_home()}</span>
-        <span className="flex shrink-0 gap-1" aria-hidden>
+        <span className="hidden shrink-0 gap-1 sm:flex" aria-hidden>
           {steps.map((s) => (
             <span key={s.key} className={`h-1.5 w-4 rounded-pill ${s.done ? "bg-mark" : "bg-active"}`} />
           ))}

@@ -3,10 +3,17 @@ import { cx } from "@octavo/ui/cx";
 import type { Editor } from "@tiptap/core";
 import type { PluginKey } from "@tiptap/pm/state";
 import { exitSuggestion, type SuggestionKeyDownProps, type SuggestionProps } from "@tiptap/suggestion";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
-export type ListItem = { id: string; label: string; icon: ReactNode; detail?: string };
+export type ListItem = {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  detail?: string;
+  /** Items of one group follow each other; its name stands above the first. */
+  group?: string;
+};
 
 type ListState = {
   label: string;
@@ -149,27 +156,33 @@ export function SuggestionList() {
           <p className="px-2.5 py-2 text-sm text-muted">{menu.empty}</p>
         ) : (
           menu.items.map((item, i) => (
-            <div
-              key={item.id}
-              id={optionId(item.id)}
-              role="option"
-              aria-selected={i === menu.index}
-              tabIndex={-1}
-              // Keep focus (and the selection) in the editor while clicking.
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => menu.select(item)}
-              onMouseMove={() => i !== menu.index && set({ ...menu, index: i })}
-              className={cx(
-                "flex h-9 cursor-default items-center gap-2.5 rounded-md px-2 text-sm",
-                i === menu.index ? "bg-hover" : undefined,
-              )}
-            >
-              <span className="flex w-5 shrink-0 justify-center text-muted">{item.icon}</span>
-              <span className="min-w-0 flex-1 truncate text-fg">{item.label}</span>
-              {item.detail ? (
-                <span className="max-w-[40%] shrink-0 truncate text-xs text-subtle">{item.detail}</span>
+            <Fragment key={item.id}>
+              {item.group && item.group !== menu.items[i - 1]?.group ? (
+                <p role="presentation" className="px-2 pt-2 pb-1 text-xs text-subtle first:pt-1">
+                  {item.group}
+                </p>
               ) : null}
-            </div>
+              <div
+                id={optionId(item.id)}
+                role="option"
+                aria-selected={i === menu.index}
+                tabIndex={-1}
+                // Keep focus (and the selection) in the editor while clicking.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => menu.select(item)}
+                onMouseMove={() => i !== menu.index && set({ ...menu, index: i })}
+                className={cx(
+                  "flex h-9 cursor-default items-center gap-2.5 rounded-md px-2 text-sm",
+                  i === menu.index ? "bg-hover" : undefined,
+                )}
+              >
+                <span className="flex w-5 shrink-0 justify-center text-muted">{item.icon}</span>
+                <span className="min-w-0 flex-1 truncate text-fg">{item.label}</span>
+                {item.detail ? (
+                  <span className="max-w-[40%] shrink-0 truncate text-xs text-subtle">{item.detail}</span>
+                ) : null}
+              </div>
+            </Fragment>
           ))
         )}
       </div>

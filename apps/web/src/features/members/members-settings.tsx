@@ -86,7 +86,7 @@ function InviteDialog({ actor }: { actor: WorkspaceRole }) {
       open={open}
       onOpenChange={reset}
       trigger={
-        <Button variant="mark">
+        <Button variant="primary">
           <UserPlus size={16} aria-hidden />
           {m.members_invite()}
         </Button>

@@ -6,13 +6,13 @@ import { SpaceTile } from "@octavo/ui/space-tile";
 import { Tooltip } from "@octavo/ui/tooltip";
 import {
   Brain,
+  CheckSquare,
   GearSix,
   House,
   LockKey,
   MagnifyingGlass,
   PlugsConnected,
   Plus,
-  Pulse,
   SidebarSimple,
   Star,
   Trash,
@@ -24,8 +24,10 @@ import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { openCommandPalette } from "#/features/command/command-palette.tsx";
 import { SpaceDialog } from "#/features/space/space-dialog.tsx";
+import { openTasksQuery } from "#/features/tasks/queries.ts";
 import { orpc } from "#/lib/orpc.ts";
 import { sessionQuery } from "#/lib/session.ts";
+import { FavoritesSection } from "./favorites-section.tsx";
 import { NavItem } from "./nav-item.tsx";
 import { NotesSection } from "./notes-section.tsx";
 import { useShell } from "./shell-context.tsx";
@@ -86,20 +88,6 @@ function RailSpaces() {
   );
 }
 
-/** The company AI area; admins see how many questions the wiki could not answer. */
-function AiItem({ compact }: { compact: boolean }) {
-  const { data } = useQuery({ ...orpc.companyAi.overview.queryOptions(), staleTime: 60_000 });
-  return (
-    <NavItem
-      icon={PlugsConnected}
-      label={m.nav_ai()}
-      link={{ to: "/ai" }}
-      compact={compact}
-      count={data?.openGaps ?? 0}
-    />
-  );
-}
-
 /** Inbox with proposals waiting and unread notices; loads after the shell, never blocks it. */
 function InboxItem({ compact }: { compact: boolean }) {
   const { data } = useQuery({
@@ -114,6 +102,20 @@ function InboxItem({ compact }: { compact: boolean }) {
       link={{ to: "/inbox" }}
       compact={compact}
       count={(data?.pending ?? 0) + (notices?.count ?? 0)}
+    />
+  );
+}
+
+/** Open tasks of the signed-in person. */
+function TasksItem({ compact }: { compact: boolean }) {
+  const { data } = useQuery({ ...openTasksQuery, refetchInterval: 60_000 });
+  return (
+    <NavItem
+      icon={CheckSquare}
+      label={m.tasks_title()}
+      link={{ to: "/tasks" }}
+      compact={compact}
+      count={data?.open ?? 0}
     />
   );
 }
@@ -160,13 +162,13 @@ export function Sidebar({ variant, className }: { variant: SidebarVariant; class
       <nav aria-label={m.shell_main_nav_aria()} className="flex flex-col gap-px">
         <NavItem icon={House} label={m.nav_home()} link={{ to: "/home" }} exact compact={compact} />
         <InboxItem compact={compact} />
-        <NavItem icon={Star} label={m.nav_favorites()} link={{ to: "/favorites" }} compact={compact} />
-        <NavItem icon={Pulse} label={m.nav_activity()} link={{ to: "/activity" }} compact={compact} />
-        <AiItem compact={compact} />
+        <TasksItem compact={compact} />
+        <NavItem icon={PlugsConnected} label={m.nav_ai()} link={{ to: "/ai" }} compact={compact} />
       </nav>
 
       {compact ? (
         <div className="flex min-h-0 flex-1 flex-col items-center gap-px overflow-y-auto border-t border-line pt-2">
+          <NavItem icon={Star} label={m.nav_favorites()} link={{ to: "/favorites" }} compact />
           <NavItem icon={LockKey} label={m.nav_notes()} link={{ to: "/notes" }} compact />
           <NavItem icon={Brain} label={m.nav_memory()} link={{ to: "/memory" }} compact />
           <div className="my-1.5 h-px w-6 shrink-0 bg-line" aria-hidden />
@@ -174,6 +176,7 @@ export function Sidebar({ variant, className }: { variant: SidebarVariant; class
         </div>
       ) : (
         <div className="-mx-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pb-2">
+          <FavoritesSection />
           <NotesSection />
           <section aria-labelledby={headingId} className="flex flex-col">
             <div className="group/spaces flex h-7 items-center justify-between pl-2">

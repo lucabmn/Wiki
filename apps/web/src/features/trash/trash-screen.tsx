@@ -9,7 +9,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
-import { TopBar } from "#/components/shell/top-bar.tsx";
+import { Screen } from "#/components/shell/screen.tsx";
 import { PageTile, placeName } from "#/features/notes/marks.tsx";
 import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
@@ -64,72 +64,62 @@ export function TrashScreen() {
   });
 
   return (
-    <>
-      <TopBar crumbs={[{ label: m.nav_trash() }]} />
-      <div className="mx-auto w-full max-w-3xl px-5 pt-12 pb-20 md:px-10 md:pt-16">
-        <h1 className="font-display text-3xl text-fg md:text-4xl">{m.nav_trash()}</h1>
-        {items.length ? (
-          <>
-            <ul className="mt-10 divide-y divide-line border-y border-line">
-              {items.map((p) => {
-                const deletedAt = p.deletedAt;
-                // Where the page lived: its space, or the private place it came from.
-                const place = (children: ReactNode) =>
-                  p.isPrivate ? (
-                    <Link to={p.isMemory ? "/memory" : "/notes"} className="hover:text-fg">
-                      {children}
-                    </Link>
-                  ) : (
-                    <Link
-                      to="/spaces/$spaceSlug"
-                      params={{ spaceSlug: p.spaceSlug }}
-                      className="hover:text-fg"
-                    >
-                      {children}
-                    </Link>
-                  );
-                return (
-                  <li key={p.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
-                    <span className="flex min-w-0 flex-1 items-center gap-3">
-                      <PageTile page={p} size={22} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-fg">
-                          {p.title || m.common_untitled()}
-                        </span>
-                        <span className="block truncate text-xs text-muted">
-                          {deletedAt ? (
-                            <ParaglideMessage
-                              message={m.trash_item_deleted}
-                              inputs={{ place: placeName(p) }}
-                              markup={{
-                                link: ({ children }) => place(children),
-                                time: () => <TimeAgo date={deletedAt} />,
-                              }}
-                            />
-                          ) : (
-                            place(placeName(p))
-                          )}
-                        </span>
-                      </span>
+    <Screen title={m.nav_trash()}>
+      {items.length ? (
+        <ul className="mt-8 divide-y divide-line border-y border-line">
+          {items.map((p) => {
+            const deletedAt = p.deletedAt;
+            // Where the page lived: its space, or the private place it came from.
+            const place = (children: ReactNode) =>
+              p.isPrivate ? (
+                <Link to={p.isMemory ? "/memory" : "/notes"} className="hover:text-fg">
+                  {children}
+                </Link>
+              ) : (
+                <Link to="/spaces/$spaceSlug" params={{ spaceSlug: p.spaceSlug }} className="hover:text-fg">
+                  {children}
+                </Link>
+              );
+            return (
+              <li key={p.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
+                <span className="flex min-w-0 flex-1 items-center gap-3">
+                  <PageTile page={p} size={22} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-fg">
+                      {p.title || m.common_untitled()}
                     </span>
-                    <span className="flex shrink-0 gap-2 pl-[34px] sm:pl-0">
-                      <Button size="sm" onClick={() => restore.mutate(p)}>
-                        <ArrowCounterClockwise size={14} />
-                        {m.trash_restore()}
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setConfirm(p)}>
-                        {m.trash_delete_permanently()}
-                      </Button>
+                    <span className="block truncate text-xs text-muted">
+                      {deletedAt ? (
+                        <ParaglideMessage
+                          message={m.trash_item_deleted}
+                          inputs={{ place: placeName(p) }}
+                          markup={{
+                            link: ({ children }) => place(children),
+                            time: () => <TimeAgo date={deletedAt} />,
+                          }}
+                        />
+                      ) : (
+                        place(placeName(p))
+                      )}
                     </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        ) : (
-          <EmptyState title={m.trash_empty()} />
-        )}
-      </div>
+                  </span>
+                </span>
+                <span className="flex shrink-0 gap-2 pl-[34px] sm:pl-0">
+                  <Button size="sm" onClick={() => restore.mutate(p)}>
+                    <ArrowCounterClockwise size={14} />
+                    {m.trash_restore()}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setConfirm(p)}>
+                    {m.trash_delete_permanently()}
+                  </Button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <EmptyState title={m.trash_empty()} />
+      )}
       <Dialog
         open={confirm !== null}
         onOpenChange={(open) => !open && setConfirm(null)}
@@ -146,6 +136,6 @@ export function TrashScreen() {
           </>
         }
       />
-    </>
+    </Screen>
   );
 }

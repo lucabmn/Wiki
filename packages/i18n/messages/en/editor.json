@@ -224,7 +224,6 @@
   "editor_upload_error_image_damaged": "This image could not be read. It may be damaged.",
   "editor_upload_error_storage": "File uploads are not set up on this server yet.",
 
-  "editor_template_intro": "Start from",
   "editor_template_meeting": "Meeting notes",
   "editor_template_meeting_attendees": "Attendees",
   "editor_template_meeting_agenda": "Agenda",

@@ -16,6 +16,8 @@ export type ToolAction =
   | "ai.report_gap"
   | "ai.page_create"
   | "ai.page_update"
+  | "ai.list_tasks"
+  | "ai.complete_task"
   | "ai.recall"
   | "ai.remember"
   | "ai.forget";

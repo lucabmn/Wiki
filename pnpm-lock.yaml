@@ -264,6 +264,9 @@ catalogs:
     better-auth:
       specifier: 1.7.29
       version: 1.7.29
+    docx:
+      specifier: ^9.22.0
+      version: 9.22.0
     drizzle-kit:
       specifier: ^0.31.11
       version: 0.31.11
@@ -683,9 +686,15 @@ importers:
       better-auth:
         specifier: 'catalog:'
         version: 1.7.29(@tanstack/react-start@1.170.0(@types/react@19.3.3)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsrs@7.1.0-beta.tsrs7)(tsx@4.23.15)(typescript@7.0.2))(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2)
+      docx:
+        specifier: 'catalog:'
+        version: 9.22.0
       drizzle-orm:
         specifier: 'catalog:'
         version: 0.45.4(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
+      fflate:
+        specifier: 'catalog:'
+        version: 0.8.4
       file-type:
         specifier: ^22.3.0
         version: 22.3.0
@@ -3785,6 +3794,10 @@ packages:
 
   dingbat-to-unicode@1.0.2:
     resolution: {integrity: sha512-R0bRerYzy/EZP6QzD3Hkl6JjUDA1Mnn+pd928w0nWjPzihnbAR6dcjGJGiRyznj5E4S1duEKzWrTqw02DPcdzg==}
+
+  docx@9.22.0:
+    resolution: {integrity: sha512-6fgTICUp0GnWOb4zHiV7npfmaNPpDgUwePHuWI7PbqFMfwYxCGchzqSU5QwuZnIsw32pXMf+bTsMEkLfqy/1qQ==}
+    engines: {node: '>=16'}
 
   dom-accessibility-api@0.5.16:
     resolution: {integrity: sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg==}
@@ -7543,6 +7556,12 @@ snapshots:
   diff@9.0.0: {}
 
   dingbat-to-unicode@1.0.2: {}
+
+  docx@9.22.0:
+    dependencies:
+      '@types/node': 26.6.11
+      fflate: 0.8.4
+      nanoid: 6.0.2
 
   dom-accessibility-api@0.5.16: {}
 

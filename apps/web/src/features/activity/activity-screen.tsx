@@ -9,7 +9,7 @@ import { ChatCircle, CheckCircle, NotePencil, Plus, Trash } from "@phosphor-icon
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
-import { TopBar } from "#/components/shell/top-bar.tsx";
+import { Screen } from "#/components/shell/screen.tsx";
 import { PrivateTile } from "#/features/notes/marks.tsx";
 import { dateTimeFormat } from "#/lib/format.ts";
 import { orpc } from "#/lib/orpc.ts";
@@ -112,34 +112,30 @@ export function ActivityScreen() {
   const groups = groupByDay(events);
 
   return (
-    <>
-      <TopBar crumbs={[{ label: m.nav_activity() }]} />
-      <div className="mx-auto w-full max-w-3xl px-5 pt-12 pb-20 md:px-10 md:pt-16">
-        <h1 className="font-display text-3xl text-fg md:text-4xl">{m.nav_activity()}</h1>
-        {events.length ? (
-          <>
-            {groups.map((group) => (
-              <section key={group.label} className="mt-10">
-                <h2 className="border-b border-line pb-2 text-sm font-medium text-muted">{group.label}</h2>
-                <ul className="divide-y divide-line">
-                  {group.events.map((event) => (
-                    <EventRow key={event.id} event={event} />
-                  ))}
-                </ul>
-              </section>
-            ))}
-            {hasNextPage ? (
-              <div className="mt-8 flex justify-center">
-                <Button disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-                  {isFetchingNextPage ? m.common_loading() : m.activity_show_older()}
-                </Button>
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <EmptyState title={m.activity_empty()} />
-        )}
-      </div>
-    </>
+    <Screen title={m.nav_activity()}>
+      {events.length ? (
+        <>
+          {groups.map((group) => (
+            <section key={group.label} className="mt-10">
+              <h2 className="border-b border-line pb-2 text-sm font-medium text-muted">{group.label}</h2>
+              <ul className="divide-y divide-line">
+                {group.events.map((event) => (
+                  <EventRow key={event.id} event={event} />
+                ))}
+              </ul>
+            </section>
+          ))}
+          {hasNextPage ? (
+            <div className="mt-8 flex justify-center">
+              <Button disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+                {isFetchingNextPage ? m.common_loading() : m.activity_show_older()}
+              </Button>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <EmptyState title={m.activity_empty()} />
+      )}
+    </Screen>
   );
 }

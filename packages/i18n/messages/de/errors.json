@@ -20,6 +20,8 @@
   "errors_not_found_private_space": "Privater Bereich nicht gefunden.",
   "errors_not_found_proposal": "Vorschlag nicht gefunden.",
   "errors_not_found_space": "Bereich nicht gefunden.",
+  "errors_not_found_template": "Vorlage nicht gefunden.",
+  "errors_not_found_read_request": "Für diese Seite gibt es keine Lesebestätigung mehr.",
   "errors_not_found_version": "Version nicht gefunden.",
   "errors_not_found_webhook": "Webhook nicht gefunden.",
   "errors_not_found_workspace": "Workspace nicht gefunden.",
@@ -34,6 +36,7 @@
   "errors_comment_resolve_not_allowed": "Du kannst diesen Thread nicht erledigen.",
 
   "errors_file_upload_not_allowed": "Du kannst hier keine Dateien hochladen.",
+  "errors_file_copy_too_much": "Hier sind zu viele oder zu große Dateien, um sie auf einmal zu kopieren.",
 
   "errors_group_name_missing": "Eine Gruppe braucht einen Namen.",
   "errors_group_name_too_long": "Der Name einer Gruppe darf höchstens {max} Zeichen lang sein.",
@@ -85,12 +88,34 @@
   "errors_page_subtree_locked_move": "Einige Unterseiten dieser Seite sind eingeschränkt, deshalb kannst du sie nicht verschieben. Frag jemanden, der die Unterseiten bearbeiten darf, oder verschieb sie vorher einzeln.",
   "errors_page_changed_elsewhere": "Jemand anderes hat diese Seite geändert. Lade sie neu, um die aktuelle Version zu sehen.",
   "errors_page_shared_into_private": "Gemeinsame Seiten lassen sich nicht in einen privaten Bereich verschieben. Kopier, was du brauchst, in eine neue Notiz.",
+  "errors_page_duplicate_memory": "Einträge des KI-Gedächtnisses lassen sich nicht duplizieren.",
+  "errors_page_duplicate_too_many": "Es lassen sich höchstens {max} Seiten auf einmal duplizieren.",
 
   "errors_proposal_already_decided": "Über diesen Vorschlag wurde bereits entschieden.",
 
   "errors_restriction_too_many_subjects": "Eine Einschränkung kann höchstens {max} Personen und Gruppen nennen.",
   "errors_restriction_private_note": "Private Notizen siehst ohnehin nur du.",
   "errors_restriction_not_allowed": "Die Einschränkungen dieser Seite kann nur ändern, wer den Bereich verwaltet oder die eingeschränkte Seite bearbeiten darf.",
+  "errors_read_request_not_allowed": "Nur wer diese Seite bearbeiten darf, kann um eine Lesebestätigung bitten.",
+  "errors_read_request_private_note": "Private Notizen siehst nur du.",
+  "errors_read_request_nobody": "Keine dieser Personen kann die Seite öffnen.",
+  "errors_read_request_not_asked": "Für diese Seite brauchst du nichts mehr zu bestätigen.",
+  "errors_read_request_unchanged": "Die Seite hat sich seit der letzten Anfrage nicht geändert.",
+  "errors_read_request_outdated": "Die Seite wurde inzwischen geändert. Lies die neue Fassung und bestätige sie dann.",
+  "errors_read_request_reminded_today": "Alle Offenen wurden in den letzten 24 Stunden schon benachrichtigt.",
+  "errors_template_name_missing": "Eine Vorlage braucht einen Namen.",
+  "errors_template_name_too_long": "Der Name kann höchstens {max} Zeichen lang sein.",
+  "errors_template_not_allowed": "Vorlagen ändern kann hier nur, wer diesen Bereich bearbeiten darf.",
+  "errors_template_shared_only": "Vorlagen entstehen aus Seiten in gemeinsamen Bereichen, nicht aus privaten Notizen.",
+  "errors_template_too_many": "Ein Workspace kann höchstens {max} Vorlagen haben.",
+
+  "errors_not_found_share": "Für diese Seite gibt es keinen öffentlichen Link.",
+  "errors_share_private_note": "Private Notizen lassen sich nicht öffentlich teilen.",
+  "errors_share_not_allowed": "Nur wer diese Seite bearbeiten darf, kann sie öffentlich teilen.",
+  "errors_share_off": "Öffentliche Links sind in diesem Workspace ausgeschaltet.",
+  "errors_share_draft": "Veröffentliche die Seite, bevor du sie teilst.",
+  "errors_share_managers_only": "Nur wer diesen Bereich verwaltet, kann diese Seite öffentlich teilen.",
+  "errors_export_space_too_large": "Dieser Bereich ist mit seinen Dateien größer als {maxGb} GB und passt nicht in eine ZIP-Datei.",
 
   "errors_space_create_not_allowed": "Nur Bearbeiter und Admins können Bereiche erstellen.",
   "errors_space_name_missing": "Ein Bereich braucht einen Namen.",
@@ -184,5 +209,7 @@
   "errors_skill_description_too_long": "Höchstens {max} Zeichen.",
   "errors_skill_name_invalid": "Nimm Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens {max} Zeichen.",
   "errors_skill_name_taken": "Ein anderer Skill heißt schon {name}.",
-  "errors_skill_too_many": "Höchstens {max} Skills."
+  "errors_skill_too_many": "Höchstens {max} Skills.",
+  "errors_task_changed": "Die Checkliste wurde inzwischen geändert. Lade die Seite neu.",
+  "errors_task_not_allowed": "Du kannst auf dieser Seite nur deine eigenen Aufgaben abhaken."
 }

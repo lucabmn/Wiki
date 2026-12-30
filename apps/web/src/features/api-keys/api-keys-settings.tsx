@@ -19,6 +19,7 @@ import {
 } from "#/features/access/space-scope.tsx";
 import { CopyField } from "#/features/integrations/copy.tsx";
 import { NotesScopeBadge } from "#/features/integrations/scope-badges.tsx";
+import { ChangeFeed } from "#/features/integrations/webhooks-settings.tsx";
 import { SettingsPage, SettingsSection } from "#/features/settings/settings-page.tsx";
 import { errorMessage } from "#/lib/errors.ts";
 import { dateTimeFormat, timeAgo } from "#/lib/format.ts";
@@ -103,7 +104,7 @@ function CreateKeyDialog({ canWrite, canNotes }: { canWrite: boolean; canNotes: 
     <Dialog
       open={open}
       onOpenChange={reset}
-      trigger={<Button variant="mark">{m.api_keys_create()}</Button>}
+      trigger={<Button variant="primary">{m.api_keys_create()}</Button>}
       title={created ? m.api_keys_created_title({ name: created.name }) : m.api_keys_create_title()}
       description={created ? m.api_keys_created_description() : m.api_keys_create_description()}
       footer={
@@ -331,6 +332,11 @@ export function ApiKeysSettings() {
           </p>
         </div>
       </SettingsSection>
+      {status.canManage ? (
+        <SettingsSection title={m.integrations_section_change_feed()}>
+          <ChangeFeed apiUrl={status.openApiUrl.replace(/\/openapi\.json$/, "")} canManage />
+        </SettingsSection>
+      ) : null}
     </SettingsPage>
   );
 }

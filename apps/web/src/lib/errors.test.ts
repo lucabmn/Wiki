@@ -17,6 +17,7 @@ const reasons = Object.keys(REASON_MESSAGES);
 // Details that fill every placeholder of every message, as the server sends them.
 const sample = {
   max: 3,
+  maxGb: 3.5,
   name: "Fernhill",
   pages: 2,
   phrase: "erase",

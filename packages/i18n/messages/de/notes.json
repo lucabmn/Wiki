@@ -134,7 +134,6 @@
   "notes_sort_updated": "Zuletzt geändert",
   "notes_sort_title": "Titel",
   "notes_client_filter_aria": "Geschrieben von",
-  "notes_client_filter_all": "Alle Clients",
 
   "notes_filter_button": "Filter",
   "notes_filter_button_active_aria": [
@@ -493,5 +492,6 @@
   "notes_access_action_list": "Notizen auflisten",
   "notes_access_action_recent_changes": "Letzte Änderungen",
   "notes_access_action_import": "Import",
-  "notes_access_action_erase_all": "Gesamtes KI-Gedächtnis löschen"
+  "notes_access_action_erase_all": "Gesamtes KI-Gedächtnis löschen",
+  "notes_memory_more": "Mehr zum KI-Gedächtnis"
 }

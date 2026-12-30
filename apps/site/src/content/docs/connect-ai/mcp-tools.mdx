@@ -1,6 +1,6 @@
 ---
 title: MCP tools
-description: Reference for the 13 tools of Octavo's MCP server, its prompts and skills, and the edit modes of update_page.
+description: Reference for the 15 tools of Octavo's MCP server, its prompts and skills, and the edit modes of update_page.
 ---
 
 | | |
@@ -18,12 +18,12 @@ Tools answer as the person behind the credential and return only what they can r
 
 | Tools | Needs |
 | --- | --- |
-| `search`, `fetch`, `list_spaces`, `list_pages`, `recent_changes`, `company_context`, `use_skill`, `report_gap` | **AI access** on |
-| `create_page`, `update_page` in a shared space | Scope `wiki:write`, **Allow AI to write** on, edit rights in the space |
+| `search`, `fetch`, `list_spaces`, `list_pages`, `recent_changes`, `list_tasks`, `company_context`, `use_skill`, `report_gap` | **AI access** on |
+| `create_page`, `update_page`, `complete_task` in a shared space | Scope `wiki:write`, **Allow AI to write** on, edit rights in the space |
 | `recall` | Scope `notes` |
 | `remember`, `forget`, and writing private notes | Scope `notes`, plus **AI memory** on for the workspace and turned on by the person (or on by the workspace default) |
 
-Without the `notes` scope the server lists ten tools: `recall`, `remember` and `forget` are missing, and the person's [private notes](/docs/writing/private-notes/) do not exist for that connection. With it, the read tools get a `scope` argument and `create_page` accepts the space `"private"`.
+Without the `notes` scope the server lists twelve tools: `recall`, `remember` and `forget` are missing, and the person's [private notes](/docs/writing/private-notes/) do not exist for that connection. With it, the read tools get a `scope` argument and `create_page` accepts the space `"private"`.
 
 | Tool | `readOnlyHint` | `destructiveHint` | Does |
 | --- | --- | --- | --- |
@@ -32,11 +32,13 @@ Without the `notes` scope the server lists ten tools: `recall`, `remember` and `
 | `list_spaces` | true | | Spaces the person can see |
 | `list_pages` | true | | Page tree of one space |
 | `recent_changes` | true | | Pages created or edited recently |
-| `company_context` | true | | Company profile, company words and the list of skills |
+| `list_tasks` | true | | Open or done tasks, by person |
+| `company_context` | true | | Company profile, company words, people and the list of skills |
 | `use_skill` | true | | Instructions of one skill |
 | `report_gap` | false | false | Report a question the wiki does not answer |
 | `create_page` | false | false | New page from Markdown |
 | `update_page` | false | true | Change part or all of a page |
+| `complete_task` | false | false | Tick a task, or open it again |
 | `recall` | true | | Memory index, or search over memory and private notes |
 | `remember` | false | false | Save or update a memory |
 | `forget` | false | true | Move a memory to the trash |
@@ -164,6 +166,28 @@ Returns pages in sidebar order with `id`, `title`, `parentId`, `depth`, `status`
 
 Returns `since` and `pages`, newest first, each with `id`, `title`, `url`, `space`, `private`, `memory`, `excerpt`, `updatedAt`, `updatedBy` and `updatedVia`.
 
+## list_tasks
+
+[Tasks](/docs/writing/tasks-and-mentions/) on pages the person can read, by due day.
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `who` | string | no | `me` (default), `everyone`, or a person's name or id |
+| `done` | boolean | no | `true`: finished tasks instead of open ones |
+| `limit` | number, 1 to 200 | no | Default 50 |
+
+Returns `tasks`, each with `page`, `index`, `text`, `done`, `due`, `assignee` and `private`.
+
+## complete_task
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `page` | string | yes | Page id or URL |
+| `index`, `text` | number, string | yes | As `list_tasks` returned them |
+| `done` | boolean | no | Default `true`; `false` opens the task again |
+
+If the page has another item there by now, nothing changes and the call fails. An assistant needs edit rights on the page, also for the person's own tasks. Where AI changes need approval, `status` is `awaiting_approval` and the tick waits in the Inbox.
+
 ## create_page
 
 Creates a published page. Headings, lists, task lists, tables, code, quotes, links and callouts (`> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`, `> [!CAUTION]`) become editor blocks. `[[Page title]]` or `[[Page title|shown text]]` becomes a link when a page with that title exists ([how titles are matched](/docs/writing/links-and-backlinks/#links-written-by-ai)).
@@ -183,6 +207,8 @@ Creates a published page. Headings, lists, task lists, tables, code, quotes, lin
   "links": [{ "title": "Release process", "pageId": "swol…" }]
 }
 ```
+
+To mention someone, write `[@Name](/people/<id>)`; for a date, `[15 Jan 2027](/date/2027-01-15)`. In a checklist item they make a task: `- [ ] Send the offer [@Name](/people/<id>) [15 Jan 2027](/date/2027-01-15)`. The ids come from `company_context`.
 
 `links` lists each `[[…]]` in the Markdown, with `pageId: null` where no page matched; that text stays plain.
 
@@ -211,7 +237,7 @@ An edit to a page that is a [skill](/docs/connect-ai/company-ai/#skills) is neve
 
 ## company_context
 
-No arguments. Returns `company`, `about`, `rules`, `glossary` (`term`, `meaning`) and `skills` (`name`, `title`, `description`, `url`): the full [company profile](/docs/connect-ai/company-ai/#company-profile) and the skills this person can use.
+Returns `company`, `about`, `rules`, `glossary` (`term`, `meaning`), `skills` (`name`, `title`, `description`, `url`) and `people` (`id`, `name`): the full [company profile](/docs/connect-ai/company-ai/#company-profile), the skills this person can use, and up to 50 colleagues. The optional argument `person` lists only people whose name matches.
 
 ## use_skill
 
@@ -232,7 +258,7 @@ The same skills come two more ways, with the same access and the same audit entr
 | --- | --- | --- | --- |
 | `question` | string, 3 to 300 characters | yes | What is missing, as one general question, without names or confidential details |
 
-Returns `outcome`: `added`, `counted` (known already, now counted once more) or `full` (500 open questions). Admins see the question, never who asked; the audit log leaves the question out. [Missing knowledge](/docs/connect-ai/company-ai/#missing-knowledge)
+Returns `outcome`: `added`, `counted` (known already, now counted once more) or `full` (500 open questions). Admins see the question, never who asked; the audit log leaves the question out. [Unanswered questions](/docs/connect-ai/company-ai/#unanswered-questions)
 
 ## recall
 

@@ -71,7 +71,7 @@ export function PublishNoteDialog({ note, open, onOpenChange }: PublishNoteDialo
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {m.common_cancel()}
           </Button>
-          <Button variant="mark" disabled={!spaceId || publish.isPending} onClick={() => publish.mutate()}>
+          <Button variant="primary" disabled={!spaceId || publish.isPending} onClick={() => publish.mutate()}>
             {m.notes_publish()}
           </Button>
         </>

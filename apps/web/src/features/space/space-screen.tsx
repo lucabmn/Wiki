@@ -2,8 +2,18 @@ import { m } from "@octavo/i18n/messages";
 import { Badge } from "@octavo/ui/badge";
 import { Button } from "@octavo/ui/button";
 import { EmptyState } from "@octavo/ui/empty-state";
+import { IconButton } from "@octavo/ui/icon-button";
+import { Menu, MenuItem, MenuSeparator } from "@octavo/ui/menu";
 import { SpaceTile } from "@octavo/ui/space-tile";
-import { DownloadSimple, FileText, GearSix, LockSimple, Plus, UsersThree } from "@phosphor-icons/react";
+import {
+  DotsThree,
+  DownloadSimple,
+  FileText,
+  FileZip,
+  GearSix,
+  LockSimple,
+  UsersThree,
+} from "@phosphor-icons/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -12,7 +22,9 @@ import { usePageActions } from "#/components/shell/page-actions.ts";
 import { buildTree, type TreeNode } from "#/components/shell/page-tree.ts";
 import { TopBar } from "#/components/shell/top-bar.tsx";
 import { SpaceAccessDialog } from "#/features/access/space-access-dialog.tsx";
+import { downloadSpace } from "#/features/export/download.ts";
 import { ImportDialog } from "#/features/import/import-dialog.tsx";
+import { NewPageButton } from "#/features/templates/new-page-button.tsx";
 import { orpc } from "#/lib/orpc.ts";
 import { SpaceDialog } from "./space-dialog.tsx";
 
@@ -67,18 +79,13 @@ export function SpaceScreen({ slug }: { slug: string }) {
   const [importing, setImporting] = useState(false);
   const tree = buildTree(pages);
 
-  const createButtons = space.canEdit ? (
-    <div className="flex flex-wrap gap-2">
-      <Button onClick={() => setImporting(true)}>
-        <DownloadSimple size={16} />
-        {m.import_open()}
-      </Button>
-      <Button variant="primary" disabled={createChild.isPending} onClick={() => createChild.mutate(null)}>
-        <Plus size={16} />
-        {m.space_new_page()}
-      </Button>
-    </div>
-  ) : null;
+  const newPage = (
+    <NewPageButton
+      spaceId={space.id}
+      disabled={createChild.isPending}
+      onCreate={() => createChild.mutate(null)}
+    />
+  );
 
   return (
     <>
@@ -88,29 +95,54 @@ export function SpaceScreen({ slug }: { slug: string }) {
           { label: space.name, leading: <SpaceTile color={space.color} icon={space.icon} size={18} /> },
         ]}
         actions={
-          space.canManage ? (
+          space.canEdit || space.canManage ? (
             <>
-              <Button variant="ghost" size="sm" onClick={() => setSharing(true)}>
-                <UsersThree size={16} />
-                {m.space_access()}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-                <GearSix size={16} />
-                {m.space_settings()}
-              </Button>
+              {space.canManage ? (
+                <Button variant="ghost" size="sm" onClick={() => setSharing(true)}>
+                  <UsersThree size={16} />
+                  {m.space_access()}
+                </Button>
+              ) : null}
+              <Menu
+                align="end"
+                trigger={
+                  <IconButton label={m.space_menu_aria()}>
+                    <DotsThree size={18} weight="bold" />
+                  </IconButton>
+                }
+              >
+                {space.canEdit ? (
+                  <MenuItem icon={<DownloadSimple size={16} />} onClick={() => setImporting(true)}>
+                    {m.import_open()}
+                  </MenuItem>
+                ) : null}
+                {space.canManage ? (
+                  <>
+                    <MenuItem icon={<FileZip size={16} />} onClick={() => void downloadSpace(space.id)}>
+                      {m.export_space_zip()}
+                    </MenuItem>
+                    <MenuSeparator />
+                    <MenuItem icon={<GearSix size={16} />} onClick={() => setEditing(true)}>
+                      {m.space_settings()}
+                    </MenuItem>
+                  </>
+                ) : null}
+              </Menu>
             </>
           ) : null
         }
       />
-      <div className="mx-auto w-full max-w-3xl px-5 pt-12 pb-20 md:px-10 md:pt-16">
-        <header className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mx-auto w-full max-w-3xl px-5 pt-6 pb-24 md:px-10 md:pt-10">
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <SpaceTile color={space.color} icon={space.icon} size={44} />
-            <h1 className="font-display mt-5 text-3xl text-fg md:text-4xl">{space.name}</h1>
+            <div className="flex items-center gap-3">
+              <SpaceTile color={space.color} icon={space.icon} size={36} />
+              <h1 className="font-display min-w-0 text-3xl text-fg">{space.name}</h1>
+            </div>
             {space.description ? (
               <p className="mt-3 max-w-prose text-md text-muted">{space.description}</p>
             ) : null}
-            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-subtle">
               {space.defaultAccess === "none" ? (
                 <span className="inline-flex items-center gap-1">
                   <LockSimple size={13} /> {m.space_invited_only()}
@@ -120,7 +152,7 @@ export function SpaceScreen({ slug }: { slug: string }) {
               <span>{ACCESS_LABEL[space.access]()}</span>
             </p>
           </div>
-          {tree.length ? <div className="shrink-0">{createButtons}</div> : null}
+          {tree.length && space.canEdit ? <div className="shrink-0">{newPage}</div> : null}
         </header>
 
         <section aria-labelledby="space-pages" className="mt-10">
@@ -132,7 +164,21 @@ export function SpaceScreen({ slug }: { slug: string }) {
               <Rows nodes={tree} depth={0} />
             </div>
           ) : (
-            <EmptyState className="py-10" title={m.space_empty()} action={createButtons} />
+            <EmptyState
+              className="py-10"
+              title={m.space_empty()}
+              action={
+                space.canEdit ? (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button onClick={() => setImporting(true)}>
+                      <DownloadSimple size={16} />
+                      {m.import_open()}
+                    </Button>
+                    {newPage}
+                  </div>
+                ) : undefined
+              }
+            />
           )}
         </section>
       </div>

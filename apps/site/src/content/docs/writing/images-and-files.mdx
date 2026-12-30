@@ -32,7 +32,7 @@ Type a caption under the image in **Add a caption**. Readers click an image to e
 Any other file becomes a card with its type, name and size. Readers download it from the card; while editing, the cross removes it from the page.
 
 <Figure caption="A PDF attached at the end of a page.">
-  <Shot name="07c-attachment" alt="The end of the Release process page in edit mode, below a red danger box: a file card with a PDF icon, the name release-checklist.pdf, the size PDF, 403 B, a remove cross and a download button." />
+  <Shot name="07c-attachment" alt="The end of the Release process page in edit mode, below a checklist: a file card with a PDF icon, the name release-checklist.pdf, its size, a remove cross and a download button." />
 </Figure>
 
 ## Limits and types
@@ -55,6 +55,7 @@ Downloads use `Content-Disposition: attachment`. Every file response carries `X-
 
 - A file attached to a page can be downloaded by anyone who can read that page, and nobody else.
 - File addresses (`/api/files/{id}`) use random ids but are not secret links: someone without access gets an error.
+- Files on a page with a [public link](/docs/writing/sharing-and-export/#public-links) open through that link as long as the page shows them and the link works.
 - Uploading needs edit rights in the space.
 - Files in [private notes](/docs/writing/private-notes/) can be downloaded only by their owner.
 

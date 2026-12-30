@@ -1,13 +1,9 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "integrations_title": "Integrationen",
-  "integrations_section_connect": "KI-Client verbinden",
   "integrations_section_clients_all": "Verbundene Clients",
-  "integrations_section_clients_mine": "Deine verbundenen Clients",
   "integrations_section_permissions": "Berechtigungen",
   "integrations_section_change_feed": "Änderungsfeed",
   "integrations_section_activity_all": "Letzte KI-Aktivität",
-  "integrations_section_activity_mine": "Deine letzte KI-Aktivität",
   "integrations_audit_log_link": "Audit-Log",
   "integrations_access_off_manage": "Der KI-Zugriff ist aus. Schalte ihn unten ein.",
   "integrations_access_off_ask": "Der KI-Zugriff ist aus. Ein Admin kann ihn einschalten.",
@@ -73,7 +69,7 @@
   "integrations_consent_access_off": "Der KI-Zugriff ist in {workspace} aus. {client} kann nichts lesen, bis ein Admin ihn einschaltet.",
   "integrations_consent_allow": "Erlauben",
   "integrations_consent_deny": "Ablehnen",
-  "integrations_consent_footer": "Trennen kannst du jederzeit unter Einstellungen › Integrationen.",
+  "integrations_consent_footer": "Trennen kannst du jederzeit unter Unternehmens-KI.",
 
   "integrations_connections_empty": "Noch nichts verbunden",
   "integrations_connection_read_write": "Lesen und schreiben",

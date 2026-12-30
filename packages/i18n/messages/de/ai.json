@@ -3,8 +3,8 @@
   "ai_tab_connect": "Verbinden",
   "ai_tab_profile": "Firmenprofil",
   "ai_tab_skills": "Skills",
-  "ai_tab_knowledge": "Geprüftes Wissen",
-  "ai_tab_gaps": "Fehlendes Wissen",
+  "ai_tab_knowledge": "Wissen",
+  "ai_tab_gaps": "Fragen ohne Antwort",
   "ai_tabs_aria": "Bereiche der Unternehmens-KI",
   "ai_tab_count_aria": "{label}, {count} offen",
   "ai_setup_title": "Einrichtung",
@@ -14,12 +14,11 @@
   "ai_setup_skill": "Ersten Skill anlegen",
   "ai_setup_connect": "Eigene KI verbinden",
   "ai_setup_team": "Team einladen",
-  "ai_setup_done_prefix": "Erledigt:",
+
   "ai_setup_home": "Unternehmens-KI einrichten",
   "ai_setup_home_hide": "Ausblenden",
   "ai_connect_title": "Welche KI nutzt du?",
   "ai_connected_title": "Verbunden",
-  "ai_connect_settings": "KI-Einstellungen",
   "ai_try_title": "Frag danach deine KI",
   "ai_try_company": "Was weißt du über unsere Firma?",
   "ai_try_skills": "Welche Skills hat unser Wiki?",
@@ -119,9 +118,6 @@
   "ai_knowledge_attention": "Erneut prüfen",
   "ai_knowledge_unchecked": "Noch nie geprüft",
   "ai_knowledge_all": "Geprüft",
-  "ai_knowledge_attention_empty": "Nichts erneut zu prüfen",
-  "ai_knowledge_unchecked_empty": "Alle Seiten, die du bearbeiten kannst, sind geprüft",
-  "ai_knowledge_all_empty": "Noch keine geprüften Seiten",
   "ai_knowledge_reads": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -146,7 +142,6 @@
   "ai_gaps_resolved": "Beantwortet",
   "ai_gaps_dismissed": "Verworfen",
   "ai_gaps_filter_aria": "Anzeigen",
-  "ai_gaps_empty_open": "Nichts fehlt",
   "ai_gaps_empty_open_text": "Hier erscheinen Fragen, auf die das Wiki keine Antwort hat, ohne Namen.",
   "ai_gaps_empty_other": "Hier ist nichts",
   "ai_gaps_write": "Seite schreiben",
@@ -157,5 +152,8 @@
   "ai_gaps_more": "Mehr zu „{question}“",
   "ai_gaps_failed": "Nicht gespeichert",
   "ai_gaps_report": "Als fehlend melden",
-  "ai_gaps_reported": "Gemeldet, ohne deinen Namen"
+  "ai_gaps_reported": "Gemeldet, ohne deinen Namen",
+  "ai_tab_access": "Zugriff",
+  "ai_knowledge_show_all": "Alle zeigen",
+  "ai_knowledge_show_less": "Weniger"
 }

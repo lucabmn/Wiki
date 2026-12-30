@@ -10,6 +10,7 @@ import { ClockCounterClockwise, DownloadSimple, MagnifyingGlass } from "@phospho
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 import { SettingsPage } from "#/features/settings/settings-page.tsx";
+import { DayButton } from "#/features/tasks/day-button.tsx";
 import { errorMessage } from "#/lib/errors.ts";
 import { dateTimeFormat } from "#/lib/format.ts";
 import { client, orpc } from "#/lib/orpc.ts";
@@ -229,19 +230,26 @@ export function AuditLog() {
               })),
             ]}
           />
-          <Input
-            type="date"
-            aria-label={m.audit_filter_from_aria()}
-            value={from}
-            max={to || undefined}
-            onChange={(e) => setFrom(e.currentTarget.value)}
+          <DayButton
+            label={m.audit_filter_from_aria()}
+            placeholder={m.audit_filter_from_aria()}
+            value={from || null}
+            onChange={(day) => {
+              setFrom(day ?? "");
+              if (day && to && day > to) setTo("");
+            }}
+            className="justify-start"
           />
-          <Input
-            type="date"
-            aria-label={m.audit_filter_to_aria()}
-            value={to}
-            min={from || undefined}
-            onChange={(e) => setTo(e.currentTarget.value)}
+          <DayButton
+            label={m.audit_filter_to_aria()}
+            placeholder={m.audit_filter_to_aria()}
+            value={to || null}
+            align="end"
+            onChange={(day) => {
+              setTo(day ?? "");
+              if (day && from && day < from) setFrom("");
+            }}
+            className="justify-start"
           />
         </div>
 

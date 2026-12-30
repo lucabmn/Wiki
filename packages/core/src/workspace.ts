@@ -26,6 +26,7 @@ export async function getSettings(db: Database, organizationId: string) {
       aiMemoryEnabled: true,
       aiMemoryDefault: "ask" as AiMemoryDefault,
       memoryRetentionMaxMonths: null as number | null,
+      publicLinksEnabled: false,
     }
   );
 }
@@ -51,6 +52,7 @@ export async function getWorkspace(db: Database, principal: Principal) {
     aiMemoryEnabled: settings.aiMemoryEnabled,
     aiMemoryDefault: settings.aiMemoryDefault,
     memoryRetentionMaxMonths: settings.memoryRetentionMaxMonths,
+    publicLinksEnabled: settings.publicLinksEnabled,
   };
 }
 
@@ -118,6 +120,8 @@ export async function updateWorkspace(
     aiMemoryDefault?: AiMemoryDefault;
     /** Deletes memory entries neither changed nor read by AI for this many months, for everyone; null: no cap. */
     memoryRetentionMaxMonths?: number | null;
+    /** Editors may share single pages by a public read-only link. */
+    publicLinksEnabled?: boolean;
   },
   meta?: RequestMeta,
 ) {
@@ -160,7 +164,8 @@ export async function updateWorkspace(
     input.aiWriteReview !== undefined ||
     input.aiMemoryEnabled !== undefined ||
     input.aiMemoryDefault !== undefined ||
-    input.memoryRetentionMaxMonths !== undefined
+    input.memoryRetentionMaxMonths !== undefined ||
+    input.publicLinksEnabled !== undefined
   ) {
     // A lower cap acts on its own: tell the people whose entries it makes due (counts only).
     const newCap = input.memoryRetentionMaxMonths;
@@ -177,6 +182,7 @@ export async function updateWorkspace(
       ...(input.memoryRetentionMaxMonths !== undefined
         ? { memoryRetentionMaxMonths: input.memoryRetentionMaxMonths }
         : {}),
+      ...(input.publicLinksEnabled !== undefined ? { publicLinksEnabled: input.publicLinksEnabled } : {}),
     };
     await db
       .insert(workspaceSettings)

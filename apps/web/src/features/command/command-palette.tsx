@@ -8,6 +8,7 @@ import { toast } from "@octavo/ui/toast";
 import {
   ArrowRight,
   Brain,
+  CheckSquare,
   type Icon,
   LockKey,
   MagnifyingGlass,
@@ -15,6 +16,7 @@ import {
   Moon,
   NotePencil,
   PlugsConnected,
+  Pulse,
   SpinnerGap,
   Sun,
 } from "@phosphor-icons/react";
@@ -123,6 +125,12 @@ const matches = (haystack: string, terms: string[]) => {
 };
 
 /** Mounted once in the app shell. Ctrl/⌘ K anywhere toggles it. */
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+    target.closest("[role=dialog],[role=menu],[role=listbox]") !== null);
+
 export function CommandPalette() {
   const isOpen = useCommandPaletteOpen();
   const navigate = useNavigate();
@@ -136,10 +144,14 @@ export function CommandPalette() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.shiftKey) return;
+      // "/" needs Shift on German keyboards.
+      if (event.defaultPrevented || event.altKey || (event.shiftKey && event.key !== "/")) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setOpen(!open);
+      } else if (event.key === "/" && !event.ctrlKey && !event.metaKey && !isTyping(event.target)) {
+        event.preventDefault();
+        setOpen(true);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -187,6 +199,24 @@ export function CommandPalette() {
             });
           }
         },
+      },
+      {
+        kind: "action",
+        key: "go-tasks",
+        label: m.tasks_title(),
+        hint: m.command_hint_go_to(),
+        icon: CheckSquare,
+        keywords: "todo tasks aufgaben",
+        run: () => go("/tasks"),
+      },
+      {
+        kind: "action",
+        key: "go-activity",
+        label: m.nav_activity(),
+        hint: m.command_hint_go_to(),
+        icon: Pulse,
+        keywords: "changes änderungen",
+        run: () => go("/activity"),
       },
       {
         kind: "action",

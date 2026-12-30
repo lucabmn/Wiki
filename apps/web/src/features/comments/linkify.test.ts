@@ -16,6 +16,14 @@ describe("linkify", () => {
     ]);
   });
 
+  it("finds the people a comment names", () => {
+    expect(linkify("[@Mara Lindqvist](/people/u1): see https://example.com")).toEqual([
+      { kind: "person", text: "@Mara Lindqvist", id: "u1" },
+      { kind: "text", text: ": see " },
+      { kind: "link", text: "https://example.com", href: "https://example.com" },
+    ]);
+  });
+
   it("balances parentheses", () => {
     expect(linkify("(docs: https://en.wikipedia.org/wiki/Octavo_(book))")).toEqual([
       { kind: "text", text: "(docs: " },

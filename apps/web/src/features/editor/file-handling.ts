@@ -2,6 +2,7 @@ import { markdownToTiptap } from "@octavo/core/markdown";
 import { m } from "@octavo/i18n/messages";
 import { type Editor, Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { linksToChips } from "./chip-doc.ts";
 import { cleanPastedHtml, htmlHasText } from "./paste.ts";
 import { startUpload, type UploadedFile } from "./uploads.ts";
 
@@ -199,7 +200,7 @@ export const FileHandling = Extension.create<{ pageId: string }>({
             const text = event.clipboardData?.getData("text/plain") ?? "";
             if (html || !text || !looksLikeMarkdown(text)) return false;
             if (editor.isActive("codeBlock")) return false;
-            const doc = markdownToTiptap(text);
+            const doc = linksToChips(markdownToTiptap(text));
             editor
               .chain()
               .focus()

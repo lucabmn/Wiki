@@ -9,6 +9,7 @@ export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 const ACTION_TYPE: Record<string, ActivityType> = {
   "page.create": "created",
+  "page.duplicate": "created",
   "page.publish": "published",
   "page.trash": "trashed",
   "comment.create": "commented",

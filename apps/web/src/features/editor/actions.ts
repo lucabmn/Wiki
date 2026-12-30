@@ -1,5 +1,7 @@
 import { m } from "@octavo/i18n/messages";
 import {
+  At,
+  CalendarBlank,
   CaretCircleRight,
   CheckCircle,
   CheckSquare,
@@ -18,11 +20,13 @@ import {
   TextHThree,
   TextHTwo,
   TextT,
+  UserPlus,
   Warning,
   WarningOctagon,
 } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/core";
 import type { CalloutKind } from "./callout-kinds.ts";
+import { openChipPanel } from "./chip-panel-bus.ts";
 import { pickFiles } from "./file-handling.ts";
 import { requestEditorUi } from "./ui-events.ts";
 
@@ -130,6 +134,40 @@ export const CHECKLIST: BlockAction = {
   run: (e) => e.chain().focus().toggleTaskList().run(),
 };
 
+/** A checklist item for someone: asks for the person right away, Escape leaves it open. */
+export const TASK: BlockAction = {
+  id: "task",
+  label: m.tasks_task,
+  icon: UserPlus,
+  keywords: m.tasks_task_keywords,
+  turnInto: false,
+  run: (e) => {
+    if (!e.isActive("taskItem")) {
+      leaveLists(e);
+      e.chain().focus().toggleTaskList().run();
+    }
+    openChipPanel({ kind: "person", target: { at: "cursor" } });
+  },
+};
+
+export const PERSON: BlockAction = {
+  id: "person",
+  label: m.tasks_mention_person,
+  icon: At,
+  keywords: m.tasks_person_keywords,
+  turnInto: false,
+  run: () => openChipPanel({ kind: "person", target: { at: "cursor" } }),
+};
+
+export const DATE: BlockAction = {
+  id: "date",
+  label: m.tasks_date,
+  icon: CalendarBlank,
+  keywords: m.tasks_date_keywords,
+  turnInto: false,
+  run: () => openChipPanel({ kind: "date", target: { at: "cursor" } }),
+};
+
 export const QUOTE: BlockAction = {
   id: "quote",
   label: m.editor_block_quote,
@@ -229,10 +267,13 @@ export const ALL_BLOCKS: BlockAction[] = [
   BULLET_LIST,
   NUMBERED_LIST,
   CHECKLIST,
+  TASK,
   TABLE,
   IMAGE,
   FILE,
   PAGE_LINK,
+  PERSON,
+  DATE,
   ...CALLOUTS,
   QUOTE,
   DIVIDER,

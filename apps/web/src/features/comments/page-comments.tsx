@@ -8,16 +8,24 @@ import { Dialog } from "@octavo/ui/dialog";
 import { IconButton } from "@octavo/ui/icon-button";
 import { Menu, MenuItem } from "@octavo/ui/menu";
 import { Skeleton } from "@octavo/ui/skeleton";
-import { Textarea } from "@octavo/ui/textarea";
 import { toast } from "@octavo/ui/toast";
-import { ArrowCounterClockwise, CheckCircle, DotsThree, PencilSimple, Trash } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwise,
+  At,
+  CheckCircle,
+  DotsThree,
+  PencilSimple,
+  Trash,
+} from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
 import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { sessionQuery } from "#/lib/session.ts";
 import { linkify } from "./linkify.ts";
+import { MentionField, typeAt } from "./mention-field.tsx";
+import { toBody, toDraft } from "./mentions.ts";
 
 type Thread = AppOutputs["comment"]["list"];
 type Comment = Thread["comments"][number];
@@ -38,6 +46,10 @@ function Body({ text }: { text: string }) {
           >
             {segment.text}
           </a>
+        ) : segment.kind === "person" ? (
+          <span key={i} className="chip" data-chip="person">
+            {segment.text}
+          </span>
         ) : (
           segment.text
         ),
@@ -47,6 +59,7 @@ function Body({ text }: { text: string }) {
 }
 
 function Composer({
+  pageId,
   placeholder,
   submitLabel,
   initial = "",
@@ -55,6 +68,7 @@ function Composer({
   onSubmit,
   onCancel,
 }: {
+  pageId: string;
   placeholder: string;
   submitLabel: string;
   initial?: string;
@@ -63,43 +77,57 @@ function Composer({
   onSubmit: (body: string) => void;
   onCancel?: () => void;
 }) {
-  const [value, setValue] = useState(initial);
+  const [draft, setDraft] = useState(() => toDraft(initial));
+  const field = useRef<HTMLTextAreaElement>(null);
   const hintId = useId();
+  const body = toBody(draft).trim();
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
-    const body = value.trim();
     if (!body || body.length > MAX) return;
     onSubmit(body);
-    setValue("");
+    setDraft(toDraft(""));
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
-      <Textarea
+      <MentionField
         rows={2}
-        value={value}
+        pageId={pageId}
+        field={field}
+        draft={draft}
+        onChange={setDraft}
         autoFocus={autoFocus}
         maxLength={MAX}
         placeholder={placeholder}
         aria-label={placeholder}
         aria-describedby={hintId}
         className="min-h-16 bg-raised"
-        onChange={(e) => setValue(e.currentTarget.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit();
           if (e.key === "Escape" && onCancel) onCancel();
         }}
       />
       <div className="flex items-center justify-between gap-3">
-        <span id={hintId} className="text-xs text-subtle">
-          {m.comments_composer_hint()}
+        <span className="flex min-w-0 items-center gap-2">
+          <IconButton
+            label={m.tasks_mention_person()}
+            size="sm"
+            className="-ml-1 shrink-0 [@media(pointer:coarse)]:size-10"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => typeAt(field.current, draft, setDraft)}
+          >
+            <At size={16} />
+          </IconButton>
+          <span id={hintId} className="text-xs text-subtle [@media(hover:none)]:sr-only">
+            {m.comments_composer_hint()}
+          </span>
         </span>
-        <span className="flex gap-2">
+        <span className="flex shrink-0 gap-2">
           {onCancel ? (
             <Button size="sm" variant="ghost" onClick={onCancel}>
               {m.common_cancel()}
             </Button>
           ) : null}
-          <Button size="sm" variant="primary" type="submit" disabled={pending || !value.trim()}>
+          <Button size="sm" variant="primary" type="submit" disabled={pending || !body}>
             {submitLabel}
           </Button>
         </span>
@@ -168,6 +196,7 @@ function CommentItem({
         {editing ? (
           <div className="mt-2">
             <Composer
+              pageId={comment.pageId}
               autoFocus
               initial={comment.body}
               placeholder={m.comments_edit_placeholder()}
@@ -298,6 +327,7 @@ function ThreadView({
         <div className="mt-3 pl-10">
           {replying ? (
             <Composer
+              pageId={root.pageId}
               autoFocus
               placeholder={
                 root.author
@@ -385,7 +415,11 @@ export function PageComments({ pageId }: { pageId: string }) {
   );
 
   return (
-    <section aria-labelledby={headingId} className="mt-16 border-t border-line pt-8">
+    <section
+      id="comments"
+      aria-labelledby={headingId}
+      className="mt-16 scroll-mt-16 border-t border-line pt-8"
+    >
       <div className="flex items-baseline justify-between gap-4">
         <h2 id={headingId} className="text-md font-semibold text-fg">
           {m.comments_title()}
@@ -439,6 +473,7 @@ export function PageComments({ pageId }: { pageId: string }) {
               <Avatar name={session?.user.name ?? ""} src={session?.user.image} size={28} className="mt-1" />
               <div className="min-w-0 flex-1">
                 <Composer
+                  pageId={pageId}
                   placeholder={m.comments_add_placeholder()}
                   submitLabel={m.comments_submit()}
                   pending={actions.create.isPending}

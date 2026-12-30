@@ -6,6 +6,8 @@ import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalSt
 import { createPortal } from "react-dom";
 import { BlockHandle } from "./block-handle.tsx";
 import { LinkCard } from "./bubble-menu.tsx";
+import { linksToChips } from "./chip-doc.ts";
+import { ChipPanel } from "./chip-panel.tsx";
 import { EmojiPanel } from "./emoji-panel.tsx";
 import { pageExtensions } from "./extensions.ts";
 import { LinkPanel } from "./link-ui.tsx";
@@ -82,11 +84,13 @@ export default function PageEditor({
   autofocus,
 }: PageEditorProps) {
   const extensions = useMemo(() => pageExtensions(pageId), [pageId]);
+  // Only the first content counts; the editor owns the document from then on.
+  const [initial] = useState(() => linksToChips(content));
   const surface = useRef<HTMLDivElement>(null);
   const phone = usePhone();
   const editor = useEditor({
     extensions,
-    content,
+    content: initial,
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
     autofocus: autofocus ? "start" : false,
@@ -118,13 +122,14 @@ export default function PageEditor({
       ) : null}
       <div ref={surface} className="editor-surface">
         <EditorContent editor={editor} />
-        <StartingPoints editor={editor} />
+        <StartingPoints editor={editor} pageId={pageId} />
         {phone ? null : <BlockHandle editor={editor} ctx={ctx} surface={surface} />}
         <TableControls editor={editor} surface={surface} />
       </div>
       <LinkCard editor={editor} />
       <LinkPanel editor={editor} />
       <EmojiPanel editor={editor} />
+      <ChipPanel editor={editor} pageId={pageId} />
       <SuggestionList />
       <ShortcutsDialog editor={editor} />
     </>

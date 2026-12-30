@@ -175,11 +175,13 @@ describe("octavo MCP server", () => {
     expect(tools.map((t) => t.name).sort()).toEqual(
       [
         "company_context",
+        "complete_task",
         "create_page",
         "fetch",
         "forget",
         "list_pages",
         "list_spaces",
+        "list_tasks",
         "recall",
         "recent_changes",
         "remember",

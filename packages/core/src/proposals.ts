@@ -10,12 +10,14 @@ import {
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { AI_WRITE_DENIED, aiWriteDenial, canEditPages, pageAccessFor, spaceAccessFor } from "./access.ts";
 import { appendAudit, type RequestMeta } from "./audit.ts";
+import { tasksOf, withTaskDone } from "./chips.ts";
 import { conflict, DomainError, forbidden, invalid, notFound } from "./errors.ts";
 import { markdownToTiptap, tiptapToMarkdown } from "./markdown.ts";
 import { applyContentEdit, type ContentEdit, EDIT_MODES, needsSection } from "./page-edit.ts";
 import { createPage, editPage, getPage, updatePage } from "./pages.ts";
 import { getSpace } from "./spaces.ts";
 import { hasScope, type Principal, principalFromSession, workspacePolicy } from "./principal.ts";
+import { setTaskDone } from "./tasks.ts";
 import { resolveWikiLinks } from "./wikilinks.ts";
 
 /*
@@ -252,11 +254,18 @@ export async function getProposal(db: Database, principal: Principal, id: string
   let outdated = false;
   if (row.status === "pending" && row.kind === "page.edit") {
     const [current] = await db
-      .select({ version: page.version, deletedAt: page.deletedAt })
+      .select({ version: page.version, deletedAt: page.deletedAt, content: page.content })
       .from(page)
       .where(and(eq(page.id, String(row.payload.pageId)), eq(page.organizationId, principal.organizationId)))
       .limit(1);
-    outdated = !current || current.deletedAt !== null || current.version !== Number(row.payload.baseVersion);
+    const task = taskEditOf(row.payload.task);
+    // A tick needs its own item only, so several on one page can be approved one after the other.
+    outdated =
+      !current ||
+      current.deletedAt !== null ||
+      (task
+        ? tasksOf(current.content)[task.index]?.text !== task.text
+        : current.version !== Number(row.payload.baseVersion));
   }
   return { ...row, outdated };
 }
@@ -405,9 +414,20 @@ function contentEditOf(value: unknown): ContentEdit {
   return { mode, markdown: str(v.markdown, "edit.markdown") as string, section };
 }
 
+type TaskEdit = { index: number; text: string; done: boolean };
+
+function taskEditOf(value: unknown): TaskEdit | undefined {
+  if (value === undefined) return undefined;
+  const v = (value ?? {}) as Json;
+  if (!Number.isInteger(v.index) || typeof v.text !== "string" || typeof v.done !== "boolean")
+    throw invalid("proposal.payload_invalid", '"task" must be { index, text, done }.');
+  return { index: v.index as number, text: v.text, done: v.done };
+}
+
 /**
- * `page.edit`: `{ pageId, baseVersion, title?, markdown }` (the whole new text) or
- * `{ pageId, baseVersion, title?, edit: ContentEdit }` (one section). Preview: before/after Markdown.
+ * `page.edit`: `{ pageId, baseVersion, title?, markdown }` (the whole new text),
+ * `{ pageId, baseVersion, title?, edit: ContentEdit }` (one section) or
+ * `{ pageId, baseVersion, task: { index, text, done } }` (one checklist item). Preview: before/after Markdown.
  */
 registerProposalPreview("page.edit", async ({ db, principal, payload }) => {
   const pageId = str(payload.pageId, "pageId") as string;
@@ -420,8 +440,9 @@ registerProposalPreview("page.edit", async ({ db, principal, payload }) => {
   const title = str(payload.title, "title", { optional: true })?.trim();
   const markdown = str(payload.markdown, "markdown", { optional: true });
   const edit = payload.edit === undefined ? undefined : contentEditOf(payload.edit);
-  if ((markdown === undefined) === (edit === undefined))
-    throw invalid("proposal.payload_invalid", 'Give either "markdown" or "edit".');
+  const task = taskEditOf(payload.task);
+  if ([markdown, edit, task].filter((given) => given !== undefined).length !== 1)
+    throw invalid("proposal.payload_invalid", 'Give either "markdown", "edit" or "task".');
   if (baseVersion !== current.version) {
     throw conflict(
       "proposal.base_outdated",
@@ -429,7 +450,15 @@ registerProposalPreview("page.edit", async ({ db, principal, payload }) => {
     );
   }
   let after: string;
-  if (markdown !== undefined) {
+  if (task) {
+    if (tasksOf(current.content)[task.index]?.text !== task.text) {
+      throw conflict(
+        "task.changed",
+        "The checklist changed in the meantime. Load it again and pick the task there.",
+      );
+    }
+    after = tiptapToMarkdown(withTaskDone(current.content, task.index, task.done));
+  } else if (markdown !== undefined) {
     after = normalized(
       (await resolveWikiLinks(db, principal, markdown, { spaceId: current.spaceId })).markdown,
     );
@@ -443,7 +472,7 @@ registerProposalPreview("page.edit", async ({ db, principal, payload }) => {
       pageId,
       baseVersion,
       ...(title ? { title } : {}),
-      ...(markdown !== undefined ? { markdown } : { edit }),
+      ...(task ? { task } : markdown !== undefined ? { markdown } : { edit }),
     },
     preview: {
       pageTitle: current.title,
@@ -460,6 +489,11 @@ registerProposalApplier("page.edit", async ({ db, principal, payload }) => {
   const pageId = str(payload.pageId, "pageId") as string;
   const baseVersion = Number(payload.baseVersion);
   const current = await getPage(db, principal, pageId);
+  const task = taskEditOf(payload.task);
+  if (task) {
+    const { version } = await setTaskDone(db, principal, { pageId, ...task });
+    return { pageId, version, title: current.title };
+  }
   if (current.version !== baseVersion) {
     throw conflict(
       "proposal.base_outdated",

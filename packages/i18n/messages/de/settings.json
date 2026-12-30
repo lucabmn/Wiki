@@ -3,15 +3,15 @@
   "settings_nav_section_aria": "Einstellungsbereich",
   "settings_nav_group_account": "Konto",
   "settings_nav_group_workspace": "Workspace",
-  "settings_nav_group_ai": "KI & API",
+
   "settings_nav_profile": "Profil",
   "settings_nav_appearance": "Darstellung",
   "settings_nav_general": "Allgemein",
   "settings_nav_members": "Mitglieder",
   "settings_nav_groups": "Gruppen",
   "settings_nav_audit_log": "Audit-Log",
-  "settings_nav_integrations": "Integrationen",
-  "settings_nav_api_keys": "API-Schlüssel",
+
+  "settings_nav_api_keys": "API & Webhooks",
   "settings_nav_search": "Suchindex",
 
   "settings_appearance_description": "In diesem Browser gespeichert.",
@@ -39,10 +39,7 @@
   "settings_picture_error_type": "Lad ein PNG, JPEG, WebP, GIF oder AVIF hoch.",
   "settings_picture_toast_not_saved": "Bild nicht gespeichert",
   "settings_picture_toast_not_removed": "Bild nicht entfernt",
-  "settings_profile_memory_open": "Öffnen",
-  "settings_profile_memory_toggle": "KI darf sich Dinge merken",
-  "settings_profile_memory_hint": "Verbundene KI-Clients können dein Gedächtnis lesen und ergänzen.",
-  "settings_profile_memory_blocked": "Ein Admin hat das für den Workspace ausgeschaltet.",
+
   "settings_language_hint": "In deinem Konto gespeichert, für jedes Gerät, auf dem du dich anmeldest.",
   "settings_language_error": "Deine Sprache konnte nicht gespeichert werden.",
 

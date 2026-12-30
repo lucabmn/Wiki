@@ -1,7 +1,7 @@
 # Octavo
 
-A self-hostable wiki for small and mid-sized companies: spaces, nested pages, fast search, and access for AI tools
-(MCP, OAuth, API keys). A company profile, skills, checked pages and a list of missing knowledge turn the assistants a
+A self-hostable wiki for small and mid-sized companies: spaces, nested pages, fast search, templates, tasks,
+read confirmations, public links, export to PDF and Word, and access for AI tools (MCP, OAuth, API keys). A company profile, skills, checked pages and a list of missing knowledge turn the assistants a
 team already uses into its own company AI, without a model of its own. TypeScript end to end, one Node process, an embedded database by default.
 
 ## Quick start

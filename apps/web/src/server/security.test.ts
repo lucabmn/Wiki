@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
+import { acceptedLocale } from "./accept-language.ts";
+import { limitApiRequest } from "./rate-limit.ts";
 import { applySecurityHeaders, clientIp, contentSecurityPolicy, originRejected } from "./security.ts";
 
 const directives = (csp: string) =>
@@ -8,6 +10,44 @@ const directives = (csp: string) =>
       return [name, values.join(" ")];
     }),
   );
+
+describe("public pages", () => {
+  const headersOf = (path: string) =>
+    applySecurityHeaders(new Response("", { headers: { "content-type": "text/html" } }), "n", path).headers;
+
+  it("keep their address to themselves and out of search engines and caches", () => {
+    const headers = headersOf("/s/abc");
+    expect(headers.get("referrer-policy")).toBe("no-referrer");
+    expect(headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(headers.get("cache-control")).toBe("private, no-store");
+    expect(headersOf("/spaces/abc").get("x-robots-tag")).toBeNull();
+    expect(headersOf("/spaces/abc").get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+  });
+
+  it("limit how often an address can be tried", async () => {
+    const open = (url: string, ip: string) =>
+      limitApiRequest(
+        new Request(`http://localhost${url}`, { headers: { "x-octavo-client-ip": ip } }),
+        new URL(url, "http://localhost").pathname,
+      );
+    for (let i = 0; i < 120; i++) expect(await open(`/s/${i}`, "1.1.1.1")).toBeNull();
+    expect((await open("/s/x", "1.1.1.1"))?.status).toBe(429);
+    expect(await open("/s/x", "2.2.2.2")).toBeNull();
+    for (let i = 0; i < 600; i++) await open("/api/files/a?share=b", "3.3.3.3");
+    expect((await open("/api/files/a?share=b", "3.3.3.3"))?.status).toBe(429);
+    expect(await open("/api/files/a", "3.3.3.3")).toBeNull();
+  });
+
+  it("follow the visitor's languages", () => {
+    expect(acceptedLocale("de-AT,de;q=0.9,en;q=0.8")).toBe("de");
+    expect(acceptedLocale("en-US,en;q=0.9,de;q=0.8")).toBe("en");
+    expect(acceptedLocale("fr-FR,fr;q=0.9,de;q=0.5")).toBe("de");
+    expect(acceptedLocale("fr,it;q=0.9")).toBe("en");
+    expect(acceptedLocale("de;q=0,en")).toBe("en");
+    expect(acceptedLocale("*")).toBeUndefined();
+    expect(acceptedLocale(null)).toBeUndefined();
+  });
+});
 
 describe("contentSecurityPolicy", () => {
   const prod = directives(contentSecurityPolicy("abc123", { production: true, https: true }));

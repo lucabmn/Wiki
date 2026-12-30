@@ -17,7 +17,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
-import { TopBar } from "#/components/shell/top-bar.tsx";
+import { Screen } from "#/components/shell/screen.tsx";
 import { Setting } from "#/features/integrations/integrations-settings.tsx";
 import { SettingsSection } from "#/features/settings/settings-page.tsx";
 import { errorMessage } from "#/lib/errors.ts";
@@ -364,54 +364,46 @@ function DeleteEverything() {
 export function MemoryPrivacyScreen() {
   const { settings, update } = useMemorySettings();
   return (
-    <>
-      <TopBar
-        crumbs={[
-          { label: m.nav_notes(), link: { to: "/notes" } },
-          { label: m.nav_memory(), link: { to: "/memory" } },
-          { label: m.nav_memory_privacy() },
-        ]}
-      />
-      <div className="mx-auto w-full max-w-2xl px-4 pt-12 pb-24 sm:px-6 md:px-10 md:pt-16">
-        <header>
-          <h1 className="font-display text-3xl text-fg md:text-4xl">{m.nav_memory_privacy()}</h1>
-          <p className="mt-3 flex h-5 items-center text-xs text-subtle">
-            <PrivateMark label size={13} />
-          </p>
-        </header>
-        <div className="mt-10 flex flex-col gap-10">
-          <SettingsSection title={m.notes_privacy_download()}>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-muted">{m.notes_privacy_download_hint()}</p>
-              <DownloadButtons />
-            </div>
-          </SettingsSection>
+    <Screen
+      title={m.nav_memory_privacy()}
+      crumbs={[
+        { label: m.nav_notes(), link: { to: "/notes" } },
+        { label: m.nav_memory(), link: { to: "/memory" } },
+      ]}
+      meta={<PrivateMark label size={13} />}
+    >
+      <div className="mt-10 flex flex-col gap-10">
+        <SettingsSection title={m.notes_privacy_download()}>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted">{m.notes_privacy_download_hint()}</p>
+            <DownloadButtons />
+          </div>
+        </SettingsSection>
 
-          <SettingsSection title={m.notes_privacy_retention()}>
-            <RetentionControl />
-          </SettingsSection>
+        <SettingsSection title={m.notes_privacy_retention()}>
+          <RetentionControl />
+        </SettingsSection>
 
-          <SettingsSection title={m.notes_privacy_notices()}>
-            <div className="-mt-4">
-              <Setting
-                title={m.notes_privacy_notices_title()}
-                description={m.notes_privacy_notices_description()}
-                checked={settings?.notices ?? true}
-                disabled={!settings}
-                onChange={(notices) => update({ notices })}
-              />
-            </div>
-          </SettingsSection>
+        <SettingsSection title={m.notes_privacy_notices()}>
+          <div className="-mt-4">
+            <Setting
+              title={m.notes_privacy_notices_title()}
+              description={m.notes_privacy_notices_description()}
+              checked={settings?.notices ?? true}
+              disabled={!settings}
+              onChange={(notices) => update({ notices })}
+            />
+          </div>
+        </SettingsSection>
 
-          <SettingsSection title={m.notes_privacy_activity()}>
-            <AccessLog />
-          </SettingsSection>
+        <SettingsSection title={m.notes_privacy_activity()}>
+          <AccessLog />
+        </SettingsSection>
 
-          <SettingsSection title={m.notes_privacy_erase()} tone="danger">
-            <DeleteEverything />
-          </SettingsSection>
-        </div>
+        <SettingsSection title={m.notes_privacy_erase()} tone="danger">
+          <DeleteEverything />
+        </SettingsSection>
       </div>
-    </>
+    </Screen>
   );
 }

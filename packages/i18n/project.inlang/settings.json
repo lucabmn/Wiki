@@ -22,6 +22,7 @@
       "./messages/{locale}/command.json",
       "./messages/{locale}/comments.json",
       "./messages/{locale}/editor.json",
+      "./messages/{locale}/export.json",
       "./messages/{locale}/favorites.json",
       "./messages/{locale}/groups.json",
       "./messages/{locale}/home.json",
@@ -30,11 +31,16 @@
       "./messages/{locale}/integrations.json",
       "./messages/{locale}/members.json",
       "./messages/{locale}/notes.json",
+      "./messages/{locale}/notifications.json",
       "./messages/{locale}/page.json",
+      "./messages/{locale}/read_requests.json",
       "./messages/{locale}/search.json",
       "./messages/{locale}/security.json",
+      "./messages/{locale}/share.json",
       "./messages/{locale}/space.json",
       "./messages/{locale}/sso.json",
+      "./messages/{locale}/tasks.json",
+      "./messages/{locale}/templates.json",
       "./messages/{locale}/trash.json"
     ]
   }

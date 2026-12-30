@@ -3,11 +3,23 @@ import { m } from "@octavo/i18n/messages";
 import { cx } from "@octavo/ui/cx";
 import { IconButton } from "@octavo/ui/icon-button";
 import { toast } from "@octavo/ui/toast";
-import { Bell, Brain, ClockCountdown, type Icon, SealCheck, X } from "@phosphor-icons/react";
+import {
+  At,
+  Bell,
+  BookOpen,
+  Brain,
+  ChatCircle,
+  CheckSquare,
+  ClockCountdown,
+  type Icon,
+  SealCheck,
+  X,
+} from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
 import { memorySearchSchema, sinceLabel } from "#/features/notes/memory-params.ts";
+import { shortDay } from "#/features/tasks/days.ts";
 import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 
@@ -22,6 +34,12 @@ function memorySearch(link: string) {
   const url = new URL(link, "http://octavo.invalid");
   if (url.pathname !== "/memory") return null;
   return memorySearchSchema.parse(Object.fromEntries(url.searchParams));
+}
+
+/** A notice link such as `/pages/<id>#comments`, as a route of the app. */
+function pageLink(link: string) {
+  const [, pageId, hash] = /^\/pages\/([A-Za-z0-9_-]+)(?:#([a-z-]+))?$/.exec(link) ?? [];
+  return pageId ? { pageId, hash } : null;
 }
 
 function useNoticeActions() {
@@ -93,13 +111,56 @@ function memoryActivityTitle(data: Record<string, unknown>): string {
   return m.inbox_notice_memory_changed({ client });
 }
 
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/** Who did what on which page; null for kinds that are not about one page. */
+function pageNoticeView(kind: string, data: Record<string, unknown>): NoticeView | null {
+  const names = {
+    actor: text(data.actor) || m.comments_former_member(),
+    title: text(data.pageTitle) || m.common_untitled(),
+  };
+  const due = isDay(data.dueOn) ? m.notifications_notice_due({ date: shortDay(data.dueOn) }) : undefined;
+  switch (kind) {
+    case "page.mention":
+      return {
+        icon: At,
+        tint: "var(--info)",
+        title: data.inComment
+          ? m.notifications_notice_mention_comment(names)
+          : m.notifications_notice_mention(names),
+      };
+    case "task.assigned":
+      return {
+        icon: CheckSquare,
+        tint: "var(--success)",
+        title: m.notifications_notice_task(names),
+        detail: due,
+      };
+    case "comment.new":
+      return { icon: ChatCircle, tint: "var(--fg-muted)", title: m.notifications_notice_comment(names) };
+    case "read.requested":
+      return {
+        icon: BookOpen,
+        tint: "var(--mark-strong)",
+        title: m.notifications_notice_read(names),
+        detail: due,
+      };
+    default:
+      return null;
+  }
+}
+
+type NoticeView = { icon: Icon; tint: string; title: string; detail?: string };
+
 /**
  * Icon, tint and wording per notice kind, worded here from `kind` and `data` so it follows the person's
  * language. A kind this app does not know yet gets a plain row with the server's title.
  */
-function noticeView(notice: Notice): { icon: Icon; tint: string; title: string; detail?: string } {
+function noticeView(notice: Notice): NoticeView {
   const kind = notice.kind as string;
   const data = (notice.data ?? {}) as Record<string, unknown>;
+  const aboutPage = pageNoticeView(kind, data);
+  if (aboutPage) return aboutPage;
   if (kind === "memory.activity") {
     return { icon: Brain, tint: "var(--space-plum)", title: memoryActivityTitle(data) };
   }
@@ -142,6 +203,7 @@ function NoticeRow({
   const unread = !notice.readAt;
   const view = noticeView(notice);
   const search = memorySearch(notice.link);
+  const page = pageLink(notice.link);
   // Only app paths become links.
   const internal = notice.link.startsWith("/") && !notice.link.startsWith("//");
   const body = (
@@ -175,6 +237,16 @@ function NoticeRow({
       ) : null}
       {search ? (
         <Link to="/memory" search={search} onClick={onOpen} className={cx(rowClass, "hover:bg-hover")}>
+          {body}
+        </Link>
+      ) : page ? (
+        <Link
+          to="/pages/$pageId"
+          params={{ pageId: page.pageId }}
+          hash={page.hash}
+          onClick={onOpen}
+          className={cx(rowClass, "hover:bg-hover")}
+        >
           {body}
         </Link>
       ) : internal ? (

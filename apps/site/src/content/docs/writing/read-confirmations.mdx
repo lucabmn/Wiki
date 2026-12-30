@@ -1,0 +1,44 @@
+---
+title: Read confirmations
+description: Ask people to confirm that they read a page, see who has not yet, remind them, and export the list.
+---
+
+For pages everyone has to know, such as a policy: ask people to read it, and they confirm with one click.
+
+## Ask for confirmation
+
+<Steps>
+
+1. Open **⋯** on the page and choose **Request read confirmation**.
+2. Add people or groups, or choose **Everyone who can open this page**.
+3. Set a day if there is a deadline, then choose **Ask**.
+
+</Steps>
+
+<Figure caption="Please read and the progress, below the title of a page.">
+  <Shot name="28-read-confirmation" alt="A policy page on using AI assistants. Below the title, next to the author, the marks Please read and 2 of 4 confirmed." />
+</Figure>
+
+You need edit rights on the page. Each person gets a notice in the Inbox. Groups are resolved when you ask: people who join later are not asked by themselves. You are left out of groups and of everyone; add yourself by name if you want to confirm too.
+
+People who cannot open the page are not asked. Octavo lists them, so you can give them access first.
+
+## Confirm a page
+
+A page you are asked to read shows **Please read** below its title. At the end of the text is **Read and understood**. Everyone confirms for themselves, signed in to Octavo: nobody can do it for someone else, and neither can an assistant or an API key.
+
+## See who is missing
+
+People who can edit the page see the progress below the title, for example **12 of 18 confirmed**. It opens the list of who is open and who confirmed when.
+
+| Action | Does |
+| --- | --- |
+| **Remind** | Sends the notice again to everyone still open, at most once a day |
+| **Ask everyone again** | Offered once the page has changed. Earlier confirmations no longer count for the new version |
+| **Add people** | Asks more people, or changes the day |
+| **Export as CSV** | Name, email, status and time of confirmation |
+| **End request** | Removes the request and its confirmations |
+
+Someone who loses access to the page after being asked no longer counts as open.
+
+Requests, reminders and every confirmation are in the [audit log](/docs/security/audit-log/), which keeps them after a request has ended. Private notes have no read confirmations.

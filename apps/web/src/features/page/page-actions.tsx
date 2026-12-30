@@ -5,17 +5,11 @@ import { IconButton } from "@octavo/ui/icon-button";
 import { Menu, MenuItem, MenuSeparator } from "@octavo/ui/menu";
 import { toast } from "@octavo/ui/toast";
 import { Tooltip } from "@octavo/ui/tooltip";
-import {
-  ClockCounterClockwise,
-  DotsThree,
-  DownloadSimple,
-  FileMd,
-  LinkSimple,
-  Star,
-  Trash,
-} from "@phosphor-icons/react";
+import { ClockCounterClockwise, DotsThree, LinkSimple, Star, Trash } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { ExportMenu, type ExportMenuProps } from "#/features/export/export-menu.tsx";
+import { copyText } from "#/lib/clipboard.ts";
 import { orpc } from "#/lib/orpc.ts";
 
 export function FavoriteButton({ id, on }: { id: string; on: boolean }) {
@@ -50,38 +44,17 @@ export type OverflowProps = {
   canEdit: boolean;
   /** More entries, before the version history. */
   extra?: ReactNode;
-  title: string;
-  markdown: () => string;
+  /** Offers "Copy link" here; shared pages have it in their share dialog. */
+  copyLink: boolean;
+  exports: Omit<ExportMenuProps, "onCopy">;
   onHistory: () => void;
   onTrash: () => Promise<void>;
 };
 
-const fileName = (title: string) =>
-  `${
-    (title || m.page_download_fallback_name())
-      .replace(/[\\/:*?"<>|]+/g, " ")
-      .trim()
-      .slice(0, 80) || m.page_download_fallback_name()
-  }.md`;
-
-async function copy(text: string, done: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.add({ title: done });
-  } catch {
-    toast.add({
-      type: "error",
-      title: m.page_toast_copy_failed_title(),
-      description: m.page_toast_copy_failed_body(),
-    });
-  }
-}
-
-/** Overflow menu: share, export, history and trash. */
-export function PageOverflow({ canEdit, extra, title, markdown, onHistory, onTrash }: OverflowProps) {
+/** Overflow menu: export, history and trash. */
+export function PageOverflow({ canEdit, extra, copyLink, exports, onHistory, onTrash }: OverflowProps) {
   const [confirmTrash, setConfirmTrash] = useState(false);
   const [trashing, setTrashing] = useState(false);
-  const withTitle = () => `# ${title || m.common_untitled()}\n\n${markdown()}`;
   return (
     <>
       <Menu
@@ -92,31 +65,17 @@ export function PageOverflow({ canEdit, extra, title, markdown, onHistory, onTra
           </IconButton>
         }
       >
-        <MenuItem
-          icon={<LinkSimple size={16} />}
-          onClick={() => void copy(window.location.href.split("?")[0] ?? "", m.page_toast_link_copied())}
-        >
-          {m.page_menu_copy_link()}
-        </MenuItem>
-        <MenuItem
-          icon={<FileMd size={16} />}
-          onClick={() => void copy(withTitle(), m.page_toast_markdown_copied())}
-        >
-          {m.page_menu_copy_markdown()}
-        </MenuItem>
-        <MenuItem
-          icon={<DownloadSimple size={16} />}
-          onClick={() => {
-            const url = URL.createObjectURL(new Blob([withTitle()], { type: "text/markdown;charset=utf-8" }));
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = fileName(title);
-            a.click();
-            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-          }}
-        >
-          {m.page_menu_download()}
-        </MenuItem>
+        {copyLink ? (
+          <MenuItem
+            icon={<LinkSimple size={16} />}
+            onClick={() =>
+              void copyText(window.location.href.split(/[?#]/)[0] ?? "", m.page_toast_link_copied())
+            }
+          >
+            {m.page_menu_copy_link()}
+          </MenuItem>
+        ) : null}
+        <ExportMenu {...exports} onCopy={(text) => void copyText(text, m.page_toast_markdown_copied())} />
         <MenuSeparator />
         {extra}
         <MenuItem icon={<ClockCounterClockwise size={16} />} onClick={onHistory}>

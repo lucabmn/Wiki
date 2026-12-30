@@ -28,8 +28,6 @@
   "page_favorite_toast_failed": "Could not update favorites.",
   "page_menu_aria": "More actions",
   "page_menu_copy_link": "Copy link",
-  "page_menu_copy_markdown": "Copy as Markdown",
-  "page_menu_download": "Download .md",
   "page_menu_history": "Version history",
   "page_menu_trash": "Move to trash",
   "page_toast_link_copied": "Link copied",

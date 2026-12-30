@@ -1,4 +1,5 @@
 import { appendAudit } from "@octavo/core/audit";
+import { csvCell } from "@octavo/core/csv";
 import type { Database } from "@octavo/db";
 import { auditLog } from "@octavo/db/schema";
 import { and, desc, eq, gte, ilike, lt, or, type SQL, sql } from "drizzle-orm";
@@ -13,7 +14,7 @@ export const AUDIT_GROUPS = {
   security: ["security."],
   members: ["member.", "group."],
   sso: ["sso."],
-  content: ["page.", "space.", "comment.", "file."],
+  content: ["page.", "space.", "comment.", "file.", "template.", "read_request.", "task."],
   ai: ["ai.", "proposal."],
   api: ["api_key.", "integration.", "oauth.", "webhook."],
   workspace: ["workspace.", "settings.", "search.", "audit."],
@@ -102,13 +103,6 @@ async function page(db: Database, organizationId: string, filter: Filter, limit:
 }
 
 const CSV_LIMIT = 50_000;
-const csvCell = (value: unknown) => {
-  const text =
-    value === null || value === undefined ? "" : typeof value === "string" ? value : JSON.stringify(value);
-  // Neutralise spreadsheet formulas, then quote.
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return `"${safe.replace(/"/g, '""')}"`;
-};
 
 export const auditRouter = {
   list: adminProcedure

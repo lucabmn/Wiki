@@ -19,12 +19,23 @@ import {
 } from "react";
 import type { Crumb } from "#/components/shell/top-bar.tsx";
 import { TopBar } from "#/components/shell/top-bar.tsx";
-import { RestrictionsButton } from "#/features/access/page-restrictions-dialog.tsx";
 import { PageComments } from "#/features/comments/page-comments.tsx";
+import { PRINT_ROOT, usePrintable } from "#/features/export/print.ts";
+import { ShareButton } from "#/features/share/share-button.tsx";
 import { PageLinks } from "#/features/notes/page-links.tsx";
 import { PagePrivacy } from "#/features/notes/page-privacy.tsx";
 import { PublishNoteButton } from "#/features/notes/publish-note-dialog.tsx";
+import { chipsToLinks } from "#/features/editor/chip-doc.ts";
 import { hasPendingUploads, withoutPendingUploads } from "#/features/editor/uploads.ts";
+import {
+  ReadBar,
+  ReadDialogs,
+  ReadMarks,
+  ReadMenuItem,
+  usePageReads,
+} from "#/features/read-requests/page-reads.tsx";
+import { usePageCopies } from "#/features/templates/page-copies.tsx";
+import { usePageTicks } from "#/features/tasks/use-page-ticks.ts";
 import { errorMessage } from "#/lib/errors.ts";
 import { client, orpc } from "#/lib/orpc.ts";
 import { ConflictDialog, type ConflictInfo } from "./conflict-dialog.tsx";
@@ -52,6 +63,9 @@ const EDIT_BATCH_MS = 250;
 /** Only render the editor after hydration; the server and first paint show the read view. */
 const noSubscribe = () => () => undefined;
 
+/** What the editor holds, as pages store it. */
+const docOf = (editor: Editor) => chipsToLinks(editor.getJSON() as TiptapNode);
+
 function useHydrated() {
   return useSyncExternalStore(
     noSubscribe,
@@ -76,6 +90,9 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
   const [conflict, setConflict] = useState<ConflictInfo | null>(null);
   const [conflictOpen, setConflictOpen] = useState(false);
   const knowledge = usePageKnowledge(page);
+  const reads = usePageReads(page);
+  const ticks = usePageTicks(page);
+  usePrintable();
   const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const editorRef = useRef<Editor | null>(null);
   const editTimer = useRef<number | undefined>(undefined);
@@ -136,7 +153,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
     const editor = editorRef.current;
     if (!editDirty.current || !editor) return;
     editDirty.current = false;
-    const doc = editor.getJSON() as TiptapNode;
+    const doc = docOf(editor);
     setLiveDoc(doc);
     const content = withoutPendingUploads(doc);
     const shape = docShape(content);
@@ -156,7 +173,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
     editorRef.current = editor;
     // The editor normalises what it loads (default attributes, a trailing paragraph); compare later
     // edits with what it shows now, so opening and closing without changes never saves a version.
-    if (editor) savedShape.current = docShape(withoutPendingUploads(editor.getJSON() as TiptapNode));
+    if (editor) savedShape.current = docShape(withoutPendingUploads(docOf(editor)));
   }, []);
 
   const flushAll = useCallback(async () => {
@@ -173,7 +190,9 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
     enableBeforeUnload: () => editing && (autosave.hasUnsaved() || editDirty.current),
   });
 
-  const currentDoc = (): TiptapNode => (editorRef.current?.getJSON() as TiptapNode | undefined) ?? liveDoc;
+  const copies = usePageCopies(page, () => (editing ? flushAll() : Promise.resolve(true)));
+
+  const currentDoc = (): TiptapNode => (editorRef.current ? docOf(editorRef.current) : liveDoc);
   const markdown = () => tiptapToMarkdown(withoutPendingUploads(editing ? currentDoc() : page.content));
 
   const setEditing = (on: boolean) =>
@@ -195,21 +214,26 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
     await setEditing(true);
   };
 
-  const finishEditing = async () => {
+  /** Saves and shows the reading view; false when something still needs the author. */
+  const finishEditing = async (): Promise<boolean> => {
     if (editorRef.current && hasPendingUploads(editorRef.current.getJSON() as TiptapNode)) {
       toast.add({
         title: m.page_toast_uploads_running_title(),
         description: m.page_toast_uploads_running_body(),
       });
-      return;
+      return false;
     }
-    if (await flushAll()) await setEditing(false);
-    else if (autosave.status !== "conflict")
+    if (await flushAll()) {
+      await setEditing(false);
+      return true;
+    }
+    if (autosave.status !== "conflict")
       toast.add({
         type: "error",
         title: m.page_toast_not_saved_title(),
         description: m.page_toast_not_saved_body(),
       });
+    return false;
   };
 
   const publish = async () => {
@@ -290,11 +314,13 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
     { label: (editing ? title : page.title) || m.common_untitled() },
   ];
 
-  const readView = <ContentView doc={page.content} />;
+  const readView = <ContentView doc={page.content} ticks={ticks} />;
 
   return (
     <>
       <KnowledgeDialogs knowledge={knowledge} />
+      <ReadDialogs reads={reads} />
+      {copies.dialogs}
       <TopBar
         crumbs={crumbs}
         actions={
@@ -315,11 +341,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
             ) : null}
             <PublishNoteButton pageId={page.id} />
             {page.space.kind === "standard" ? (
-              <RestrictionsButton
-                pageId={page.id}
-                restricted={page.restricted}
-                canRestrict={page.canRestrict}
-              />
+              <ShareButton pageId={page.id} restricted={page.restricted} />
             ) : null}
             <FavoriteButton id={page.id} on={page.isFavorite} />
             {page.canEdit ? (
@@ -335,9 +357,21 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
             ) : null}
             <PageOverflow
               canEdit={page.canEdit}
-              extra={<KnowledgeMenuItems knowledge={knowledge} />}
-              title={editing ? title : page.title}
-              markdown={markdown}
+              extra={
+                <>
+                  {copies.items}
+                  <ReadMenuItem reads={reads} />
+                  <KnowledgeMenuItems knowledge={knowledge} />
+                </>
+              }
+              copyLink={page.space.kind !== "standard"}
+              exports={{
+                pageId: page.id,
+                title: editing ? title : page.title,
+                markdown,
+                save: () => (editing ? flushAll() : Promise.resolve(true)),
+                leaveEditor: () => (editing ? finishEditing() : Promise.resolve(true)),
+              }}
               onHistory={() => {
                 commitEditor();
                 setHistoryOpen(true);
@@ -368,7 +402,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
         />
       ) : null}
       <div className="px-5 pt-12 pb-24 text-md [--col:70ch] md:px-10 md:pt-16 min-[1440px]:grid min-[1440px]:grid-cols-[minmax(0,1fr)_minmax(0,var(--col))_minmax(0,1fr)] min-[1440px]:gap-x-14 [:root[data-reading=wide]_&]:[--col:88ch]">
-        <article className="mx-auto w-full max-w-(--col) min-w-0 min-[1440px]:col-start-2">
+        <article {...PRINT_ROOT} className="mx-auto w-full max-w-(--col) min-w-0 min-[1440px]:col-start-2">
           <PageHeader
             editing={editing}
             title={editing ? title : page.title}
@@ -377,6 +411,7 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
             isPrivate={page.space.defaultAccess === "none" && page.space.kind !== "personal"}
             meta={
               <>
+                <ReadMarks reads={reads} />
                 <KnowledgeMarks knowledge={knowledge} />
                 <PagePrivacy pageId={id} />
               </>
@@ -415,9 +450,10 @@ export function PageScreen({ id, edit }: { id: string; edit: boolean }) {
           ) : (
             readView
           )}
-          <PageLinks pageId={id} className="mt-16" />
+          {editing ? null : <ReadBar reads={reads} className="mt-14 print:hidden" />}
+          <PageLinks pageId={id} className="mt-16 print:hidden" />
           {page.isPrivate ? null : (
-            <div className="mt-16 text-base">
+            <div className="mt-16 text-base print:hidden">
               <PageComments pageId={id} />
             </div>
           )}

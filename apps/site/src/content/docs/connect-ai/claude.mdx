@@ -4,10 +4,10 @@ description: Add Octavo to Claude on the web and desktop, or to Claude Code.
 navLabel: Claude
 ---
 
-You need your MCP address: your Octavo address plus `/mcp`, for example `https://wiki.example.com/mcp`. **Settings › Integrations** shows it, ready to copy, with these steps.
+You need your MCP address: your Octavo address plus `/mcp`, for example `https://wiki.example.com/mcp`. **Company AI › Connect** shows it, ready to copy, with these steps.
 
 <Callout kind="info" title="Not yet tested against Claude itself">
-Not run end to end yet, because Claude needs Octavo on a public HTTPS address. Menu names match Octavo's Integrations page; if Claude renamed one, look for its connectors settings.
+Not run end to end yet, because Claude needs Octavo on a public HTTPS address. Menu names match Octavo's Connect page; if Claude renamed one, look for its connectors settings.
 </Callout>
 
 ## Claude on the web and desktop
@@ -23,8 +23,8 @@ Not run end to end yet, because Claude needs Octavo on a public HTTPS address. M
 
 Connectors work in Claude on the web and in Claude Desktop. On Team and Enterprise plans an owner adds the connector once under **Organization settings › Connectors**; each person then connects their own Octavo account. Claude registers itself as an OAuth client, so nothing needs creating in Octavo first.
 
-<Figure caption="Settings › Integrations, with your MCP address filled in.">
-  <Shot name="11-settings-integrations" alt="Octavo's Integrations settings page with the Claude tab open: four numbered steps, the MCP address with a Copy button and a collapsed Team plans and Claude Code section. Below, Connected clients lists Claude with the badges Read and write and My notes." />
+<Figure caption="Company AI › Connect, with your MCP address filled in.">
+  <Shot name="11-company-ai-connect" alt="Octavo's Company AI page on the Connect tab. The remaining setup step Connect your AI, then Which AI do you use? with buttons for Claude, ChatGPT, Copilot, Le Chat, Langdock and Other clients, four numbered steps and the MCP address with a Copy button." />
 </Figure>
 
 <Figure caption="Claude registers, you approve once, and Claude calls tools with a token that acts as you.">
@@ -46,7 +46,7 @@ Connectors work in Claude on the web and in Claude Desktop. On Team and Enterpri
 
 Whether Claude asks for `notes` was not tested; the screenshot shows a test client that did. A connection made before this choice existed has no `notes`: disconnect and connect again to add it.
 
-Approving never gives Claude your password, more than you can do, or workspace administration. Disconnect any time in the list of connected clients under **Settings › Integrations**.
+Approving never gives Claude your password, more than you can do, or workspace administration. Disconnect any time in the list of connected clients under **Company AI**.
 
 ## Claude Code
 
@@ -64,7 +64,7 @@ claude mcp add --transport http octavo https://wiki.example.com/mcp \
 </CodeTabs>
 
 - **OAuth**: run `/mcp` in Claude Code, pick **octavo** and sign in in the browser.
-- **API key**: create it under **Settings › API keys** with **Create key**, **Read only** or **Read and write**, optionally **Private notes and AI memory**, and an expiry. It starts with `oct_` and is shown once. Do not commit it to a shared project file; each person uses their own.
+- **API key**: create it under **Settings › API & webhooks** with **Create key**, **Read only** or **Read and write**, optionally **Private notes and AI memory**, and an expiry. It starts with `oct_` and is shown once. Do not commit it to a shared project file; each person uses their own.
 
 ## Prompts that work
 
@@ -82,10 +82,10 @@ Tools return page URLs and the server asks Claude to cite them.
 | Problem | Fix |
 | --- | --- |
 | Cannot connect, sign-in never opens | Address must end in `/mcp` and be public HTTPS. OAuth needs `APP_URL` on `https://` (or `localhost`). `/.well-known/oauth-protected-resource/mcp` should return JSON. |
-| "AI access is turned off" | An admin switched off **AI access** under **Settings › Integrations**. |
+| "AI access is turned off" | An admin switched off **AI access** under **Company AI › Access**. |
 | Finds nothing you know exists | Claude sees what you see. Check by searching in Octavo. |
 | Writing fails | Needs write access on the consent screen or a **Read and write** key, **Allow AI to write** on, and your edit rights in the space. The error names what is missing. |
 | Claude does not see your notes or memory | The connection lacks `notes`. Disconnect, connect again and allow private notes, or use a key with **Private notes and AI memory**. |
-| Remembering fails | **AI memory** is off for the workspace or under **Settings › Profile › AI memory**. |
+| Remembering fails | **AI memory** is off for the workspace or on your **AI memory** page. |
 | 401 with an API key | Key revoked or expired, or the header is not `Authorization: Bearer oct_…`. |
 | 429 Too Many Requests | 120 requests per minute per connection, 300 per IP. Wait a minute. |

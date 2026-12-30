@@ -59,6 +59,7 @@ catalog:
   fflate: ^0.8.4
   mammoth: ^1.13.1
   pdfjs-dist: ^6.5.438
+  docx: ^9.22.0
 
 overrides:
   vite@*: "catalog:"

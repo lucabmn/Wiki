@@ -40,6 +40,15 @@ describe("cleanPastedHtml", () => {
     expect(cleanPastedHtml(html)).toBe(html);
   });
 
+  it("turns people and dates into links, and no other address", () => {
+    const chip = (href: string) =>
+      `<p><span data-chip="person" data-href="${href}" data-label="@Ann">@Ann</span></p>`;
+    expect(cleanPastedHtml(chip("/people/u1"))).toBe('<p><a href="/people/u1">@Ann</a></p>');
+    expect(cleanPastedHtml(chip("/date/2027-01-15"))).toContain('href="/date/2027-01-15"');
+    expect(cleanPastedHtml(chip("javascript:alert(1)"))).toBe("<p>@Ann</p>");
+    expect(cleanPastedHtml(chip("https://evil.example"))).toBe("<p>@Ann</p>");
+  });
+
   it("tells pictures from text", () => {
     expect(htmlHasText('<img src="x.png">')).toBe(false);
     expect(htmlHasText("<p>Hi</p>")).toBe(true);

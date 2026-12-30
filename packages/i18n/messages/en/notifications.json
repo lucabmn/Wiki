@@ -1,0 +1,20 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "notifications_untitled": "Untitled",
+  "notifications_mail_mention": "{actor} mentioned you in “{title}”",
+  "notifications_mail_task": "{actor} gave you a task in “{title}”",
+  "notifications_mail_comment": "{actor} commented on “{title}”",
+  "notifications_mail_read": "{actor} asks you to read “{title}”",
+  "notifications_mail_due": "Due {date}.",
+  "notifications_mail_open": "Open in Octavo",
+  "notifications_setting_email": "Email notifications",
+  "notifications_setting_email_hint": "For mentions, tasks, comments and read requests",
+  "notifications_setting_toast_not_saved": "Not saved",
+  "notifications_notice_mention": "{actor} mentioned you in “{title}”",
+  "notifications_notice_mention_comment": "{actor} mentioned you in a comment on “{title}”",
+  "notifications_notice_task": "{actor} gave you a task in “{title}”",
+  "notifications_notice_comment": "{actor} commented on “{title}”",
+  "notifications_notice_read": "{actor} asks you to read “{title}”",
+  "notifications_notice_due": "Due {date}",
+  "notifications_setting_title": "Notifications"
+}

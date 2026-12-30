@@ -14,7 +14,7 @@ function ToastList() {
       key={t.id}
       toast={t}
       className={cx(
-        "pop-motion absolute right-0 bottom-0 flex w-[min(22rem,calc(100vw-2rem))] items-start gap-3",
+        "pop-motion absolute right-0 bottom-0 z-[calc(10-var(--toast-index))] flex w-[min(22rem,calc(100vw-2rem))] items-start gap-3",
         "rounded-lg border border-line bg-raised p-3 pr-2 shadow-pop",
         "[transform:translateY(calc(var(--toast-index)*-0.6rem))_scale(calc(1-var(--toast-index)*0.04))]",
         "data-[expanded]:[transform:translateY(calc(var(--toast-offset-y)*-1-var(--toast-index)*0.6rem))]",

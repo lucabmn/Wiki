@@ -14,3 +14,4 @@ export * from "./changes.ts";
 export * from "./jobs.ts";
 export * from "./notices.ts";
 export * from "./company-ai.ts";
+export * from "./daily-work.ts";

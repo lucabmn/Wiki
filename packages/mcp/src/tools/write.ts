@@ -21,8 +21,11 @@ export const markdownParam = (what: string) =>
     .describe(
       `${what} in GitHub-flavoured Markdown: headings (##), lists, task lists, tables, links, code blocks and ` +
         "callouts (`> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`, `> [!CAUTION]`). Link other pages with [[Page title]] " +
-        "(or [[Page title|shown text]]); it becomes a real link when a page with that title exists. Do not " +
-        "repeat the title as a heading.",
+        "(or [[Page title|shown text]]); it becomes a real link when a page with that title exists. Name a person " +
+        "with [@Name](/people/<person id>) and a day with [15 Jan 2027](/date/2027-01-15); in a task list item " +
+        "(`- [ ] Send the offer [@Name](/people/<person id>) [15 Jan 2027](/date/2027-01-15)`) the first person " +
+        "gets the task and the first day is when it is due. Person ids come from company_context. Do not repeat " +
+        "the title as a heading.",
     );
 
 const writeOutput = z.object({
@@ -44,7 +47,7 @@ const writeOutput = z.object({
 
 type WriteResult = z.infer<typeof writeOutput>;
 
-const writeAnnotations = (title: string, destructive: boolean) => ({
+export const writeAnnotations = (title: string, destructive: boolean) => ({
   title,
   readOnlyHint: false,
   destructiveHint: destructive,
@@ -53,11 +56,11 @@ const writeAnnotations = (title: string, destructive: boolean) => ({
 });
 
 /** The workspace (or this space) wants AI page changes in the shared wiki approved first. */
-async function needsReview(ctx: ToolContext, space: AiWriteTarget) {
+export async function needsReview(ctx: ToolContext, space: AiWriteTarget) {
   return aiWriteNeedsReview(ctx.principal, await workspacePolicy(ctx.db, ctx.principal), space);
 }
 
-const awaiting = (ctx: ToolContext, what: string, proposalId: string) => {
+export const awaiting = (ctx: ToolContext, what: string, proposalId: string) => {
   const url = inboxUrl(ctx, proposalId);
   return {
     text:

@@ -14,10 +14,10 @@ export function SettingsPage({
   children: ReactNode;
 }) {
   return (
-    <div className="w-full max-w-[760px] px-5 pt-8 pb-20 md:px-10 md:pt-10">
+    <div className="w-full max-w-[760px] px-5 pt-8 pb-24 md:px-10 md:pt-10">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="font-display text-2xl text-fg md:text-3xl">{title}</h1>
+          <h1 className="font-display text-3xl text-fg">{title}</h1>
           {description ? <p className="mt-2 max-w-prose text-sm text-muted">{description}</p> : null}
         </div>
         {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}

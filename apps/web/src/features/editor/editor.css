@@ -51,11 +51,20 @@
   position: relative;
 }
 
-/* Template choices under an empty page; the editor keeps its own min-height above them. */
+/* Template choices under an empty page. They share the editor's cell, so many rows make it taller. */
+.editor-surface:has(> .starting-points) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.editor-surface:has(> .starting-points) > * {
+  grid-area: 1 / 1;
+}
+
 .starting-points {
-  position: absolute;
-  top: 2.6rem;
-  left: 0;
+  position: relative;
+  place-self: start;
+  margin: 2.6rem 0 2rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -73,6 +82,7 @@
   background: var(--bg-panel);
   color: var(--fg-muted);
   font-size: var(--text-sm);
+  max-width: min(16rem, 100%);
   transition:
     border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
@@ -81,6 +91,20 @@
 .starting-point:hover {
   border-color: var(--line-strong);
   color: var(--fg);
+}
+
+.starting-point-all {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 0.2em;
+}
+
+@media (pointer: coarse) {
+  .starting-point {
+    height: 2.5rem;
+  }
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -541,6 +565,53 @@ figure[data-align="right"] .image-caption-input {
   cursor: pointer;
 }
 
+.ProseMirror .chip {
+  cursor: pointer;
+}
+
+.ProseMirror .chip:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.ProseMirror .chip.ProseMirror-selectednode {
+  outline: 2px solid var(--mark);
+  outline-offset: 1px;
+}
+
+/* Person and due date of a checklist item, at the end of its row until it has them. */
+.task-controls {
+  display: flex;
+  flex: none;
+  gap: 0.1rem;
+  user-select: none;
+}
+
+.prose-octavo .task-controls {
+  margin-top: 0.02em;
+}
+
+.task-controls button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: var(--r-sm);
+  color: var(--fg-subtle);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.task-controls button[hidden] {
+  display: none;
+}
+
+.task-controls button:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
 /* Touch: no keyboard shortcuts in menus, and grips get a finger-sized hit area. */
 @media (pointer: coarse) {
   .menu-shortcut {
@@ -550,6 +621,14 @@ figure[data-align="right"] .image-caption-input {
     content: "";
     position: absolute;
     inset: -14px;
+  }
+  .task-controls {
+    gap: 0.75rem;
+  }
+  .task-controls button::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
   }
 }
 

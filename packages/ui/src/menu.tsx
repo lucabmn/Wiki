@@ -1,4 +1,5 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { CaretRight } from "@phosphor-icons/react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { cx } from "./cx.ts";
 
@@ -46,6 +47,34 @@ export function MenuItem({ icon, danger, className, children, ...props }: MenuIt
       {icon ? <span className="flex w-4 justify-center text-muted">{icon}</span> : null}
       {children}
     </BaseMenu.Item>
+  );
+}
+
+/** An entry that opens a second level; the arrow keys and touch work like in the first. */
+export function MenuSub({
+  icon,
+  label,
+  children,
+}: {
+  icon?: ReactNode;
+  label: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <BaseMenu.SubmenuRoot>
+      <BaseMenu.SubmenuTrigger className="flex h-8 cursor-default items-center gap-2.5 rounded-md px-2 text-sm text-fg outline-none select-none data-[highlighted]:bg-hover data-[popup-open]:bg-hover">
+        {icon ? <span className="flex w-4 justify-center text-muted">{icon}</span> : null}
+        <span className="flex-1">{label}</span>
+        <CaretRight size={12} className="text-subtle" />
+      </BaseMenu.SubmenuTrigger>
+      <BaseMenu.Portal>
+        <BaseMenu.Positioner sideOffset={-2} alignOffset={-4} className="z-50 outline-none">
+          <BaseMenu.Popup className="pop-motion min-w-44 rounded-lg border border-line bg-raised p-1 shadow-pop outline-none">
+            {children}
+          </BaseMenu.Popup>
+        </BaseMenu.Positioner>
+      </BaseMenu.Portal>
+    </BaseMenu.SubmenuRoot>
   );
 }
 

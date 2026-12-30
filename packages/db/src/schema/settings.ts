@@ -21,6 +21,8 @@ export const workspaceSettings = pgTable("workspace_settings", {
   aiMemoryDefault: aiMemoryDefault().notNull().default("ask"),
   /** Memory entries neither changed nor read by AI for this many months are deleted; null: no limit. */
   memoryRetentionMaxMonths: integer(),
+  /** Editors may share single pages by a read-only link that needs no account. */
+  publicLinksEnabled: boolean().notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -41,6 +43,8 @@ export const memberSettings = pgTable(
     memoryRetentionMonths: integer(),
     /** Inbox notices when an AI client stores or changes memory. */
     memoryNotices: boolean().notNull().default(true),
+    /** E-mail for mentions, tasks, comments and pages to confirm. */
+    emailNotices: boolean().notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

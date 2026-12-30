@@ -23,6 +23,8 @@ const WorkspaceSchema = z.object({
   aiMemoryDefault: z.enum(AI_MEMORY_DEFAULTS),
   /** Memory entries neither changed nor read by AI for this many months are deleted for everyone; null: no cap. */
   memoryRetentionMaxMonths: z.number().int().nullable(),
+  /** Editors may share single pages by a public read-only link. */
+  publicLinksEnabled: z.boolean(),
 });
 
 export const workspaceRouter = {
@@ -57,6 +59,7 @@ export const workspaceRouter = {
         aiMemoryEnabled: z.boolean().optional(),
         aiMemoryDefault: z.enum(AI_MEMORY_DEFAULTS).optional(),
         memoryRetentionMaxMonths: z.number().int().positive().nullable().optional(),
+        publicLinksEnabled: z.boolean().optional(),
       }),
     )
     .output(WorkspaceSchema)

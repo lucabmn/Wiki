@@ -1,0 +1,94 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "read_requests_menu_ask": "Lesebestätigung anfordern",
+  "read_requests_menu_view": "Lesebestätigungen",
+  "read_requests_mark_open": "Bitte lesen",
+  "read_requests_mark_overdue": "Lesen überfällig",
+  "read_requests_progress": "{confirmed} von {total} bestätigt",
+  "read_requests_bar_asked": "{name} bittet dich, diese Seite zu lesen.",
+  "read_requests_bar_asked_due": "{name} bittet dich, diese Seite bis {date} zu lesen.",
+  "read_requests_bar_asked_unnamed": "Bitte lies diese Seite und bestätige es.",
+  "read_requests_bar_asked_unnamed_due": "Bitte lies diese Seite bis {date} und bestätige es.",
+  "read_requests_bar_confirm": "Gelesen und verstanden",
+  "read_requests_bar_confirmed": "Du hast diese Seite am {date} bestätigt.",
+  "read_requests_bar_aria": "Lesebestätigung",
+  "read_requests_toast_not_confirmed": "Nicht bestätigt",
+  "read_requests_ask_title": "Lesebestätigung anfordern",
+  "read_requests_ask_add_title": "Weitere Personen fragen",
+  "read_requests_ask_who": "Wer soll die Seite lesen?",
+  "read_requests_ask_everyone": "Alle, die diese Seite öffnen können",
+  "read_requests_ask_due": "Bis wann (optional)",
+  "read_requests_ask_submit": "Anfragen",
+  "read_requests_ask_error_nobody": "Wähl mindestens eine Person oder Gruppe aus.",
+  "read_requests_toast_asked": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Person gefragt",
+        "countPlural=other": "{count} Personen gefragt"
+      }
+    }
+  ],
+  "read_requests_toast_none_new": "Alle ausgewählten Personen waren schon gefragt",
+  "read_requests_blocked_title": "Nicht alle können die Seite öffnen",
+  "read_requests_blocked_body": "Diese Personen wurden nicht gefragt. Gib ihnen erst Zugriff auf die Seite.",
+  "read_requests_done": "Fertig",
+  "read_requests_people_title": "Lesebestätigungen",
+  "read_requests_people_due": "Bis {date}",
+  "read_requests_people_open": "Offen",
+  "read_requests_people_overdue": "Überfällig",
+  "read_requests_people_no_access": "Kein Zugriff mehr",
+  "read_requests_people_before": "Frühere Fassung am {date} bestätigt",
+  "read_requests_people_confirmed": "Bestätigt am {date}",
+  "read_requests_people_load_failed": "Die Bestätigungen konnten nicht geladen werden.",
+  "read_requests_changed": "Die Seite wurde seit der Anfrage geändert.",
+  "read_requests_renew": "Erneut bestätigen lassen",
+  "read_requests_remind": "Erinnern",
+  "read_requests_remind_from": "Wieder möglich ab {date}",
+  "read_requests_more": "Weitere Aktionen",
+  "read_requests_add_people": "Personen hinzufügen",
+  "read_requests_export": "Als CSV exportieren",
+  "read_requests_remove": "Anfrage beenden",
+  "read_requests_remove_confirm": "Alle Bestätigungen dieser Seite werden gelöscht. Im Audit-Log bleiben sie erhalten.",
+  "read_requests_toast_reminded": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Person erinnert",
+        "countPlural=other": "{count} Personen erinnert"
+      }
+    }
+  ],
+  "read_requests_toast_renewed": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} Person erneut gefragt",
+        "countPlural=other": "{count} Personen erneut gefragt"
+      }
+    }
+  ],
+  "read_requests_toast_removed": "Anfrage beendet",
+  "read_requests_toast_failed": "Das hat nicht geklappt",
+  "read_requests_csv_name": "Name",
+  "read_requests_csv_email": "E-Mail",
+  "read_requests_csv_status": "Status",
+  "read_requests_csv_confirmed_at": "Bestätigt am",
+  "read_requests_csv_status_confirmed": "Bestätigt",
+  "read_requests_csv_file": "lesebestaetigungen",
+  "read_requests_home_title": "Bitte lesen",
+  "read_requests_home_by": "Von {name}",
+  "read_requests_home_more": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} weitere Seite in der Inbox",
+        "countPlural=other": "{count} weitere Seiten in der Inbox"
+      }
+    }
+  ]
+}
