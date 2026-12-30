@@ -71,7 +71,7 @@ A first Microsoft sign-in creates an account only with a pending invitation, for
 </Steps>
 
 <Figure caption="Add provider offers Microsoft Entra ID, OpenID Connect and SAML 2.0.">
-  <Shot name="13-settings-sso" alt="Octavo's Single sign-on settings page with a yellow Add provider button, an empty Providers section, and a How it works list: people choose Sign in with SSO and enter their work email, first-time users join with the chosen role, passwords and passkeys keep working." />
+  <Shot name="13-settings-sso" alt="Octavo's Single sign-on settings page with an Add provider button and an empty Providers section." />
 </Figure>
 
 Octavo requests `openid`, `email` and `profile`, and uses the `email` claim (address and domain match) and `name` (display name). Entra sends `email` only if the user has one in Entra. Admins can change roles later under **Settings › Members**.

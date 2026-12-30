@@ -32,32 +32,32 @@ Credentials made before `notes` existed do not have it. Members, single sign-on,
 
 ## Workspace switches
 
-Owners and admins set these under **Settings › Integrations › Permissions**:
+Owners and admins set these under **Company AI › Access**:
 
 | Setting | Default | When off |
 | --- | --- | --- |
 | **AI access** | On | Every call with an OAuth token or API key is refused, over MCP and REST. The app is unaffected. |
-| **Allow AI to write** | Off | Writes to the shared wiki over MCP and REST are refused for tokens and keys, even with `wiki:write`. Reporting [missing knowledge](/docs/connect-ai/company-ai/#missing-knowledge) still works: it changes no page. |
+| **Allow AI to write** | Off | Writes to the shared wiki over MCP and REST are refused for tokens and keys, even with `wiki:write`. Reporting [unanswered questions](/docs/connect-ai/company-ai/#unanswered-questions) still works: it changes no page. |
 | **AI memory** | On | Assistants cannot write to anyone's private notes or memory. Each person also has their own switch. |
 
 <Figure caption="The checks every assistant call passes. Writes also need a switch.">
   <AiGateDiagram />
 </Figure>
 
-<Figure caption="The three switches in Settings › Integrations.">
-  <Shot name="11b-integrations-permissions" alt="The Integrations settings page scrolled to Connected clients, listing Claude with the badges Read and write and My notes, then Permissions with three switches turned on: AI access, Allow AI to write and AI memory, then Recent AI activity with rows such as Claude for Mara Lindqvist edited On-call rotation." />
+<Figure caption="What assistants may do, in Company AI › Access.">
+  <Shot name="11b-company-ai-access" alt="Octavo's Company AI page on the Access tab. Under Permissions four switches are on: AI access, Allow AI to write, Approve AI changes and AI memory. Below are the menus Memory for new people and Keep memory at most, then Connected clients." />
 </Figure>
 
-Every change an assistant makes appears in the page's version history, marked "via" the client. Every MCP tool call, successful or refused, goes to the [audit log](/docs/security/audit-log/) with client, person, action and target, except that calls touching private notes name no page; REST searches and changes to shared pages made with a key are logged too. **Settings › Integrations** lists connected clients and their recent activity.
+Every change an assistant makes appears in the page's version history, marked "via" the client. Every MCP tool call, successful or refused, goes to the [audit log](/docs/security/audit-log/) with client, person, action and target, except that calls touching private notes name no page; REST searches and changes to shared pages made with a key are logged too. **Company AI › Access** lists connected clients and their recent activity.
 
 ## OAuth or API key
 
 | | OAuth | API key |
 | --- | --- | --- |
 | For | Claude on the web and desktop, Langdock | Claude Code, scripts, clients without OAuth |
-| Created by | Each person, in their assistant | Each person, under **Settings › API keys** |
+| Created by | Each person, in their assistant | Each person, under **Settings › API & webhooks** |
 | Access | Approved on the consent screen | **Read only** or **Read and write**, optionally with private notes |
-| Expiry | Short-lived tokens, refreshed by the client; disconnect in **Settings › Integrations** | 30, 90 or 365 days, or never; revoke in **Settings › API keys** |
+| Expiry | Short-lived tokens, refreshed by the client; disconnect in **Company AI › Access** | 30, 90 or 365 days, or never; revoke in **Settings › API & webhooks** |
 | HTTPS | Required, except on `localhost` | Not required, but recommended |
 
 Prefer OAuth where the client supports it: no secret is copied and each person approves what the assistant gets.

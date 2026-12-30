@@ -1,0 +1,79 @@
+---
+title: Sharing and export
+description: Decide who sees a page, give one page to people without an account, and take pages out as PDF, Word, Markdown or ZIP.
+---
+
+## Share a page
+
+**Share** in the top bar of a page opens everything about who gets to see it. Its icon turns into a lock when the page is restricted and into a globe while its public link works.
+
+| Part | Does |
+| --- | --- |
+| **Copy link** | The page's address for colleagues. It opens only for people who can read the page |
+| **Who can view**, **Who can edit** | Everyone with access to the space, or only the people and groups you name. Applies to subpages too |
+| **Public link** | Opens this one page for anyone who has the address, without an account |
+
+<Figure caption="The share dialog of a page with a public link.">
+  <Shot name="27-share" alt="The Share page dialog. Access with a Copy link button and the menus Who can view and Who can edit, both set to everyone with access to the space. Below, the Public link switch is on, with the address, a Copy button, how long it is valid, Open and New address." />
+</Figure>
+
+Changing who can view or edit needs **Manage** in the space. See [Permissions](/docs/security/permissions/).
+
+## Public links
+
+Off until an owner or admin turns on **Settings › General › Public links**. Admins can also turn it on from the share dialog.
+
+<Steps>
+
+1. Open **Share** on the page and turn on **Public link**.
+2. Pick how long it is valid: no end date, 7, 30 or 90 days.
+3. **Copy** the address and send it.
+
+</Steps>
+
+You need edit rights on the page. If not every member of the workspace can read it, because the space is limited to invited people or the page or a page above it is restricted, only people who manage the space can share it.
+
+### What visitors see
+
+Your company's name, the page's title, content and date of the last change, and the images and files on that page. The page follows the light or dark setting and the language of their browser.
+
+They do not see subpages, comments, authors, the version history or anything else of the wiki. Links to other pages, people and dates appear as plain text. Search engines are asked not to list the page.
+
+### When a link stops working
+
+Every visit is checked again. The address shows *This page is not available*, without a reason, as soon as
+
+- the link expired, was removed or got a **New address**,
+- public links are turned off for the workspace,
+- the page was moved to the trash or its space archived,
+- the page moved to a space that is limited to invited people, or its space became one,
+- somebody restricted who can view the page or a page above it. **New address** in the share dialog opens it again.
+
+Private notes, AI memory, drafts and pages in the trash cannot be shared publicly.
+
+Admins see all public links under **Settings › General › Public links** and can remove each of them. Assistants and API keys can neither see nor create them.
+
+<Callout kind="warning" title="The address is the key">
+Anyone who gets the address can read the page and pass it on. Use an end date for anything that should not stay out there.
+</Callout>
+
+## Export a page
+
+**⋯ › Export** in the page's top bar:
+
+| Format | What you get |
+| --- | --- |
+| **PDF** | Your browser's print dialog with only the page in it, in light colours. Choose **Save as PDF**. Collapsed sections are printed open, and links to other sites show their address |
+| **Word** | A `.docx` file with real headings, lists, checkboxes and tables, and the page's images. Attachments and links to other pages lead back to Octavo |
+| **Markdown** | A `.md` file. Images stay links to Octavo |
+| **Copy as Markdown** | The same text on the clipboard |
+
+Everyone who can read a page can export it.
+
+## Export a space
+
+People who manage a space find **Export as ZIP** in **⋯** in the space's top bar. The archive holds one Markdown file per page, with subpages in a folder named after their parent, and the files on those pages in `images` and `files`. Links between the pages work inside the archive.
+
+It contains the pages you can read, drafts included. Comments, versions and the trash are left out. Spaces with more than 3.5 GB of files are too large for one archive. [Import](/docs/writing/import/) reads the archive again, page tree and images included; attached documents then become pages of their own.
+
+Public links and exports of a space are recorded in the [audit log](/docs/security/audit-log/).

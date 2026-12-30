@@ -6,7 +6,7 @@ description: What your assistant remembers about you, stored as pages only you c
 AI memory is what a connected assistant keeps about you between conversations: your role, how you like answers, decisions and where ongoing work stands. Each entry is a page in your [private notes](/docs/writing/private-notes/), visible only to you. Nobody else in the workspace can open it, workspace owners and admins included.
 
 <Figure caption="My notes › AI memory: every entry, with the client that wrote it.">
-  <Shot name="21-ai-memory" alt="The AI memory page in Octavo, marked Only you with its number of entries and an On switch, with Import, What your AI sees and Privacy & data at the top. A Last conversation card with the latest handoff sits above a search field, the menus Newest, All clients and Filter, and kind chips such as Preference, Fact and Handoff. Below, a timeline starts with the Pinned entries; each entry shows its title, kind, Written by Claude, the time, its first line and its tags." />
+  <Shot name="21-ai-memory" alt="The AI memory page in Octavo, marked Only you with its number of entries, an On switch and a menu with further actions. A Last conversation card with the latest handoff sits above a search field, a Filter button and kind chips such as Preference, Fact and Handoff. Below, a timeline starts with the Pinned entries; each entry shows its title, kind, Written by Claude, the time, its first line and its tags." />
 </Figure>
 
 ## How an assistant uses it
@@ -34,7 +34,7 @@ The tools and instructions were tested with the MCP SDK. When Claude or Langdock
 | `notes`, AI memory off | Read and search your other private notes, but not write there. Memory entries do not exist for it |
 | `notes`, AI memory not turned on yet | Read and search your other private notes. `recall` lists nothing and `remember` stores nothing; both tell the assistant how you turn memory on |
 
-You choose the scope when connecting: the consent screen lists **Read and add to your private notes and AI memory** with its own **Allow this** box ([Claude](/docs/connect-ai/claude/#the-consent-screen)), and the API key dialog has a **Private notes and AI memory** box ([REST API](/docs/connect-ai/rest-api/#create-a-key)). Connections and keys made before this existed do not have it: reconnect or create a new key. **Settings › Integrations** marks connections that have it with **My notes**.
+You choose the scope when connecting: the consent screen lists **Read and add to your private notes and AI memory** with its own **Allow this** box ([Claude](/docs/connect-ai/claude/#the-consent-screen)), and the API key dialog has a **Private notes and AI memory** box ([REST API](/docs/connect-ai/rest-api/#create-a-key)). Connections and keys made before this existed do not have it: reconnect or create a new key. **Company AI › Access** marks connections that have it with **My notes**.
 
 ## See, edit and delete
 
@@ -56,16 +56,12 @@ Memories stay out of **Recently updated** on Home and out of **Activity**.
 
 | Switch | Where | Who | Effect |
 | --- | --- | --- | --- |
-| Your own | The switch on the AI memory page, or **Settings › Profile › AI memory › Let AI remember** | Each person | Assistants no longer see your memory entries and can no longer write to your private notes |
-| Workspace | **Settings › Integrations › Permissions › AI memory** | Owners and admins | The same for everyone, and nobody can turn their own switch back on |
+| Your own | The switch on the AI memory page | Each person | Assistants no longer see your memory entries and can no longer write to your private notes |
+| Workspace | **Company AI › Access › AI memory** | Owners and admins | The same for everyone, and nobody can turn their own switch back on |
 
-The workspace switch is on by default. Your own starts undecided: until you turn it on, assistants store nothing and are asked to check with you first. The AI memory page then asks once, with **Turn on** and **Not now** (which turns it off). Owners and admins can make memory start on for people who have not decided, with **Memory for new people** (**Ask each person** or **On**) under **Settings › Integrations › Permissions**; a choice you made always wins.
+The workspace switch is on by default. Your own starts undecided: until you turn it on, assistants store nothing and are asked to check with you first. The AI memory page then asks once, with **Turn on** and **Not now** (which turns it off). Owners and admins can make memory start on for people who have not decided, with **Memory for new people** (**Ask each person** or **On**) under **Company AI › Access**; a choice you made always wins.
 
 Off means off on every path, MCP and REST: entries already saved stay for you until you delete them, but no assistant or key can list, search, read, change or move them, and `recall` says memory is off. Your other private notes stay readable for a connection with `notes`; to stop that too, disconnect the client or revoke the key, or reconnect without the scope.
-
-<Figure caption="Your own switch in Settings › Profile.">
-  <Shot name="23-profile-memory" alt="Octavo's Profile settings with name and email fields and an AI memory section below, holding a switch labelled Let AI remember, Connected AI clients can read and add to your memory, and an Open link." />
-</Figure>
 
 ## What admins can and cannot see
 

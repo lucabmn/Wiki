@@ -6,7 +6,7 @@ description: Who did what in the workspace, including every tool call an AI assi
 Owners and admins open it under **Settings › Audit log**, newest first; **Load more** fetches older entries. Nobody else can read it, and it is not available to assistants or API keys.
 
 <Figure caption="Search, filter by who and what, pick dates, export CSV.">
-  <Shot name="16-settings-audit-log" alt="Octavo's Audit log settings page with an Export CSV button, a search field, filters for Anyone, All events and two dates, and a table of events. Rows by Claude for Mara Lindqvist, marked AI client, show Remember with no target, and AI edited a page and AI read a page with the target On-call rotation. Other rows show sign-ins and changed workspace settings." />
+  <Shot name="16-settings-audit-log" alt="Octavo's Audit log settings page with an Export CSV button, a search field, filters for Anyone, All events and two dates, and a table of events with time, person, target and IP address, such as sign-ins, a page confirmed as read and a page marked as checked." />
 </Figure>
 
 | Control | Does |
@@ -26,7 +26,7 @@ Select an entry for all its fields.
 | AI access | Every MCP tool call, successful or refused, with its outcome: searches, page reads, lists, recent changes, creates, updates, the company profile, the skill used, reported missing knowledge (without the question), and `recall`, `remember`, `forget`. The search query is kept only for searches limited to the shared wiki. REST searches with a key, and REST calls with a key that reach the person's private notes. |
 | Changes by software | Pages created, edited, moved, published or trashed by an assistant or key, naming the client or key and the person |
 | Company AI | Company profile changed, pages turned into skills or back, pages marked as checked or not, missing knowledge answered, dismissed or reopened |
-| Content | Pages created, published, moved, trashed, restored, deleted; versions restored; spaces created, changed, archived, visibility changed; space members; comments; uploads |
+| Content | Pages created, published, moved, trashed, restored, deleted; versions restored; spaces created, changed, archived, visibility changed; space members; comments; uploads; public links created, changed, renewed or removed (never their address); spaces exported; pages duplicated; templates saved, renamed, deleted; read confirmations requested, changed, requested again, reminded, ended, and each confirmation |
 | Sign-in and account | Sign-ins and sign-ups, bursts of failed sign-ins, password changes and resets, two-step verification on or off, new backup codes, passkeys, sessions signed out |
 | Administration | Members invited, joined, removed, role changed; SSO providers and domains; API keys created or revoked; AI clients disconnected; workspace settings such as **AI access** and **AI memory**; a person turning their own AI memory on or off; search index rebuilt; log exported |
 
@@ -74,4 +74,4 @@ For a copy elsewhere, export CSV regularly, page through `GET /api/v1/audit-log`
 - **What did an assistant read for someone?** Filter by **AI client** or **API key**, search the person's name.
 - **Who turned on AI writing?** Look for *Changed workspace settings*.
 - **When did someone join a private space?** *Changed space access* on that space.
-- **Is an old API key still used?** Search its name; **Settings › API keys** shows last use.
+- **Is an old API key still used?** Search its name; **Settings › API & webhooks** shows last use.

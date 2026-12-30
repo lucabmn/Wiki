@@ -10,13 +10,13 @@ description: Read, search and write the wiki, and with the notes scope your priv
 | Format | JSON in, JSON out |
 | Rate limits | 300 requests per minute per credential, 600 per IP address |
 
-**Settings › API keys** shows both addresses for your install.
+**Settings › API & webhooks** shows both addresses for your install.
 
 ## Create a key
 
 <Steps>
 
-1. Under **Settings › API keys**, choose **Create key** and name it after its use, for example *Release notes bot*.
+1. Under **Settings › API & webhooks**, choose **Create key** and name it after its use, for example *Release notes bot*.
 2. **Access**: **Read only**, or **Read and write** (viewers can only create read-only keys).
 3. **Private notes and AI memory**: tick it only if the key should reach your own [private notes](/docs/writing/private-notes/) and [AI memory](/docs/connect-ai/ai-memory/).
 4. **Expires**: 30 days, 90 days (default), a year, or never.
@@ -25,7 +25,7 @@ description: Read, search and write the wiki, and with the notes scope your priv
 </Steps>
 
 <Figure caption="The Create API key dialog. Admins see and revoke every member's keys; members see their own.">
-  <Shot name="12b-api-key-dialog" alt="The Create API key dialog over Octavo's API keys settings: The key acts as you, a Name field with the placeholder Claude Code on my laptop, Access set to Read only, an unticked box Private notes and AI memory with a lock icon, Expires set to In 90 days, and Cancel and Create key buttons." />
+  <Shot name="12b-api-key-dialog" alt="The Create API key dialog over Octavo's API and webhooks settings: The key acts as you, a Name field, Access set to Read only, an unticked box Private notes and AI memory with a lock icon, Spaces set to All my spaces, Expires set to In 90 days, and Cancel and Create key buttons." />
 </Figure>
 
 Send it as `Authorization: Bearer oct_…` (or `X-API-Key`). A key acts as its creator, with their role and spaces, narrowed by its access, and is subject to **AI access** and **Allow AI to write** like assistants ([details](/docs/connect-ai/overview/)). Octavo stores only a hash, shows when a key was last used, and lets you revoke it any time.
@@ -38,7 +38,7 @@ Send it as `Authorization: Bearer oct_…` (or `X-API-Key`). A key acts as its c
 
 Keys made before the `notes` scope existed do not have it; create a new key.
 
-Workspace administration (members, single sign-on, API keys, audit log, workspace settings) is never available with a key.
+Workspace administration (members, single sign-on, API keys, audit log, workspace settings) is never available with a key. Neither are [public links and exports](/docs/writing/sharing-and-export/).
 
 ## Calls
 
@@ -141,6 +141,49 @@ curl "$OCTAVO/pages/swol…/edit" -H "Authorization: Bearer $OCTAVO_KEY" -H "Con
 | --- | --- |
 | `GET /pages/{id}/links` | `outgoing` and `backlinks`: pages you can read, each with id, title, space, `isPrivate`, `isMemory` |
 | `GET /changes?since=2026-12-01` | Pages changed since that time, newest first. `limit` up to 100, default 50; with `notes` also `scope` |
+
+### Templates and copies
+
+[Templates](/docs/writing/templates/) of the workspace; the built-in ones exist only in the app.
+
+| Call | Does |
+| --- | --- |
+| `GET /templates` | Templates you can use. `spaceId` keeps those offered in that space |
+| `GET /templates/{id}` | One template with its `content` |
+| `POST /templates` | Save a page as a template: `pageId`, `name`, `spaceId` (`null`: everywhere, admins only) |
+| `PATCH /templates/{id}` | Rename: `name` |
+| `DELETE /templates/{id}` | Delete a template |
+| `POST /templates/{id}/pages` | Create a page from it: `spaceId`, optional `parentId`, `title` |
+| `POST /pages/{id}/duplicate` | Copy a page: optional `title`, `withSubpages`. Returns the copy as `page` and the number of pages as `count` |
+
+### Tasks
+
+[Tasks](/docs/writing/tasks-and-mentions/) are checklist items with a person or a date.
+
+| Call | Does |
+| --- | --- |
+| `GET /tasks` | Your open tasks. `scope=all`: everyone's on pages you can read; also `assigneeId`, `done=true`, `limit` up to 200 |
+| `GET /tasks/count` | How many open tasks you have, as `open` |
+| `PUT /pages/{pageId}/tasks/{index}` | Tick or reopen: `text` as listed, `done`. 409 when the page has another item there by now |
+| `GET /pages/{pageId}/people` | People who can read the page, with `id` and `name`; `q` filters by name |
+
+To create a task, write `- [ ] Send the offer [@Name](/people/<id>) [15 Jan 2027](/date/2027-01-15)` in a page's Markdown.
+
+### Read confirmations
+
+[Read confirmations](/docs/writing/read-confirmations/) of a page. Asking and seeing who confirmed need edit rights on it.
+
+| Call | Does |
+| --- | --- |
+| `GET /read-requests` | Pages you still have to confirm, the most urgent first |
+| `GET /pages/{pageId}/read-request` | Whether you are asked, and the progress if you may edit the page |
+| `GET /pages/{pageId}/read-request/people` | Who confirmed and who has not yet |
+| `POST /pages/{pageId}/read-request` | Ask people: `subjects` (`type` `user` or `group`, `id`) or `everyone`, optional `dueOn`. `cannotRead` names those who cannot open the page |
+| `POST /pages/{pageId}/read-request/remind` | Remind open people, at most once a day |
+| `POST /pages/{pageId}/read-request/renew` | Ask everyone again after the page changed |
+| `DELETE /pages/{pageId}/read-request` | End the request |
+
+Confirming works only from the browser, not with a key.
 
 ### Company AI
 

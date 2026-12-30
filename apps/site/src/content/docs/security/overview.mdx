@@ -51,7 +51,7 @@ Behind a proxy you control, `TRUST_PROXY=true` takes the client address from `X-
 
 - **Uploads**: size-limited, typed by their bytes, allowlisted; only raster images inline, SVG never live; random storage keys; every download permission-checked. [Images and files](/docs/writing/images-and-files/)
 - **API keys**: `oct_…`, read-only or read and write, optional expiry, last use recorded, stored only as a hash and shown once. Only a signed-in person can create one, never another key.
-- **OAuth**: short-lived tokens after consent, each connection bound to one workspace, HTTPS (or `localhost`) only. People disconnect their clients, admins any client, under **Settings › Integrations**.
+- **OAuth**: short-lived tokens after consent, each connection bound to one workspace, HTTPS (or `localhost`) only. People disconnect their clients, admins any client, under **Company AI › Access**.
 - Neither keys nor tokens can manage the workspace.
 
 ## Audit log
