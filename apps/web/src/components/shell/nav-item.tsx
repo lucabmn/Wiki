@@ -50,7 +50,10 @@ export function NavItem({
             </span>
           ) : null}
           {badge && compact ? (
-            <span aria-hidden className="absolute top-1.5 right-2 size-2 rounded-full bg-mark ring-2 ring-base" />
+            <span
+              aria-hidden
+              className="absolute top-1.5 right-2 size-2 rounded-full bg-mark ring-2 ring-base"
+            />
           ) : null}
         </>
       )}
