@@ -1,6 +1,6 @@
 ---
 title: MCP tools
-description: Reference for the ten tools of Octavo's MCP server, including the edit modes of update_page.
+description: Reference for the 13 tools of Octavo's MCP server, its prompts and skills, and the edit modes of update_page.
 ---
 
 | | |
@@ -18,12 +18,12 @@ Tools answer as the person behind the credential and return only what they can r
 
 | Tools | Needs |
 | --- | --- |
-| `search`, `fetch`, `list_spaces`, `list_pages`, `recent_changes` | **AI access** on |
+| `search`, `fetch`, `list_spaces`, `list_pages`, `recent_changes`, `company_context`, `use_skill`, `report_gap` | **AI access** on |
 | `create_page`, `update_page` in a shared space | Scope `wiki:write`, **Allow AI to write** on, edit rights in the space |
 | `recall` | Scope `notes` |
 | `remember`, `forget`, and writing private notes | Scope `notes`, plus **AI memory** on for the workspace and turned on by the person (or on by the workspace default) |
 
-Without the `notes` scope the server lists seven tools: `recall`, `remember` and `forget` are missing, and the person's [private notes](/docs/writing/private-notes/) do not exist for that connection. With it, the read tools get a `scope` argument and `create_page` accepts the space `"private"`.
+Without the `notes` scope the server lists ten tools: `recall`, `remember` and `forget` are missing, and the person's [private notes](/docs/writing/private-notes/) do not exist for that connection. With it, the read tools get a `scope` argument and `create_page` accepts the space `"private"`.
 
 | Tool | `readOnlyHint` | `destructiveHint` | Does |
 | --- | --- | --- | --- |
@@ -32,6 +32,9 @@ Without the `notes` scope the server lists seven tools: `recall`, `remember` and
 | `list_spaces` | true | | Spaces the person can see |
 | `list_pages` | true | | Page tree of one space |
 | `recent_changes` | true | | Pages created or edited recently |
+| `company_context` | true | | Company profile, company words and the list of skills |
+| `use_skill` | true | | Instructions of one skill |
+| `report_gap` | false | false | Report a question the wiki does not answer |
 | `create_page` | false | false | New page from Markdown |
 | `update_page` | false | true | Change part or all of a page |
 | `recall` | true | | Memory index, or search over memory and private notes |
@@ -40,9 +43,10 @@ Without the `notes` scope the server lists seven tools: `recall`, `remember` and
 
 ## What the server tells the model
 
-The server's instructions describe two areas: the shared wiki, and with `notes` a private space only the person can see, where colleagues and admins cannot look. They ask the model to:
+The server's instructions describe two areas: the shared wiki, and with `notes` a private space only the person can see, where colleagues and admins cannot look. They start with the beginning of the [company profile](/docs/connect-ai/company-ai/#company-profile) and the names of the skills. They ask the model to:
 
 - search before answering, fetch a page before relying on details, cite page URLs, say when the wiki does not cover something instead of guessing, and use `recent_changes` for "what changed" questions;
+- load a skill with `use_skill` before a task it covers, say when a page they rely on needs checking again, and report with `report_gap` what the wiki should answer but does not;
 - with `notes`, call `recall` without a query at the start of a conversation, keep the entries the person pinned in mind and continue from the latest handoff, and `remember` stable facts, preferences, decisions and ongoing work on its own initiative: one topic per memory, with a kind and tags (reusing the tags in use), never secrets, one-off details or what the wiki already says;
 - never remember special categories of personal data (health, religion or beliefs, political opinions, trade union membership, sexual orientation, ethnic origin, biometric or genetic data, criminal records) or private life, and about other people only what the work needs; when the person asks to forget something, forget it right away;
 - at the end of a longer conversation with real progress, write a handoff (kind `handoff`): what was done, what it learned, the open next steps;
@@ -67,12 +71,13 @@ Hybrid search over pages the person can read, best match first, with passages. [
 | `space` | string | no | Space id, slug or exact name |
 | `limit` | number, 1 to 25 | no | Default 8 |
 
-Each result has `id`, `title`, `url`, `space`, `private`, `memory`, `status` (`published` or `draft`), `updatedAt`, `score`, `strength`, `passages` (heading path and text) and `text`, the best passage. Results come best first, ordered by `strength` first:
+Each result has `id`, `title`, `url`, `space`, `private`, `memory`, `status` (`published` or `draft`), `updatedAt`, `review`, `score`, `strength`, `passages` (heading path and text) and `text`, the best passage. Results come best first, ordered by `strength` first:
 
 | Field | Values |
 | --- | --- |
 | `strength` | `strong`: likely answers the query. `partial`: related, may not answer it. `weak`: only loosely related |
 | `best` | The best result's strength, or `none` without results. `weak` or `none`: the wiki probably does not cover the question |
+| `review` | On each result: `verified`, `changed` (edited since the check), `due` (to be checked again) or `null` ([checked pages](/docs/connect-ai/company-ai/#checked-pages)). Does not affect the order |
 | `mode` | `hybrid`, or `keyword` while the language model is loading or unavailable: pages using other words or another language may be missing |
 
 The text the model reads starts with a summary line. When `best` is `weak`, it says that nothing clearly matches and to say the question is not covered instead of guessing. In `keyword` mode it says that search by meaning is unavailable, suggests exact terms or the other language, and with weak results asks to try other words before concluding anything. Passages are excerpts; call `fetch` before relying on details. [How search works](/docs/search/how-search-works/#how-clear-a-match-is)
@@ -130,7 +135,7 @@ The text begins: *Nothing in the shared wiki and the private notes clearly match
 }
 ```
 
-`createdVia` and `aiEditedVia` say which client created the page and which AI client last wrote it (`aiEditedAt`: when). The AI fields stay when people edit the page afterwards; then the text also says *AI-written: last by Claude on …*. For a memory entry the header also shows its kind, tags and expiry.
+`createdVia` and `aiEditedVia` say which client created the page and which AI client last wrote it (`aiEditedAt`: when). The AI fields stay when people edit the page afterwards; then the text also says *AI-written: last by Claude on …*. For a memory entry the header also shows its kind, tags and expiry. For a checked page, `metadata.review` says who checked it, when, and whether that still holds.
 
 `links` lists the pages this page links to and the pages linking to it, only those the person can read. Tables, task lists, code and callouts (`> [!NOTE]`) come through as Markdown. Pages over 60,000 characters are cut, with `truncated: true`.
 
@@ -201,6 +206,33 @@ Creates a published page. Headings, lists, task lists, tables, code, quotes, lin
 | `replace` | Overwrites the whole page |
 
 Only the addressed range is rebuilt; everything else keeps its exact formatting, including images, tables, colours and attachments. If `section` matches no heading or several, the call fails with a message listing the page's headings. Returns the `create_page` shape with the new `version`. Earlier versions stay in the [version history](/docs/writing/version-history/).
+
+An edit to a page that is a [skill](/docs/connect-ai/company-ai/#skills) is never applied directly: it becomes a proposal that a person accepts or rejects.
+
+## company_context
+
+No arguments. Returns `company`, `about`, `rules`, `glossary` (`term`, `meaning`) and `skills` (`name`, `title`, `description`, `url`): the full [company profile](/docs/connect-ai/company-ai/#company-profile) and the skills this person can use.
+
+## use_skill
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `name` | string, up to 64 characters | yes | The skill's short name, from the list in the tool's description or `company_context` |
+
+Returns `name`, `title`, `description`, `url` and `instructions`, the page as Markdown. An unknown name, or a skill the person cannot read, fails with the list of available ones.
+
+The same skills come two more ways, with the same access and the same audit entry:
+
+- as **prompts** (`prompts/list`, `prompts/get`), with an optional argument `request` for what it is about;
+- through the **MCP Skills extension** (SEP-2640), as `skill://octavo/<name>/SKILL.md`, for clients that load skills on their own.
+
+## report_gap
+
+| Argument | Type | Required | |
+| --- | --- | --- | --- |
+| `question` | string, 3 to 300 characters | yes | What is missing, as one general question, without names or confidential details |
+
+Returns `outcome`: `added`, `counted` (known already, now counted once more) or `full` (500 open questions). Admins see the question, never who asked; the audit log leaves the question out. [Missing knowledge](/docs/connect-ai/company-ai/#missing-knowledge)
 
 ## recall
 

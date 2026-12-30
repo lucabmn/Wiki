@@ -26,6 +26,7 @@ import { createPage, setFavorite } from "../pages.ts";
 import { principalFromSession, type Principal } from "../principal.ts";
 import { getPageRestrictions, setPageRestrictions } from "../restrictions.ts";
 import { createSpace } from "../spaces.ts";
+import { seedCompanyAi } from "./company-ai.ts";
 import { seedProposals } from "./proposals.ts";
 import { seedImages } from "./images.ts";
 import { MORE_PAGES } from "./more-pages.ts";
@@ -231,6 +232,7 @@ export async function seedDemo(db: Database, storage: StorageDriver) {
 
   const privateNotes = await seedPrivateNotes(db, as("mara"), as("jonas"));
   const proposals = await seedProposals(db, as("mara"));
+  await seedCompanyAi(db, as("mara"), pageIds);
 
   // A little personal state for Mara, so Home has something to continue.
   if (created.size) {

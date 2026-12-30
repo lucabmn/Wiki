@@ -5,6 +5,8 @@ import { linksOf, type LinkedPage } from "@octavo/core/links";
 import { recordMemoryReads } from "@octavo/core/memory";
 import { changedSince, getPage, pageTree } from "@octavo/core/pages";
 import { hasScope, workspacePolicy } from "@octavo/core/principal";
+import { REVIEW_STATES, type ReviewState } from "@octavo/core/review-state";
+import { reviewsOf } from "@octavo/core/reviews";
 import {
   type HitStrength,
   MAX_ALTERNATIVES,
@@ -54,6 +56,20 @@ export const MatchStrength = z
     '"strong": likely answers the query. "partial": related, may not answer it. "weak": only loosely related.',
   );
 
+const Review = z
+  .enum(REVIEW_STATES)
+  .nullable()
+  .describe(
+    '"verified": someone at the company checked the page and it is unchanged since. "changed": edited after the ' +
+      'check. "due": the check is out of date. null: never checked.',
+  );
+
+const REVIEW_TEXT: Record<ReviewState, string> = {
+  verified: "checked",
+  changed: "edited since it was checked",
+  due: "check out of date",
+};
+
 /** Other phrasings of the question; shared by `search` and `recall`. */
 export function alternativesParam(example: { query: string; alternatives: string[] }) {
   return z
@@ -96,6 +112,7 @@ const searchOutput = z.object({
       space: SpaceSummary,
       ...Flags,
       status: z.enum(["draft", "published"]),
+      review: Review,
       updatedAt: z.string(),
       score: z.number(),
       strength: MatchStrength,
@@ -126,6 +143,10 @@ const fetchedPage = z.object({
       .nullable()
       .describe("The last AI client that wrote it, kept when people edit it afterwards."),
     aiEditedAt: z.string().nullable(),
+    review: z
+      .object({ state: Review.unwrap(), verifiedAt: z.string(), verifiedBy: z.string().nullable() })
+      .nullable()
+      .describe("Whether someone at the company checked the page; null: never checked."),
     truncated: z.boolean(),
   }),
   links: z.object({
@@ -267,6 +288,7 @@ export async function searchArea(
       private: hit.page.isPrivate,
       memory: hit.page.isMemory,
       status: hit.page.status,
+      review: hit.page.review ?? null,
       updatedAt: iso(new Date(hit.page.updatedAt)),
       score: hit.score,
       strength: hit.strength,
@@ -344,13 +366,14 @@ export function searchResultLines(results: SearchResultItem[]): string[] {
   return results.map((r, i) => {
     const where = areaOf({ isPrivate: r.private, isMemory: r.memory, spaceName: r.space.name });
     const draft = r.status === "draft" ? ", draft" : "";
+    const review = r.review ? `, ${REVIEW_TEXT[r.review]}` : "";
     // Loose matches next to clear ones get one short passage: enough to notice a right page marked weak.
     const short = anyClear && r.strength === "weak";
     const passages = short ? r.passages.slice(0, 1) : r.passages;
     const budget = (j: number) =>
       short ? WEAK_PASSAGE_CHARS : j === 0 ? FIRST_PASSAGE_CHARS : MORE_PASSAGE_CHARS;
     return [
-      `\n${i + 1}. ${r.title} [${r.strength}] (${where}${draft}, updated ${when(new Date(r.updatedAt))})`,
+      `\n${i + 1}. ${r.title} [${r.strength}] (${where}${draft}${review}, updated ${when(new Date(r.updatedAt))})`,
       `   id: ${r.id}  url: ${r.url}`,
       ...passages.map(
         (p, j) => `   > ${p.headingPath ? `[${p.headingPath}] ` : ""}${clip(p.text, budget(j))}`,
@@ -369,19 +392,21 @@ async function readPage(
 ): Promise<{ text: string; structured: FetchedPage }> {
   const id = parsePageRef(ref);
   // Links run alongside the access check; they are only used once the page proved readable.
-  const [page, links] = await Promise.all([
+  const [page, links, reviews] = await Promise.all([
     getPage(ctx.db, ctx.principal, id).catch((error: unknown) => {
       throw error instanceof DomainError && error.code === "NOT_FOUND" ? pageNotFound(ref) : error;
     }),
     linksOf(ctx.db, ctx.principal, id),
+    reviewsOf(ctx.db, [id]),
   ]);
+  const review = reviews.get(id);
   const markdown = page.contentMarkdown ?? "";
   const truncated = markdown.length > maxChars;
   const content = truncated ? markdown.slice(0, maxChars) : markdown;
   const title = titleOf(page.title);
   const url = pageUrl(ctx, page.id);
   const space = { id: page.space.id, name: page.space.name, url: spaceUrl(ctx, page.space.slug) };
-  const breadcrumb = page.breadcrumb.map((b) => ({ ...b, url: pageUrl(ctx, b.id) }));
+  const breadcrumb = page.breadcrumb.map(({ id, title }) => ({ id, title, url: pageUrl(ctx, id) }));
   const updatedBy = page.updatedByUser?.name ?? null;
   const outgoing = links.outgoing.map((l) => linkSummary(ctx, l));
   const backlinks = links.backlinks.map((l) => linkSummary(ctx, l));
@@ -407,6 +432,11 @@ async function readPage(
     `URL: ${url}`,
     `Last updated: ${when(page.updatedAt)}${updatedBy ? ` by ${updatedBy}` : ""}${viaText(page.updatedVia)}`,
     ...aiWritten,
+    ...(review
+      ? [
+          `Checked: ${iso(review.verifiedAt).slice(0, 10)}${review.verifiedByName ? ` by ${review.verifiedByName}` : ""}${review.state === "verified" ? "" : ` (${REVIEW_TEXT[review.state]})`}`,
+        ]
+      : []),
     ...(page.status === "draft" ? ["Status: draft (not published yet)"] : []),
     "",
     "---",
@@ -436,6 +466,9 @@ async function readPage(
         createdVia: page.createdVia,
         aiEditedVia: page.aiEditedVia,
         aiEditedAt: page.aiEditedAt ? iso(page.aiEditedAt) : null,
+        review: review
+          ? { state: review.state, verifiedAt: iso(review.verifiedAt), verifiedBy: review.verifiedByName }
+          : null,
         truncated,
       },
       links: { outgoing, backlinks },

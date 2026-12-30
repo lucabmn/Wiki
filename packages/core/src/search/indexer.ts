@@ -376,7 +376,7 @@ export async function sweepSearchIndex(db: Database, embedder: EmbeddingProvider
  */
 export async function maintainSearchTables(db: Database): Promise<void> {
   await db.execute(sql`vacuum (analyze) page, page_chunk`);
-  await db.execute(sql`analyze space, space_member`);
+  await db.execute(sql`analyze space, space_grant`);
 }
 
 /** Done after bulk indexing, not for single edits: it takes ~1.5 s at 25k chunks and PGlite waits for it. */

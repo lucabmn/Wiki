@@ -84,8 +84,10 @@ function DisconnectButton({ connection }: { connection: Connection }) {
   );
 }
 
-function Connections({ showOwner }: { showOwner: boolean }) {
-  const { data: connections } = useQuery(orpc.integration.connections.queryOptions());
+/** The connected clients; `showOwner` for the admins' list of everyone's. */
+export function Connections({ showOwner }: { showOwner: boolean }) {
+  const { data } = useQuery(orpc.integration.connections.queryOptions());
+  const connections = showOwner ? data : data?.filter((c) => c.mine);
   if (!connections) return <p className="text-sm text-muted">{m.common_loading()}</p>;
   if (connections.length === 0) {
     return (
@@ -473,6 +475,10 @@ const SENTENCES: Record<
     done: m.integrations_activity_list_pages,
     refused: m.integrations_activity_list_pages_refused,
   },
+  "ai.use_skill": {
+    done: m.integrations_activity_use_skill,
+    refused: m.integrations_activity_use_skill_refused,
+  },
   "ai.page_create": {
     done: m.integrations_activity_page_create,
     refused: m.integrations_activity_page_create_refused,
@@ -529,6 +535,13 @@ function describe(row: Activity): ReactNode {
     const message: typeof m.integrations_activity_list_spaces = refused
       ? m.integrations_activity_list_spaces_refused
       : m.integrations_activity_list_spaces;
+    return <ParaglideMessage message={message} inputs={{ actor: row.actorLabel }} markup={{ actor }} />;
+  }
+  if (!refused && (row.action === "ai.company_context" || row.action === "ai.report_gap")) {
+    const message: typeof m.integrations_activity_company_context =
+      row.action === "ai.report_gap"
+        ? m.integrations_activity_report_gap
+        : m.integrations_activity_company_context;
     return <ParaglideMessage message={message} inputs={{ actor: row.actorLabel }} markup={{ actor }} />;
   }
   const sentences = SENTENCES[row.action];

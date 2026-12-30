@@ -170,5 +170,19 @@
   "errors_auth_passkey_not_allowed": "Du kannst diesen Passkey nicht registrieren.",
   "errors_auth_passkey_already_registered": "Dieser Passkey ist bereits registriert.",
   "errors_auth_passkey_cancelled": "Die Passkey-Abfrage wurde geschlossen. Versuch es erneut, wenn du so weit bist.",
-  "errors_auth_passkey_not_saved": "Der Passkey konnte nicht gespeichert werden. Versuch es erneut."
+  "errors_auth_passkey_not_saved": "Der Passkey konnte nicht gespeichert werden. Versuch es erneut.",
+  "errors_not_found_gap": "Diese Frage gibt es nicht mehr.",
+  "errors_not_found_skill": "Diese Seite ist kein Skill.",
+  "errors_company_ai_text_too_long": "Höchstens {max} Zeichen.",
+  "errors_company_ai_glossary_too_long": "Höchstens {max} Begriffe.",
+  "errors_gap_question_missing": "Schreib, was fehlt.",
+  "errors_review_shared_wiki_only": "Nur gemeinsame Seiten lassen sich prüfen.",
+  "errors_review_interval_invalid": "Wähl einen der angebotenen Abstände.",
+  "errors_skill_shared_wiki_only": "Nur gemeinsame Seiten können Skills sein.",
+  "errors_skill_not_allowed": "Das können nur Personen, die diesen Bereich verwalten.",
+  "errors_skill_description_missing": "Schreib, wann die KI ihn nutzen soll.",
+  "errors_skill_description_too_long": "Höchstens {max} Zeichen.",
+  "errors_skill_name_invalid": "Nimm Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens {max} Zeichen.",
+  "errors_skill_name_taken": "Ein anderer Skill heißt schon {name}.",
+  "errors_skill_too_many": "Höchstens {max} Skills."
 }

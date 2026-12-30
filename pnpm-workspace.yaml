@@ -9,7 +9,7 @@ catalogMode: prefer
 catalog:
   # Toolchain
   vite-plus: 1.9.0
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   typescript: ^7.0.2
   "@types/node": ^26.6.11
   playwright-core: ^1.65.2
@@ -55,6 +55,10 @@ catalog:
   "@vercel/blob": ^2.9.0
   # i18n
   "@inlang/paraglide-js": ^3.5.0
+  # Document import (browser only)
+  fflate: ^0.8.4
+  mammoth: ^1.13.1
+  pdfjs-dist: ^6.5.438
 
 overrides:
   vite@*: "catalog:"

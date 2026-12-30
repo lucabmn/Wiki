@@ -11,6 +11,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useEffect, useRef } from "react";
 import { TimeAgo } from "#/components/shell/time-ago.tsx";
 import { TopBar } from "#/components/shell/top-bar.tsx";
+import { SetupReminder } from "#/features/ai/setup.tsx";
 import { PageTile, placeName } from "#/features/notes/marks.tsx";
 import { newNoteKeys, useNewNote } from "#/features/notes/notes-actions.ts";
 import { formText } from "#/lib/form.ts";
@@ -107,6 +108,8 @@ export function HomeScreen() {
             /
           </Kbd>
         </form>
+
+        <SetupReminder />
 
         {recent.length ? (
           <Section title={m.home_recent_title()}>

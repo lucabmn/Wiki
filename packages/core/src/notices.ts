@@ -13,7 +13,9 @@ import { type Principal, workspacePolicy } from "./principal.ts";
 export const MEMORY_ACTIVITY_NOTICE = "memory.activity";
 /** A lower workspace retention cap makes some of the person's memory entries due. */
 export const MEMORY_RETENTION_NOTICE = "memory.retention_cap";
-export const NOTICE_KINDS = [MEMORY_ACTIVITY_NOTICE, MEMORY_RETENTION_NOTICE] as const;
+/** The check of pages the person looks after ran out. */
+export const REVIEW_DUE_NOTICE = "review.due";
+export const NOTICE_KINDS = [MEMORY_ACTIVITY_NOTICE, MEMORY_RETENTION_NOTICE, REVIEW_DUE_NOTICE] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export type MemoryActivity = "created" | "updated" | "forgotten";
@@ -129,17 +131,23 @@ export type InboxNoticeView = {
 export const retentionNoticeTitle = (data: MemoryRetentionData) =>
   `${plural(data.entries, "memory entry", "memory entries")} will be deleted on ${data.deleteOn} under the workspace limit. Until then you can restore ${data.entries === 1 ? "it" : "them"} from the trash.`;
 
+/** Title and app path per kind. */
+const wordingOf = (row: typeof inboxNotice.$inferSelect): { title: string; link: string } => {
+  if (row.kind === REVIEW_DUE_NOTICE)
+    return { title: `${plural(row.count, "page needs", "pages need")} another check`, link: "/ai/knowledge" };
+  if (row.kind === MEMORY_RETENTION_NOTICE)
+    return { title: retentionNoticeTitle(row.data as MemoryRetentionData), link: "/memory" };
+  const data = row.data as MemoryActivityData;
+  return { title: memoryNoticeTitle(data), link: memoryNoticeLink(data) };
+};
+
 const viewOf = (row: typeof inboxNotice.$inferSelect): InboxNoticeView => {
-  const retention = row.kind === MEMORY_RETENTION_NOTICE;
   return {
     id: row.id,
     kind: row.kind as NoticeKind,
-    title: retention
-      ? retentionNoticeTitle(row.data as MemoryRetentionData)
-      : memoryNoticeTitle(row.data as MemoryActivityData),
+    ...wordingOf(row),
     count: row.count,
     data: row.data,
-    link: retention ? "/memory" : memoryNoticeLink(row.data as MemoryActivityData),
     readAt: row.readAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

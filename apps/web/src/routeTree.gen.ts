@@ -20,6 +20,7 @@ import { Route as TwoFactorRouteImport } from './routes/two-factor'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as DotwellKnownSplatRouteImport } from './routes/[.]well-known/$'
 import { Route as AppActivityRouteImport } from './routes/_app/activity'
+import { Route as AppAiRouteRouteImport } from './routes/_app/ai/route'
 import { Route as AppFavoritesRouteImport } from './routes/_app/favorites'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppInboxRouteImport } from './routes/_app/inbox'
@@ -33,6 +34,11 @@ import { Route as ApiCronRouteImport } from './routes/api/cron'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as InviteInvitationIdRouteImport } from './routes/invite/$invitationId'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
+import { Route as AppAiIndexRouteImport } from './routes/_app/ai/index'
+import { Route as AppAiGapsRouteImport } from './routes/_app/ai/gaps'
+import { Route as AppAiKnowledgeRouteImport } from './routes/_app/ai/knowledge'
+import { Route as AppAiProfileRouteImport } from './routes/_app/ai/profile'
+import { Route as AppAiSkillsRouteImport } from './routes/_app/ai/skills'
 import { Route as AppMemoryPrivacyRouteImport } from './routes/_app/memory_.privacy'
 import { Route as AppPagesPageIdRouteImport } from './routes/_app/pages/$pageId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
@@ -112,6 +118,11 @@ const AppActivityRoute = AppActivityRouteImport.update({
   path: '/activity',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAiRouteRoute = AppAiRouteRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppFavoritesRoute = AppFavoritesRouteImport.update({
   id: '/favorites',
   path: '/favorites',
@@ -176,6 +187,31 @@ const OauthConsentRoute = OauthConsentRouteImport.update({
   id: '/oauth/consent',
   path: '/oauth/consent',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAiIndexRoute = AppAiIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAiRouteRoute,
+} as any)
+const AppAiGapsRoute = AppAiGapsRouteImport.update({
+  id: '/gaps',
+  path: '/gaps',
+  getParentRoute: () => AppAiRouteRoute,
+} as any)
+const AppAiKnowledgeRoute = AppAiKnowledgeRouteImport.update({
+  id: '/knowledge',
+  path: '/knowledge',
+  getParentRoute: () => AppAiRouteRoute,
+} as any)
+const AppAiProfileRoute = AppAiProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppAiRouteRoute,
+} as any)
+const AppAiSkillsRoute = AppAiSkillsRouteImport.update({
+  id: '/skills',
+  path: '/skills',
+  getParentRoute: () => AppAiRouteRoute,
 } as any)
 const AppMemoryPrivacyRoute = AppMemoryPrivacyRouteImport.update({
   id: '/memory_/privacy',
@@ -307,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/two-factor': typeof TwoFactorRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/ai': typeof AppAiRouteRouteWithChildren
   '/settings': typeof AppSettingsRouteRouteWithChildren
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/activity': typeof AppActivityRoute
@@ -322,6 +359,10 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/invite/$invitationId': typeof InviteInvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/ai/gaps': typeof AppAiGapsRoute
+  '/ai/knowledge': typeof AppAiKnowledgeRoute
+  '/ai/profile': typeof AppAiProfileRoute
+  '/ai/skills': typeof AppAiSkillsRoute
   '/memory/privacy': typeof AppMemoryPrivacyRoute
   '/pages/$pageId': typeof AppPagesPageIdRoute
   '/settings/api-keys': typeof AppSettingsApiKeysRoute
@@ -342,6 +383,7 @@ export interface FileRoutesByFullPath {
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/ai/': typeof AppAiIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/spaces/': typeof AppSpacesIndexRoute
   '/api/avatars/': typeof ApiAvatarsIndexRoute
@@ -370,6 +412,10 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/invite/$invitationId': typeof InviteInvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/ai/gaps': typeof AppAiGapsRoute
+  '/ai/knowledge': typeof AppAiKnowledgeRoute
+  '/ai/profile': typeof AppAiProfileRoute
+  '/ai/skills': typeof AppAiSkillsRoute
   '/memory/privacy': typeof AppMemoryPrivacyRoute
   '/pages/$pageId': typeof AppPagesPageIdRoute
   '/settings/api-keys': typeof AppSettingsApiKeysRoute
@@ -390,6 +436,7 @@ export interface FileRoutesByTo {
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/ai': typeof AppAiIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/spaces': typeof AppSpacesIndexRoute
   '/api/avatars': typeof ApiAvatarsIndexRoute
@@ -406,6 +453,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/two-factor': typeof TwoFactorRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/_app/ai': typeof AppAiRouteRouteWithChildren
   '/_app/settings': typeof AppSettingsRouteRouteWithChildren
   '/.well-known/$': typeof DotwellKnownSplatRoute
   '/_app/activity': typeof AppActivityRoute
@@ -421,6 +469,10 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/invite/$invitationId': typeof InviteInvitationIdRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/_app/ai/gaps': typeof AppAiGapsRoute
+  '/_app/ai/knowledge': typeof AppAiKnowledgeRoute
+  '/_app/ai/profile': typeof AppAiProfileRoute
+  '/_app/ai/skills': typeof AppAiSkillsRoute
   '/_app/memory_/privacy': typeof AppMemoryPrivacyRoute
   '/_app/pages/$pageId': typeof AppPagesPageIdRoute
   '/_app/settings/api-keys': typeof AppSettingsApiKeysRoute
@@ -441,6 +493,7 @@ export interface FileRoutesById {
   '/api/rpc/$': typeof ApiRpcSplatRoute
   '/api/v1/$': typeof ApiV1SplatRoute
   '/api/v1/openapi.json': typeof ApiV1OpenapiDotjsonRoute
+  '/_app/ai/': typeof AppAiIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/spaces/': typeof AppSpacesIndexRoute
   '/api/avatars/': typeof ApiAvatarsIndexRoute
@@ -457,6 +510,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/two-factor'
     | '/verify-email'
+    | '/ai'
     | '/settings'
     | '/.well-known/$'
     | '/activity'
@@ -472,6 +526,10 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/invite/$invitationId'
     | '/oauth/consent'
+    | '/ai/gaps'
+    | '/ai/knowledge'
+    | '/ai/profile'
+    | '/ai/skills'
     | '/memory/privacy'
     | '/pages/$pageId'
     | '/settings/api-keys'
@@ -492,6 +550,7 @@ export interface FileRouteTypes {
     | '/api/rpc/$'
     | '/api/v1/$'
     | '/api/v1/openapi.json'
+    | '/ai/'
     | '/settings/'
     | '/spaces/'
     | '/api/avatars/'
@@ -520,6 +579,10 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/invite/$invitationId'
     | '/oauth/consent'
+    | '/ai/gaps'
+    | '/ai/knowledge'
+    | '/ai/profile'
+    | '/ai/skills'
     | '/memory/privacy'
     | '/pages/$pageId'
     | '/settings/api-keys'
@@ -540,6 +603,7 @@ export interface FileRouteTypes {
     | '/api/rpc/$'
     | '/api/v1/$'
     | '/api/v1/openapi.json'
+    | '/ai'
     | '/settings'
     | '/spaces'
     | '/api/avatars'
@@ -555,6 +619,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/two-factor'
     | '/verify-email'
+    | '/_app/ai'
     | '/_app/settings'
     | '/.well-known/$'
     | '/_app/activity'
@@ -570,6 +635,10 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/invite/$invitationId'
     | '/oauth/consent'
+    | '/_app/ai/gaps'
+    | '/_app/ai/knowledge'
+    | '/_app/ai/profile'
+    | '/_app/ai/skills'
     | '/_app/memory_/privacy'
     | '/_app/pages/$pageId'
     | '/_app/settings/api-keys'
@@ -590,6 +659,7 @@ export interface FileRouteTypes {
     | '/api/rpc/$'
     | '/api/v1/$'
     | '/api/v1/openapi.json'
+    | '/_app/ai/'
     | '/_app/settings/'
     | '/_app/spaces/'
     | '/api/avatars/'
@@ -700,6 +770,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppActivityRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/ai': {
+      id: '/_app/ai'
+      path: '/ai'
+      fullPath: '/ai'
+      preLoaderRoute: typeof AppAiRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/favorites': {
       id: '/_app/favorites'
       path: '/favorites'
@@ -790,6 +867,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/oauth/consent'
       preLoaderRoute: typeof OauthConsentRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/ai/': {
+      id: '/_app/ai/'
+      path: '/'
+      fullPath: '/ai/'
+      preLoaderRoute: typeof AppAiIndexRouteImport
+      parentRoute: typeof AppAiRouteRoute
+    }
+    '/_app/ai/gaps': {
+      id: '/_app/ai/gaps'
+      path: '/gaps'
+      fullPath: '/ai/gaps'
+      preLoaderRoute: typeof AppAiGapsRouteImport
+      parentRoute: typeof AppAiRouteRoute
+    }
+    '/_app/ai/knowledge': {
+      id: '/_app/ai/knowledge'
+      path: '/knowledge'
+      fullPath: '/ai/knowledge'
+      preLoaderRoute: typeof AppAiKnowledgeRouteImport
+      parentRoute: typeof AppAiRouteRoute
+    }
+    '/_app/ai/profile': {
+      id: '/_app/ai/profile'
+      path: '/profile'
+      fullPath: '/ai/profile'
+      preLoaderRoute: typeof AppAiProfileRouteImport
+      parentRoute: typeof AppAiRouteRoute
+    }
+    '/_app/ai/skills': {
+      id: '/_app/ai/skills'
+      path: '/skills'
+      fullPath: '/ai/skills'
+      preLoaderRoute: typeof AppAiSkillsRouteImport
+      parentRoute: typeof AppAiRouteRoute
     }
     '/_app/memory_/privacy': {
       id: '/_app/memory_/privacy'
@@ -962,6 +1074,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppAiRouteRouteChildren {
+  AppAiGapsRoute: typeof AppAiGapsRoute
+  AppAiKnowledgeRoute: typeof AppAiKnowledgeRoute
+  AppAiProfileRoute: typeof AppAiProfileRoute
+  AppAiSkillsRoute: typeof AppAiSkillsRoute
+  AppAiIndexRoute: typeof AppAiIndexRoute
+}
+
+const AppAiRouteRouteChildren: AppAiRouteRouteChildren = {
+  AppAiGapsRoute: AppAiGapsRoute,
+  AppAiKnowledgeRoute: AppAiKnowledgeRoute,
+  AppAiProfileRoute: AppAiProfileRoute,
+  AppAiSkillsRoute: AppAiSkillsRoute,
+  AppAiIndexRoute: AppAiIndexRoute,
+}
+
+const AppAiRouteRouteWithChildren = AppAiRouteRoute._addFileChildren(
+  AppAiRouteRouteChildren,
+)
+
 interface AppSettingsRouteRouteChildren {
   AppSettingsApiKeysRoute: typeof AppSettingsApiKeysRoute
   AppSettingsAppearanceRoute: typeof AppSettingsAppearanceRoute
@@ -996,6 +1128,7 @@ const AppSettingsRouteRouteWithChildren =
   AppSettingsRouteRoute._addFileChildren(AppSettingsRouteRouteChildren)
 
 interface AppRouteChildren {
+  AppAiRouteRoute: typeof AppAiRouteRouteWithChildren
   AppSettingsRouteRoute: typeof AppSettingsRouteRouteWithChildren
   AppActivityRoute: typeof AppActivityRoute
   AppFavoritesRoute: typeof AppFavoritesRoute
@@ -1013,6 +1146,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAiRouteRoute: AppAiRouteRouteWithChildren,
   AppSettingsRouteRoute: AppSettingsRouteRouteWithChildren,
   AppActivityRoute: AppActivityRoute,
   AppFavoritesRoute: AppFavoritesRoute,

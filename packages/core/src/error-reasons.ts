@@ -13,12 +13,14 @@ export const NOT_FOUND_LABELS = {
   comment: "Comment",
   connection: "Connection",
   file: "File",
+  gap: "Knowledge gap",
   group: "Group",
   memory: "Memory",
   notice: "Notice",
   page: "Page",
   private_space: "Private space",
   proposal: "Proposal",
+  skill: "Skill",
   space: "Space",
   version: "Version",
   webhook: "Webhook",
@@ -47,7 +49,12 @@ export type UiErrorDetails = {
   "comment.delete_own_only": undefined;
   "comment.resolve_not_allowed": undefined;
 
+  "company_ai.text_too_long": { max: number };
+  "company_ai.glossary_too_long": { max: number };
+
   "file.upload_not_allowed": undefined;
+
+  "gap.question_missing": undefined;
 
   "group.name_missing": undefined;
   "group.name_too_long": { max: number };
@@ -98,6 +105,17 @@ export type UiErrorDetails = {
   "restriction.too_many_subjects": { max: number };
   "restriction.private_note": undefined;
   "restriction.not_allowed": undefined;
+
+  "review.shared_wiki_only": undefined;
+  "review.interval_invalid": undefined;
+
+  "skill.shared_wiki_only": undefined;
+  "skill.not_allowed": undefined;
+  "skill.description_missing": undefined;
+  "skill.description_too_long": { max: number };
+  "skill.name_invalid": { max: number };
+  "skill.name_taken": { name: string };
+  "skill.too_many": { max: number };
 
   "space.create_not_allowed": undefined;
   "space.name_missing": undefined;

@@ -200,5 +200,14 @@
   "audit_action_ai_forget": "KI: Eintrag im Gedächtnis gelöscht",
   "audit_action_proposal_create": "KI: Änderung vorgeschlagen",
   "audit_action_proposal_approve": "KI-Vorschlag angenommen",
-  "audit_action_proposal_reject": "KI-Vorschlag abgelehnt"
+  "audit_action_proposal_reject": "KI-Vorschlag abgelehnt",
+  "audit_action_company_profile_update": "Firmenprofil geändert",
+  "audit_action_skill_set": "Skill gespeichert",
+  "audit_action_skill_remove": "Skill entfernt",
+  "audit_action_page_verify": "Seite als geprüft markiert",
+  "audit_action_page_unverify": "Prüfung einer Seite entfernt",
+  "audit_action_gap_decide": "Fehlendes Wissen bearbeitet",
+  "audit_action_ai_company_context": "KI: Firmenprofil gelesen",
+  "audit_action_ai_use_skill": "KI: Skill genutzt",
+  "audit_action_ai_report_gap": "KI: Fehlendes Wissen gemeldet"
 }

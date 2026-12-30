@@ -132,6 +132,8 @@ async function connect(principal: Principal) {
   await server.connect(serverSide);
   const client = new Client({ name: "vitest", version: "1.0.0" });
   await client.connect(clientSide);
+  // With the tools known, the client checks every result against its output schema, as real clients do.
+  await client.listTools();
   return {
     client,
     call: async (name: string, args: Record<string, unknown> = {}) =>
@@ -172,6 +174,7 @@ describe("octavo MCP server", () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
       [
+        "company_context",
         "create_page",
         "fetch",
         "forget",
@@ -180,8 +183,10 @@ describe("octavo MCP server", () => {
         "recall",
         "recent_changes",
         "remember",
+        "report_gap",
         "search",
         "update_page",
+        "use_skill",
       ].sort(),
     );
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]));

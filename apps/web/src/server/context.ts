@@ -5,6 +5,7 @@ import { syncMicrosoftPhoto } from "@octavo/core/avatars";
 import { schedulePruneChanges } from "@octavo/core/changes";
 import { storageFromEnv } from "@octavo/core/files/storage";
 import { type JobWorker, startJobWorker } from "@octavo/core/jobs/worker";
+import { scheduleKnowledgeUpkeep } from "@octavo/core/knowledge-upkeep";
 import { scheduleMemoryRetention } from "@octavo/core/memory-privacy";
 import type { SearchWorker } from "@octavo/core/search/indexer";
 import "./register.ts";
@@ -32,6 +33,7 @@ async function boot(): Promise<ServerContext> {
   const search = await bootstrapSearch(handle.db);
   await schedulePruneChanges(handle.db);
   await scheduleMemoryRetention(handle.db);
+  await scheduleKnowledgeUpkeep(handle.db);
   const jobs = startJobWorker(handle.db, { loop: !env.isServerless });
   console.info(`[octavo] ready on ${env.APP_URL} (${handle.kind}, ${env.DEPLOYMENT_MODE})`);
   return { db: handle.db, auth, handle, search, jobs };

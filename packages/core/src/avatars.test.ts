@@ -66,15 +66,13 @@ beforeAll(async () => {
   await db.insert(organization).values({ id: ORG, name: "A", slug: "a", createdAt: new Date() });
   for (const p of [owner, editor]) {
     await db.insert(user).values({ id: p.userId, name: p.userId, email: `${p.userId}@example.test` });
-    await db
-      .insert(member)
-      .values({
-        id: `m_${p.userId}`,
-        organizationId: ORG,
-        userId: p.userId,
-        role: p.role,
-        createdAt: new Date(),
-      });
+    await db.insert(member).values({
+      id: `m_${p.userId}`,
+      organizationId: ORG,
+      userId: p.userId,
+      role: p.role,
+      createdAt: new Date(),
+    });
   }
 }, 60_000);
 

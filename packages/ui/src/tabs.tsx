@@ -27,20 +27,20 @@ export function Tabs<T extends string>({
       onValueChange={(v) => onValueChange?.(v as T)}
       className={className}
     >
-      <BaseTabs.List className="relative flex gap-5 border-b border-line">
+      <BaseTabs.List className="relative flex gap-5 overflow-x-auto border-b border-line [scrollbar-width:none]">
         {items.map((item) => (
           <BaseTabs.Tab
             key={item.value}
             value={item.value}
             className={cx(
-              "h-9 text-sm font-medium text-muted outline-none transition-colors duration-(--dur-fast)",
+              "h-9 shrink-0 whitespace-nowrap text-sm font-medium text-muted outline-none transition-colors duration-(--dur-fast)",
               "hover:text-fg data-[active]:text-fg focus-visible:outline-2",
             )}
           >
             {item.label}
           </BaseTabs.Tab>
         ))}
-        <BaseTabs.Indicator className="absolute bottom-[-1px] left-(--active-tab-left) h-0.5 w-(--active-tab-width) bg-mark transition-[left,width] duration-(--dur) ease-out" />
+        <BaseTabs.Indicator className="absolute bottom-0 left-(--active-tab-left) h-0.5 w-(--active-tab-width) bg-mark transition-[left,width] duration-(--dur) ease-out" />
       </BaseTabs.List>
       {items.map((item) => (
         <BaseTabs.Panel key={item.value} value={item.value} className="pt-5 outline-none">

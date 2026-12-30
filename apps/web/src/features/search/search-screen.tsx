@@ -7,7 +7,16 @@ import { EmptyState } from "@octavo/ui/empty-state";
 import { Select } from "@octavo/ui/select";
 import { Skeleton } from "@octavo/ui/skeleton";
 import { SpaceTile } from "@octavo/ui/space-tile";
-import { BookOpen, Brain, Info, LockKey, MagnifyingGlass, SpinnerGap, Stack } from "@phosphor-icons/react";
+import {
+  BookOpen,
+  Brain,
+  Info,
+  LockKey,
+  MagnifyingGlass,
+  SealCheck,
+  SpinnerGap,
+  Stack,
+} from "@phosphor-icons/react";
 import { keepPreviousData, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -15,6 +24,7 @@ import { TopBar } from "#/components/shell/top-bar.tsx";
 import { timeAgo } from "#/lib/format.ts";
 import { orpc } from "#/lib/orpc.ts";
 import { PageTile, placeName } from "#/features/notes/marks.tsx";
+import { ReportMissing } from "#/features/ai/report-missing.tsx";
 import { HighlightedText } from "./highlighted-text.tsx";
 import {
   MIN_QUERY,
@@ -268,16 +278,23 @@ export function SearchScreen({ params }: { params: SearchParams }) {
                     >
                       {m.search_none_reset()}
                     </button>
-                  ) : undefined
+                  ) : (
+                    <ReportMissing key={q} question={q} />
+                  )
                 }
               />
             ) : hits ? (
               <div className={stale ? "opacity-70 transition-opacity duration-(--dur)" : undefined}>
-                <p className="mb-3 text-sm text-muted" aria-live="polite">
-                  {hits.every((hit) => hit.strength === "weak")
-                    ? m.search_results_weak()
-                    : m.search_results_count({ count: hits.length })}
-                </p>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <p className="text-sm text-muted" aria-live="polite">
+                    {hits.every((hit) => hit.strength === "weak")
+                      ? m.search_results_weak()
+                      : m.search_results_count({ count: hits.length })}
+                  </p>
+                  {hits.every((hit) => hit.strength === "weak") && !filtersActive ? (
+                    <ReportMissing key={q} question={q} />
+                  ) : null}
+                </div>
                 {query.data?.mode === "keyword" ? <KeywordOnlyNotice /> : null}
                 <ol className="flex flex-col gap-2">
                   {hits.map((hit) => (
@@ -387,6 +404,12 @@ function SearchResult({ hit, query }: { hit: Hit; query: string }) {
           </Link>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-subtle">
             <span>{placeName(page)}</span>
+            {page.review === "verified" ? (
+              <span className="inline-flex items-center gap-1 text-success">
+                <SealCheck size={13} weight="fill" aria-hidden />
+                {m.ai_review_verified()}
+              </span>
+            ) : null}
             <span>
               <ParaglideMessage
                 message={m.search_result_updated}

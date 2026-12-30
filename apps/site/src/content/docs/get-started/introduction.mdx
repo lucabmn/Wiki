@@ -9,7 +9,7 @@ navLabel: Introduction
 </Figure>
 
 <LinkCard href="/docs/get-started/quickstart/" title="Quickstart" description="From a new account to an assistant citing your first page." />
-<LinkCard href="/docs/connect-ai/claude/" title="Connect Claude" description="Claude on the web, desktop and Claude Code." />
+<LinkCard href="/docs/connect-ai/company-ai/" title="Your company AI" description="Give the assistants your team uses your profile, your skills and your checked pages." />
 <LinkCard href="/docs/self-hosting/docker/" title="Self-host with Docker" description="Your own server, with HTTPS." />
 
 ## How it fits together
@@ -32,10 +32,12 @@ Pages are stored as structured documents (Tiptap JSON). Octavo also keeps a Mark
 ## What you get
 
 - **Editor** with a toolbar: headings, lists, checklists, tables, callouts, colours, images with captions, attachments, collapsible sections and links between pages with backlinks. Reading and editing happen on the same page.
+- **Company AI**: every connected assistant knows who you are, how you work and which pages are checked, and reports what the wiki is missing. [Your company AI](/docs/connect-ai/company-ai/)
+- **Import** from Word, PDF, Markdown, HTML, CSV, text and ZIP exports. [Import documents](/docs/writing/import/)
 - **AI memory**: an assistant keeps what it learns about you as notes only you can see, edit and delete.
 - **Search** by meaning and by exact words, over passages, with the hits marked. [How search works](/docs/search/how-search-works/)
-- **MCP server** at `/mcp` for Claude, Langdock and other clients, plus a REST API. Every assistant call goes to the audit log.
+- **MCP server** at `/mcp` for Claude, ChatGPT, Copilot, Langdock and other clients, plus a REST API. Every assistant call goes to the audit log.
 - **Hosted or self-hosted**, same code and security model. Self-hosting runs Octavo, PostgreSQL with pgvector and Caddy with Docker Compose; files go to local disk or S3-compatible storage.
 - **Security**: single sign-on with Microsoft Entra ID, OIDC or SAML, two-step verification, passkeys, private spaces, scoped API keys, an append-only audit log. No telemetry, no third-party scripts.
 
-The app's interface is in English.
+The app's interface is in English and German.

@@ -15,7 +15,7 @@ import {
   Trash,
 } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { orpc } from "#/lib/orpc.ts";
 
 export function FavoriteButton({ id, on }: { id: string; on: boolean }) {
@@ -48,6 +48,8 @@ export function FavoriteButton({ id, on }: { id: string; on: boolean }) {
 
 export type OverflowProps = {
   canEdit: boolean;
+  /** More entries, before the version history. */
+  extra?: ReactNode;
   title: string;
   markdown: () => string;
   onHistory: () => void;
@@ -76,7 +78,7 @@ async function copy(text: string, done: string) {
 }
 
 /** Overflow menu: share, export, history and trash. */
-export function PageOverflow({ canEdit, title, markdown, onHistory, onTrash }: OverflowProps) {
+export function PageOverflow({ canEdit, extra, title, markdown, onHistory, onTrash }: OverflowProps) {
   const [confirmTrash, setConfirmTrash] = useState(false);
   const [trashing, setTrashing] = useState(false);
   const withTitle = () => `# ${title || m.common_untitled()}\n\n${markdown()}`;
@@ -116,6 +118,7 @@ export function PageOverflow({ canEdit, title, markdown, onHistory, onTrash }: O
           {m.page_menu_download()}
         </MenuItem>
         <MenuSeparator />
+        {extra}
         <MenuItem icon={<ClockCounterClockwise size={16} />} onClick={onHistory}>
           {m.page_menu_history()}
         </MenuItem>

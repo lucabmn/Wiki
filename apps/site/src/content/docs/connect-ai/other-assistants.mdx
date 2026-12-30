@@ -1,0 +1,65 @@
+---
+title: Connect ChatGPT, Copilot and others
+description: Add Octavo to ChatGPT, Microsoft Copilot Studio, Le Chat, Gemini CLI and VS Code.
+navLabel: ChatGPT, Copilot, others
+---
+
+Every assistant that can use a remote MCP server works with Octavo. You need the MCP address from **Company AI › Connect**, for example `https://wiki.example.com/mcp`. ChatGPT, Copilot Studio and Le Chat call it from their own servers, so it must be public and use HTTPS.
+
+<Callout kind="info" title="Not yet tested with these products">
+The steps follow the vendors' documentation and were not run end to end with an account of each. Menus change; look for the option to add a remote or custom MCP server.
+</Callout>
+
+## ChatGPT
+
+<Steps>
+
+1. Open [chatgpt.com/plugins](https://chatgpt.com/plugins) and choose **+ › Add custom MCP server**.
+2. Name it *Octavo* and paste the MCP address.
+3. Choose **OAuth**, sign in to Octavo and choose **Allow**.
+4. Select Octavo in a chat and ask your question.
+
+</Steps>
+
+Whether the option is there depends on your ChatGPT plan. In a company workspace, an admin has to allow custom MCP servers. See OpenAI's [guide](https://developers.openai.com/plugins/deploy/connect-chatgpt).
+
+## Microsoft Copilot
+
+Through an agent in Copilot Studio:
+
+<Steps>
+
+1. Open your agent and choose **Tools › Add a tool › New tool › Model Context Protocol**.
+2. Name it *Octavo* and paste the MCP address.
+3. Choose **OAuth 2.0 › Dynamic discovery**, then create the connection and sign in to Octavo.
+4. Publish the agent.
+
+</Steps>
+
+## Le Chat
+
+<Steps>
+
+1. Open **Connectors › Add Connector › Custom MCP Connector**.
+2. Name it *Octavo* and paste the MCP address.
+3. Choose **Connect**, sign in to Octavo and choose **Allow**.
+
+</Steps>
+
+In a team plan, only admins add connectors.
+
+## Gemini CLI
+
+In `settings.json`:
+
+```json
+{ "mcpServers": { "octavo": { "httpUrl": "https://wiki.example.com/mcp" } } }
+```
+
+## VS Code
+
+Run **MCP: Add Server** from the command palette, choose **HTTP** and paste the address.
+
+## Everything else
+
+Use the address with Streamable HTTP and OAuth. Clients without OAuth send an [API key](/docs/connect-ai/rest-api/#create-a-key) as `Authorization: Bearer oct_…`. Then see what the connection [may do](/docs/connect-ai/overview/).

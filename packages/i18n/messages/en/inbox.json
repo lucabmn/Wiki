@@ -211,5 +211,15 @@
         "kind=*": "{text}"
       }
     }
+  ],
+  "inbox_notice_review_due": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} page needs another check",
+        "countPlural=other": "{count} pages need another check"
+      }
+    }
   ]
 }

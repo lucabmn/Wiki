@@ -187,7 +187,7 @@ const session = await mcp(accessToken);
 const tools = await session.listTools();
 check(
   "tools/list with OAuth token (memory tools included)",
-  tools.tools.length === 10 && tools.tools.some((t) => t.name === "recall"),
+  tools.tools.length === 13 && tools.tools.some((t) => t.name === "recall"),
   tools.tools.map((t) => t.name).join(", "),
 );
 check(

@@ -200,5 +200,14 @@
   "audit_action_ai_forget": "AI deleted a memory",
   "audit_action_proposal_create": "AI proposed a change",
   "audit_action_proposal_approve": "Approved an AI proposal",
-  "audit_action_proposal_reject": "Rejected an AI proposal"
+  "audit_action_proposal_reject": "Rejected an AI proposal",
+  "audit_action_company_profile_update": "Company profile changed",
+  "audit_action_skill_set": "Skill saved",
+  "audit_action_skill_remove": "Skill removed",
+  "audit_action_page_verify": "Page marked as checked",
+  "audit_action_page_unverify": "Page check removed",
+  "audit_action_gap_decide": "Missing knowledge handled",
+  "audit_action_ai_company_context": "AI: read the company profile",
+  "audit_action_ai_use_skill": "AI: used a skill",
+  "audit_action_ai_report_gap": "AI: reported missing knowledge"
 }
