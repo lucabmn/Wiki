@@ -78,6 +78,14 @@ describe("parseMarkdown", () => {
     );
   });
 
+  it("leaves comments and nested tag fragments out", () => {
+    const text = (markdown: string) => plainText(parseMarkdown(markdown, "files/a.md").content).trim();
+    expect(text("Vor <!-- a --> mitte <!-- b\nweg\nc --> nach")).toMatch(/^Vor\s+mitte\s+nach$/);
+    expect(text("<!-- offen\nbis zum Ende")).toBe("");
+    const nested = parseMarkdown('A <ifr<iframe>ame src="https://x.test"></iframe> B', "files/a.md");
+    expect(JSON.stringify(nested.content)).not.toMatch(/"type":"(?!doc|paragraph|text)/);
+  });
+
   it("uses the title from front matter and drops links to stored files", () => {
     const doc = parseMarkdown(
       '---\ntitle: "Mein Titel"\ntags: [a]\n---\n\nText\n\n[geheim.pdf](/api/files/abc)\n',

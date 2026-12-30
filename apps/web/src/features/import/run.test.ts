@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import type { TiptapNode } from "@octavo/core/markdown";
-import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
+// Loaded on demand by the reader; the first load is slow and would count towards a test's timeout.
+import "./parse-html.ts";
 import { readFiles } from "./read.ts";
 import { type ImportApi, type Outcome, runImport, type RunItem } from "./run.ts";
 import { PNG, zipOf } from "./test-files.ts";
@@ -13,9 +15,6 @@ vi.mock("@phosphor-icons/react", () => {
     { has: (_, key) => known(key), get: (_, key) => (known(key) ? () => null : undefined) },
   );
 });
-
-// Loaded on demand by the reader; the first load is slow and would count towards a test's timeout.
-beforeAll(() => import("./parse-html.ts"), 60_000);
 
 const LIMIT = new Error("429");
 const never = new AbortController().signal;
