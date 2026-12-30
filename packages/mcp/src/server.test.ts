@@ -132,6 +132,8 @@ async function connect(principal: Principal) {
   await server.connect(serverSide);
   const client = new Client({ name: "vitest", version: "1.0.0" });
   await client.connect(clientSide);
+  // With the tools known, the client checks every result against its output schema, as real clients do.
+  await client.listTools();
   return {
     client,
     call: async (name: string, args: Record<string, unknown> = {}) =>

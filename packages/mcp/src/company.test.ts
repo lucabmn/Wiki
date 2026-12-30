@@ -22,6 +22,7 @@ const BASE = "https://wiki.example.test";
 let handle: DatabaseHandle;
 let quoteId = "";
 let policyId = "";
+let salesId = "";
 
 const person = (
   userId: string,
@@ -56,6 +57,7 @@ beforeAll(async () => {
       .values({ id: `m_${id}`, organizationId: ORG, userId: id, role, createdAt: new Date() });
   }
   const sales = await createSpace(db, mara, { name: "Sales" });
+  salesId = sales.id;
   const closed = await createSpace(db, mara, { name: "Closed", visibility: "private" });
   const policy = await createPage(db, mara, {
     spaceId: sales.id,
@@ -97,6 +99,8 @@ async function connect(principal: Principal) {
   await server.connect(serverSide);
   const client = new Client({ name: "vitest", version: "1.0.0" });
   await client.connect(clientSide);
+  // With the tools known, the client checks every result against its output schema, as real clients do.
+  await client.listTools();
   return {
     client,
     call: async (name: string, args: Record<string, unknown> = {}) =>
@@ -163,6 +167,22 @@ describe("company AI over MCP", () => {
     expect(skill.resources[0].size).toBe(Buffer.byteLength(file));
     expect(await lastAudit()).toMatchObject({ action: "ai.use_skill", targetId: quoteId });
     await expect(client.readResource({ uri: "skill://octavo/hidden-skill/SKILL.md" })).rejects.toThrow();
+  });
+
+  it("returns pages below other pages in the shape the schema promises", async () => {
+    const child = await createPage(handle.db, mara, {
+      spaceId: salesId,
+      parentId: policyId,
+      title: "Exceptions",
+      markdown: "None.",
+    });
+    const { call } = await connect(ines());
+    const result = await call("fetch", { id: child.id });
+    expect(result.structuredContent).toMatchObject({
+      metadata: {
+        breadcrumb: [{ id: policyId, title: "Discount policy", url: `${BASE}/pages/${policyId}` }],
+      },
+    });
   });
 
   it("notes missing knowledge without the question in the audit log", async () => {

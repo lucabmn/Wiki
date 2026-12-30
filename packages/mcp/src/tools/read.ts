@@ -406,7 +406,7 @@ async function readPage(
   const title = titleOf(page.title);
   const url = pageUrl(ctx, page.id);
   const space = { id: page.space.id, name: page.space.name, url: spaceUrl(ctx, page.space.slug) };
-  const breadcrumb = page.breadcrumb.map((b) => ({ ...b, url: pageUrl(ctx, b.id) }));
+  const breadcrumb = page.breadcrumb.map(({ id, title }) => ({ id, title, url: pageUrl(ctx, id) }));
   const updatedBy = page.updatedByUser?.name ?? null;
   const outgoing = links.outgoing.map((l) => linkSummary(ctx, l));
   const backlinks = links.backlinks.map((l) => linkSummary(ctx, l));
